@@ -16,7 +16,7 @@ ASYNC_PRELUDE = '''fn block_on<F: std::future::Future>(f: F) -> F::Output {
 }'''
 
 
-def ex(lid, title, prompt, starter, solution, cases, bad, hints, explain, prelude="", eid=None, mutation=None, loose=False):
+def ex(lid, title, prompt, starter, solution, cases, bad, hints, explain, prelude="", eid=None, mutation=None, loose=False, label="Practice: "):
     """cases: list of (name, body) or (name, body, attrs); attrs like '#[should_panic(expected = "zero")]'."""
     spec_cases = []
     for c in cases:
@@ -40,6 +40,6 @@ def ex(lid, title, prompt, starter, solution, cases, bad, hints, explain, prelud
         spec["prelude"] = prelude
     if mutation:
         spec["mutation"] = mutation
-    EXERCISES.append({"eid": eid or lid + "c", "lesson": lid, "title": "Practice: " + title, "prompt": prompt,
+    EXERCISES.append({"eid": eid or lid + "c", "lesson": lid, "title": label + title, "prompt": prompt,
                       "starter": starter, "solution": solution, "spec": spec, "bad": bads,
                       "hints": hints, "explain": explain, "loose": loose})

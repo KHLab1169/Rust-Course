@@ -99,16 +99,19 @@ pub fn roman_to_int(s: &str) -> Option<u32> {
    "Collecting into Option<Vec<_>> is a compact way to say \"all or nothing\", and ? ends the function as soon as something is invalid. A match with a guard handles the subtract rule and the last character in one place.")
 
 ex("6.3", "Parse a point with let...else",
-   "Write parse_point(s) that reads text like \"3,-4\" into a pair of numbers, using ? and let...else for the early exits.\n\n"
-   "Specification:\n- Split on the first comma; spaces around each number are allowed.\n- Return Some((x, y)) with two i32 values, or None if there is no comma or either part isn't a number.\n- Use ? for the split and let ... else { return None; } for each number.\n\n"
+   "Write parse_point(s) that reads text like \"3,-4\" into a pair of numbers, using let...else for the early exits.\n\n"
+   "Specification:\n- Split on the first comma; spaces around each number are allowed.\n- Return Some((x, y)) with two i32 values, or None if there is no comma or either part isn't a number.\n- Use let ... else { return None; } for the split and for each number.\n\n"
    "Examples:\n- parse_point(\"3,-4\") returns Some((3, -4))\n- parse_point(\" 10 , 20 \") returns Some((10, 20))\n- parse_point(\"3;4\") returns None\n\n"
    "Edge cases: \"1,2,3\" returns None (the second part \"2,3\" isn't a number).",
    r'''pub fn parse_point(s: &str) -> Option<(i32, i32)> {
     todo!()
 }
 ''',
-   r'''pub fn parse_point(s: &str) -> Option<(i32, i32)> {
-    let (left, right) = s.split_once(',')?;
+   r'''#[allow(clippy::question_mark)] // chapter 9's ? operator will shorten the first let...else
+pub fn parse_point(s: &str) -> Option<(i32, i32)> {
+    let Some((left, right)) = s.split_once(',') else {
+        return None;
+    };
     let Ok(x) = left.trim().parse() else {
         return None;
     };
@@ -123,8 +126,8 @@ ex("6.3", "Parse a point with let...else",
     ("No comma", 'assert_eq!(parse_point("3;4"), None, "parse_point(\\"3;4\\")");'),
     ("Bad numbers", 'assert_eq!(parse_point("a,1"), None, "parse_point(\\"a,1\\")");\nassert_eq!(parse_point("1,2,3"), None, "parse_point(\\"1,2,3\\")");')],
    [("left.trim().parse()", "left.parse()"), ("let Ok(y) = right.trim().parse() else {\n        return None;\n    };", "let y = right.trim().parse().unwrap_or(0);")],
-   ["s.split_once(',') returns Some((before, after)) or None.", "let Ok(x) = left.trim().parse() else { return None; }; keeps the happy path unindented.", "parse() needs to know the type; the return type Option<(i32, i32)> tells it."],
-   "let...else keeps the main path flat: each line either binds a value or leaves the function. Using unwrap_or(0) instead would silently turn bad input into a point, which the tests catch.")
+   ["s.split_once(',') returns Some((before, after)) or None, so let Some((left, right)) = s.split_once(',') else { return None; }; leaves when there is no comma.", "let Ok(x) = left.trim().parse() else { return None; }; keeps the happy path unindented.", "parse() needs to know the type; the return type Option<(i32, i32)> tells it."],
+   "let...else keeps the main path flat: each line either binds a value or leaves the function. Using unwrap_or(0) instead would silently turn bad input into a point, which the tests catch. Clippy may suggest the ? operator for the first line; that is Chapter 9's shortcut for exactly this pattern.")
 
 # ---------------------------------------------------------------- chapter 7
 ex("7.1", "Keep main thin",
@@ -149,7 +152,9 @@ pub struct Config {
 }
 
 pub fn parse_args(args: &[&str]) -> Result<Config, String> {
-    let name = args.first().ok_or("usage: greet NAME [TIMES]")?;
+    let Some(name) = args.first() else {
+        return Err(String::from("usage: greet NAME [TIMES]"));
+    };
     let times = match args.get(1) {
         None => 1,
         Some(t) => match t.parse::<u32>() {
@@ -165,7 +170,7 @@ pub fn parse_args(args: &[&str]) -> Result<Config, String> {
     ("No arguments", 'assert_eq!(parse_args(&[]), Err("usage: greet NAME [TIMES]".to_string()));'),
     ("Bad times", 'for bad in ["0", "-2", "x"] {\n    assert_eq!(parse_args(&["Ada", bad]), Err("TIMES must be a positive number".to_string()), "parse_args([Ada, {bad}])");\n}')],
    [("Ok(n) if n > 0 => n,", "Ok(n) => n,"), ("None => 1,", "None => 0,")],
-   ["args.first() is an Option; ok_or turns it into a Result, and ? returns the error.", "args.get(1) is None when TIMES was left out.", "A match guard (Ok(n) if n > 0) rejects zero."],
+   ["args.first() is an Option: let Some(name) = args.first() else { return Err(...); }; handles a missing name (let...else, lesson 6.3).", "args.get(1) is None when TIMES was left out.", "A match guard (Ok(n) if n > 0) rejects zero."],
    "Putting the parsing in the library means it can be tested without running the program: these tests pass a slice instead of reading std::env::args. That is the book's \"keep main thin\" advice, and Chapter 12 builds minigrep the same way.")
 
 ex("7.2", "A bank module with private fields",

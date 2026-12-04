@@ -523,7 +523,7 @@ impl Deref for Name {
     ("Early drop", 'let log = Rc::new(RefCell::new(Vec::new()));\nlet g = Guard::new("x", Rc::clone(&log));\ndrop(g);\nlog.borrow_mut().push("after".to_string());\nassert_eq!(*log.borrow(), vec!["start x", "end x", "after"]);'),
     ("Deref to str", 'let n = Name("Ferris".to_string());\nassert_eq!(n.len(), 6);\nassert!(n.starts_with("Fer"));\nassert_eq!(n.to_uppercase(), "FERRIS");')],
    [('self.log.borrow_mut().push(format!("end {}", self.name));', 'self.log.borrow_mut().push(format!("start {}", self.name));'), ('log.borrow_mut().push(format!("start {name}"));\n', '')],
-   ["Push \"start\" in new, before building the Guard.", "Drop::drop runs automatically when the value goes out of scope; values drop in reverse order of creation.", "deref returns &self.0, which turns &String into &str."],
+   ["Push \"start\" in new, before building the Guard. The log is shared (Rc, lesson 15.3) and can change through a shared handle (RefCell, lesson 15.4); for now, log.borrow_mut().push(...) is all you need to add a line.", "Drop::drop runs automatically when the value goes out of scope; values drop in reverse order of creation.", "deref returns &self.0, which turns &String into &str."],
    "Drop guards are how Rust does cleanup (unlocking a Mutex, closing a file, finishing a timer) without any code at the call site. Deref makes a wrapper feel like what it wraps, so a Name can be used wherever a &str is expected.")
 
 ex("15.3", "Shared lists with Rc",

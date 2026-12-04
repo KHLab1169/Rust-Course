@@ -188,15 +188,41 @@ pub fn to_seconds(hours: u32, minutes: u32, seconds: u32) -> u32 {
 
 pub fn inner_spaces(text: &str) -> usize {
     let text = text.trim();
-    text.chars().filter(|&c| c == ' ').count()
+    text.matches(' ').count()
 }
 ''',
    [("Hours, minutes, seconds", 'assert_eq!(to_seconds(1, 2, 3), 3723, "to_seconds(1, 2, 3)");\nassert_eq!(to_seconds(0, 0, 0), 0, "to_seconds(0, 0, 0)");'),
     ("Constants", 'assert_eq!(SECONDS_PER_HOUR, 3600);\nassert_eq!(SECONDS_PER_MINUTE, 60);\nassert_eq!(to_seconds(2, 0, 0), 2 * SECONDS_PER_HOUR);'),
     ("Spaces between words", 'assert_eq!(inner_spaces("  a b  c "), 3, "inner_spaces(\\"  a b  c \\")");\nassert_eq!(inner_spaces(" abc "), 0, "inner_spaces(\\" abc \\")");')],
    [("hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE", "hours * SECONDS_PER_MINUTE + minutes * SECONDS_PER_HOUR"), ("    let text = text.trim();\n", "")],
-   ["Constants are written in capitals and need a type: const SECONDS_PER_HOUR: u32 = 3600;", "let text = text.trim(); makes a new text that hides the old one: that is shadowing.", "text.chars().filter(|&c| c == ' ').count() counts the spaces."],
+   ["Constants are written in capitals and need a type: const SECONDS_PER_HOUR: u32 = 3600;", "let text = text.trim(); makes a new text that hides the old one: that is shadowing.", "text.matches(' ') finds every space and .count() says how many there are."],
    "Named constants explain the numbers and can't be changed by accident. Shadowing reuses a name for a transformed value without needing mut, and the old, untrimmed text can no longer be used by mistake.")
+
+ex("3.2", "Seconds to minutes and seconds",
+   "Write min_sec(total) that splits a number of seconds into whole minutes and the seconds left over.\n\n"
+   "Specification:\n- total is a u32.\n- Return a String in the form \"M min S s\".\n\n"
+   "Examples:\n- min_sec(61) returns \"1 min 1 s\"\n- min_sec(125) returns \"2 min 5 s\"\n\n"
+   "Edge cases: min_sec(59) is \"0 min 59 s\"; min_sec(180) is \"3 min 0 s\".",
+   r'''pub fn min_sec(total: u32) -> String {
+    todo!()
+}
+''',
+   r'''pub fn min_sec(total: u32) -> String {
+    let minutes = total / 60; // how many full bags of 60?
+    let seconds = total % 60; // what is left over?
+    format!("{minutes} min {seconds} s")
+}
+''',
+   [("One minute and one second", 'assert_eq!(min_sec(61), "1 min 1 s", "min_sec(61)");'),
+    ("A few minutes", 'assert_eq!(min_sec(125), "2 min 5 s", "min_sec(125)");'),
+    ("Less than a minute", 'assert_eq!(min_sec(59), "0 min 59 s", "min_sec(59)");'),
+    ("Nothing left over", 'assert_eq!(min_sec(180), "3 min 0 s", "min_sec(180)");')],
+   [("let minutes = total / 60;", "let minutes = total % 60;"), ("let seconds = total % 60;", "let seconds = total / 60;"), ("let seconds = total % 60;", "let seconds = total - 60;")],
+   ["Think of marbles: 61 marbles in bags of 60 fill 1 bag with 1 marble left. The bag count is total / 60.",
+    "The leftover is total % 60: % gives what remains after the full bags are taken out.",
+    "Put both into one string: format!(\"{minutes} min {seconds} s\")."],
+   "/ and % always come as a pair: / counts the full groups and % keeps what is left. Integer division throws the remainder away, which is exactly why you need % to get it back. The same two lines, with 3600 and then 60, split seconds into hours, minutes and seconds.",
+   eid="3.2w", label="Warm-up: ")
 
 ex("3.2", "Integers that don't overflow",
    "Write average_u8(a, b) and percent_of(part, whole).\n\n"
@@ -228,7 +254,9 @@ pub fn percent_of(part: u32, whole: u32) -> Option<f64> {
     ("Percentages", 'assert_eq!(percent_of(1, 4), Some(25.0), "percent_of(1, 4)");\nassert_eq!(percent_of(5, 5), Some(100.0), "percent_of(5, 5)");'),
     ("Zero whole", 'assert_eq!(percent_of(3, 0), None, "percent_of(3, 0)");')],
    [("((u16::from(a) + u16::from(b)) / 2) as u8", "a / 2 + b / 2"), ("f64::from(part) * 100.0 / f64::from(whole)", "f64::from(part / whole) * 100.0")],
-   ["Convert to a wider type first: u16::from(a) + u16::from(b) can't overflow.", "Divide, then convert back with as u8: the result always fits.", "Integer division of part by whole gives 0 for 1/4: convert to f64 first."],
+   ["Start with average_u8: 200 + 100 = 300 doesn't fit in a u8 (its largest value is 255). Make the numbers wider first: u16::from(a) + u16::from(b) can hold 510.",
+    "Divide that sum by 2, then turn it back into a u8 with as u8. The average is never bigger than the larger input, so it always fits.",
+    "For percent_of, check whole == 0 first and return None. Otherwise convert before dividing: 1 / 4 in integers is 0, but f64::from(1) / f64::from(4) is 0.25. Multiply by 100.0 and wrap the answer in Some(...)."],
    "Widening before adding avoids the overflow that would panic in a debug build. Halving each value first looks clever but loses the half when both are odd. Converting to f64 before dividing keeps the fraction that integer division throws away.")
 
 ex("3.3", "Smallest and largest",
@@ -388,22 +416,30 @@ pub fn capitalise_first(s: &mut String) {
 }
 ''',
    r'''pub fn count_char(text: &str, c: char) -> usize {
-    text.chars().filter(|&x| x == c).count()
+    let mut count = 0;
+    for x in text.chars() {
+        if x == c {
+            count += 1;
+        }
+    }
+    count
 }
 
 pub fn capitalise_first(s: &mut String) {
-    let mut chars = s.chars();
-    if let Some(first) = chars.next() {
-        let rest = chars.as_str();
-        *s = first.to_uppercase().collect::<String>() + rest;
+    if s.is_empty() {
+        return; // nothing to capitalise
     }
+    let first = s.remove(0); // takes the first letter out of s
+    *s = format!("{}{s}", first.to_uppercase());
 }
 ''',
    [("Count characters", 'assert_eq!(count_char("banana", \'a\'), 3, "count_char(\\"banana\\", \'a\')");\nassert_eq!(count_char("banana", \'z\'), 0, "count_char(\\"banana\\", \'z\')");'),
     ("Capitalise in place", 'let mut s = String::from("rust");\ncapitalise_first(&mut s);\nassert_eq!(s, "Rust", "capitalise_first on \\"rust\\"");'),
     ("Empty and accented", 'let mut e = String::new();\ncapitalise_first(&mut e);\nassert_eq!(e, "");\nlet mut a = String::from("élan");\ncapitalise_first(&mut a);\nassert_eq!(a, "Élan", "capitalise_first on \\"élan\\"");')],
-   [("x == c", "x != c"), ("*s = first.to_uppercase().collect::<String>() + rest;", "*s = first.to_uppercase().collect::<String>();")],
-   ["&str is enough for reading; &mut String is needed to change the caller's value.", "s.chars().next() gives the first character as an Option.", "Build the new text and assign it with *s = ...; to_uppercase() can give more than one char, so collect it."],
+   [("if x == c", "if x != c"), ('*s = format!("{}{s}", first.to_uppercase());', '*s = format!("{}", first.to_uppercase());')],
+   ["count_char only reads, so &str is enough: loop with for x in text.chars() and add 1 to a counter each time x == c.",
+    "capitalise_first changes the caller's String, so it takes &mut String. An empty String has no first letter: check s.is_empty() and return early. Then s.remove(0) takes the first letter out of s and gives it to you as a char.",
+    "Store the new text with *s = format!(\"{}{s}\", first.to_uppercase()), which puts the capital in front of what is left. to_uppercase() can give more than one letter (ß becomes SS), and format! prints them all."],
    "A shared reference lets the function read without taking ownership; a mutable reference lets it change the caller's String, and the caller writes &mut s to show that. Working with chars rather than bytes keeps accented letters intact.")
 
 ex("4.4", "Slices of text and numbers",

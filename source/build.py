@@ -61,11 +61,11 @@ for f in sorted(files):
                 "ex": [{"id": e.get("id") or iid + "abc"[k], "t": e["t"], "p": e["p"]} for k, e in enumerate(exs)],
             })
             for g in GRADED.get(iid, []):
-                title = g["title"][len("Practice: "):] if iid.startswith("A") else g["title"]
+                title = g["title"].split(": ", 1)[1] if iid.startswith("A") else g["title"]
                 items[-1]["ex"].append({"id": g["eid"], "t": title, "p": g["prompt"]})
                 if not iid.startswith("A"):
                     items[-1]["min"] += 20   # the practice problems were added after the first time estimates
-            items[-1]["ex"].sort(key=lambda x: x["id"])
+            items[-1]["ex"].sort(key=lambda x: x["id"][:-1] + "bz" if x["id"].endswith("w") else x["id"])  # a warm-up (…w) goes just before the practice problem
             if it.get("lv"):
                 lv_item[iid] = it["lv"]
             c = {}
