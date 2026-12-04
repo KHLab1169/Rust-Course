@@ -8,12 +8,17 @@ import importlib.util, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rspec, rsgrade  # noqa: E402
-for f in ("rs_practice1.py", "rs_practice2.py", "rs_practice3.py"):
+for f in ("rs_practice1.py", "rs_practice2.py", "rs_practice3.py", "rs_practice4.py"):
     p = os.path.join(HERE, "specs", f)
     sp = importlib.util.spec_from_file_location(f[:-3], p)
     sp.loader.exec_module(importlib.util.module_from_spec(sp))
 CHANGED = ["3.1c", "3.2c", "4.3c", "6.3c", "7.1c", "15.2c"]
 CHANGED += [e["eid"] for e in rspec.EXERCISES if e["eid"].endswith("w")]  # every warm-up
+# dependency order: practice uses only what its lesson or an earlier one taught (depfix/)
+CHANGED += ["1.1c", "1.2c", "1.3c", "2.1c", "2.2c", "2.3c", "3.3c", "3.4c", "3.5c", "4.1c", "4.2c", "4.4c", "5.1c", "5.2c",
+            "5.3c", "6.1c", "6.2c", "7.4c", "8.2c", "8.3c", "9.1c", "9.2c", "10.2c", "10.4c", "11.2c", "12.1c",
+            "12.2c", "12.3c", "12.4c", "13.1c"]
+CHANGED = list(dict.fromkeys(CHANGED))
 EX = {e["eid"]: e for e in rspec.EXERCISES if e["eid"] in CHANGED}
 assert set(EX) == set(CHANGED), set(CHANGED) - set(EX)
 

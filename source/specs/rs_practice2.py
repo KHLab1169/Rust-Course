@@ -14,25 +14,25 @@ ex("6.1", "Commands as an enum",
    "Specification:\n- Command has four variants: Quit, Move { x: i32, y: i32 }, Say(String) and Color(u8, u8, u8).\n- describe returns:\n- \"quit\" for Quit\n- \"move to (x, y)\" for Move, such as \"move to (3, -1)\"\n- \"say: TEXT\" for Say\n- \"color #RRGGBB\" for Color, as two upper-case hex digits each, such as \"color #FF8000\"\n\n"
    "Examples:\n- describe(&Command::Say(\"hi\".into())) returns \"say: hi\"\n\n"
    "Edge cases: describe(&Command::Color(0, 0, 0)) returns \"color #000000\".",
-   r'''pub enum Command {
+   r'''enum Command {
     Quit,
     Move { x: i32, y: i32 },
     Say(String),
     Color(u8, u8, u8),
 }
 
-pub fn describe(command: &Command) -> String {
+fn describe(command: &Command) -> String {
     todo!()
 }
 ''',
-   r'''pub enum Command {
+   r'''enum Command {
     Quit,
     Move { x: i32, y: i32 },
     Say(String),
     Color(u8, u8, u8),
 }
 
-pub fn describe(command: &Command) -> String {
+fn describe(command: &Command) -> String {
     match command {
         Command::Quit => String::from("quit"),
         Command::Move { x, y } => format!("move to ({x}, {y})"),
@@ -53,11 +53,11 @@ ex("6.2", "Add up simple numerals",
    "Write simple_roman(s) that adds up the values of the Roman numerals in s, ignoring the subtraction rule for now: I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. Any other character counts as 0.\n\n"
    "Examples:\n- simple_roman(\"XVI\") returns 16\n- simple_roman(\"MDCLXVI\") returns 1666\n\n"
    "Edge cases: simple_roman(\"\") is 0; simple_roman(\"IIII\") is 4; simple_roman(\"IV\") is 6 here (the next problem makes it 4).",
-   r"""pub fn simple_roman(s: &str) -> u32 {
+   r"""fn simple_roman(s: &str) -> u32 {
     todo!()
 }
 """,
-   r"""pub fn simple_roman(s: &str) -> u32 {
+   r"""fn simple_roman(s: &str) -> u32 {
     let mut total = 0;
     for c in s.chars() {
         total += match c {
@@ -90,15 +90,15 @@ ex("6.2", "Roman numerals",
    "Specification:\n- roman_value returns the value of one Roman numeral character as Option<u32>: I 1, V 5, X 10, L 50, C 100, D 500, M 1000, None for anything else. Use match.\n- roman_to_int converts a whole numeral: add each value, except subtract a value that comes before a larger one (IV is 4). Return None if any character is invalid or the string is empty.\n\n"
    "Examples:\n- roman_to_int(\"MCMXCIV\") returns Some(1994)\n- roman_to_int(\"XLII\") returns Some(42)\n- roman_to_int(\"ABC\") returns None\n\n"
    "Edge cases: roman_to_int(\"\") returns None; lower case is invalid.",
-   r'''pub fn roman_value(c: char) -> Option<u32> {
+   r'''fn roman_value(c: char) -> Option<u32> {
     todo!()
 }
 
-pub fn roman_to_int(s: &str) -> Option<u32> {
+fn roman_to_int(s: &str) -> Option<u32> {
     todo!()
 }
 ''',
-   r'''pub fn roman_value(c: char) -> Option<u32> {
+   r'''fn roman_value(c: char) -> Option<u32> {
     match c {
         'I' => Some(1),
         'V' => Some(5),
@@ -111,41 +111,49 @@ pub fn roman_to_int(s: &str) -> Option<u32> {
     }
 }
 
-pub fn roman_to_int(s: &str) -> Option<u32> {
-    if s.is_empty() {
-        return None;
-    }
-    let values: Option<Vec<u32>> = s.chars().map(roman_value).collect();
-    let values = values?;
+fn roman_to_int(s: &str) -> Option<u32> {
+    let mut ok = !s.is_empty(); // an empty string is not a numeral
     let mut total = 0;
-    for (i, &v) in values.iter().enumerate() {
-        match values.get(i + 1) {
-            Some(&next) if next > v => total -= v as i64,
-            _ => total += v as i64,
+    let mut previous = 0; // the value just to the right
+    for c in s.chars().rev() {
+        match roman_value(c) {
+            Some(value) => {
+                if value < previous {
+                    total -= value;
+                } else {
+                    total += value;
+                }
+                previous = value;
+            }
+            None => ok = false, // one bad character spoils the whole numeral
         }
     }
-    Some(total as u32)
+    if ok {
+        Some(total)
+    } else {
+        None
+    }
 }
 ''',
    [("Single characters", "assert_eq!(roman_value('X'), Some(10));\nassert_eq!(roman_value('M'), Some(1000));\nassert_eq!(roman_value('Z'), None);"),
     ("Adding", 'assert_eq!(roman_to_int("XLII"), Some(42), "roman_to_int(\\"XLII\\")");\nassert_eq!(roman_to_int("III"), Some(3), "roman_to_int(\\"III\\")");'),
     ("Subtracting", 'assert_eq!(roman_to_int("MCMXCIV"), Some(1994), "roman_to_int(\\"MCMXCIV\\")");\nassert_eq!(roman_to_int("IV"), Some(4), "roman_to_int(\\"IV\\")");'),
     ("Invalid input", 'assert_eq!(roman_to_int("ABC"), None, "roman_to_int(\\"ABC\\")");\nassert_eq!(roman_to_int(""), None, "roman_to_int(\\"\\")");\nassert_eq!(roman_to_int("xii"), None, "roman_to_int(\\"xii\\")");')],
-   [("Some(&next) if next > v", "Some(&next) if next >= v"), ("        return None;\n", "        return Some(0);\n")],
-   ["Collecting an iterator of Option values into Option<Vec<u32>> gives None if any one is None.", "The ? operator returns None early from a function that returns Option.", "Look at the next value with values.get(i + 1), which is None at the end."],
-   "Collecting into Option<Vec<_>> is a compact way to say \"all or nothing\", and ? ends the function as soon as something is invalid. A match with a guard handles the subtract rule and the last character in one place.")
+   [('if value < previous', 'if value <= previous'), ('let mut ok = !s.is_empty();', 'let mut ok = true;')],
+   ['Walk the numeral from right to left with s.chars().rev(), remembering the previous value.', 'A value smaller than the one to its right is subtracted (the I in IV), otherwise it is added.', 'Keep a bool that turns false when roman_value(c) is None (or the string is empty), and return None at the end if it did.'],
+   'Reading from the right makes the subtract rule a single comparison with the previous value. Remembering that a character was invalid and answering None at the end means a half-converted total never escapes.')
 
 ex("6.3", "Parse a point with let...else",
    "Write parse_point(s) that reads text like \"3,-4\" into a pair of numbers, using let...else for the early exits.\n\n"
    "Specification:\n- Split on the first comma; spaces around each number are allowed.\n- Return Some((x, y)) with two i32 values, or None if there is no comma or either part isn't a number.\n- Use let ... else { return None; } for the split and for each number.\n\n"
    "Examples:\n- parse_point(\"3,-4\") returns Some((3, -4))\n- parse_point(\" 10 , 20 \") returns Some((10, 20))\n- parse_point(\"3;4\") returns None\n\n"
    "Edge cases: \"1,2,3\" returns None (the second part \"2,3\" isn't a number).",
-   r'''pub fn parse_point(s: &str) -> Option<(i32, i32)> {
+   r'''fn parse_point(s: &str) -> Option<(i32, i32)> {
     todo!()
 }
 ''',
    r'''#[allow(clippy::question_mark)] // chapter 9's ? operator will shorten the first let...else
-pub fn parse_point(s: &str) -> Option<(i32, i32)> {
+fn parse_point(s: &str) -> Option<(i32, i32)> {
     let Some((left, right)) = s.split_once(',') else {
         return None;
     };
@@ -173,22 +181,22 @@ ex("7.1", "Keep main thin",
    "Examples:\n- parse_args(&[\"Ada\"]) returns Ok(Config { name: \"Ada\", times: 1 })\n- parse_args(&[\"Ada\", \"3\"]) returns times 3\n\n"
    "Edge cases: \"0\" and \"-2\" are rejected; extra arguments are ignored.",
    r'''#[derive(Debug, PartialEq)]
-pub struct Config {
-    pub name: String,
-    pub times: u32,
+struct Config {
+    name: String,
+    times: u32,
 }
 
-pub fn parse_args(args: &[&str]) -> Result<Config, String> {
+fn parse_args(args: &[&str]) -> Result<Config, String> {
     todo!()
 }
 ''',
    r'''#[derive(Debug, PartialEq)]
-pub struct Config {
-    pub name: String,
-    pub times: u32,
+struct Config {
+    name: String,
+    times: u32,
 }
 
-pub fn parse_args(args: &[&str]) -> Result<Config, String> {
+fn parse_args(args: &[&str]) -> Result<Config, String> {
     let Some(name) = args.first() else {
         return Err(String::from("usage: greet NAME [TIMES]"));
     };
@@ -374,7 +382,11 @@ ex("7.4", "Modules that use each other",
     }
 
     pub fn total_value(items: &[item::Item]) -> f64 {
-        items.iter().map(|i| i.price_with_tax() * f64::from(i.qty)).sum()
+        let mut total = 0.0;
+        for i in items {
+            total += i.price_with_tax() * f64::from(i.qty);
+        }
+        total
     }
 }
 ''',
@@ -382,7 +394,7 @@ ex("7.4", "Modules that use each other",
     ("Total value", 'use inventory::item::Item;\nlet items = [Item { name: "tea".into(), price: 10.0, qty: 2 }, Item { name: "jam".into(), price: 4.0, qty: 1 }];\nlet t = inventory::total_value(&items);\nassert!((t - 27.6).abs() < 1e-9, "total_value gave {t}");'),
     ("Empty", 'assert_eq!(inventory::total_value(&[]), 0.0);')],
    [("self.price * (1.0 + super::TAX_RATE)", "self.price * super::TAX_RATE"), ("i.price_with_tax() * f64::from(i.qty)", "i.price_with_tax()")],
-   ["super:: refers to the parent module, like .. in a file path.", "Inside inventory, the nested module is reached as item::Item.", "map each item to its value and sum() the results."],
+   ["super:: refers to the parent module, like .. in a file path.", "Inside inventory, the nested module is reached as item::Item.", "Loop over items and add price_with_tax() * f64::from(qty) to a total that starts at 0.0."],
    "super keeps a child module tied to its parent without spelling out the whole path from the crate root, so moving the pair elsewhere doesn't break it. The same structure works when the modules move into inventory.rs and inventory/item.rs.")
 
 # ---------------------------------------------------------------- chapter 8
@@ -439,18 +451,28 @@ pub fn truncate_chars(s: &str, n: usize) -> String {
 }
 ''',
    r'''pub fn acronym(phrase: &str) -> String {
-    phrase
-        .split([' ', '-'])
-        .filter_map(|word| word.chars().find(|c| c.is_alphabetic()))
-        .flat_map(char::to_uppercase)
-        .collect()
+    let mut out = String::new();
+    for word in phrase.split([' ', '-']) {
+        for c in word.chars() {
+            if c.is_alphabetic() {
+                for up in c.to_uppercase() {
+                    out.push(up);
+                }
+                break; // only the first letter of each word
+            }
+        }
+    }
+    out
 }
 
 pub fn truncate_chars(s: &str, n: usize) -> String {
     if s.chars().count() <= n {
         return s.to_string();
     }
-    let mut out: String = s.chars().take(n).collect();
+    let mut out = String::new();
+    for c in s.chars().take(n) {
+        out.push(c);
+    }
     out.push('…');
     out
 }
@@ -459,8 +481,8 @@ pub fn truncate_chars(s: &str, n: usize) -> String {
     ("Hyphens and punctuation", 'assert_eq!(acronym("Complementary metal-oxide semiconductor"), "CMOS");\nassert_eq!(acronym("Hello, (big) world"), "HBW");\nassert_eq!(acronym(""), "");'),
     ("Truncate by characters", 'assert_eq!(truncate_chars("héllo wörld", 5), "héllo…", "truncate_chars(\\"héllo wörld\\", 5)");'),
     ("Short enough", 'assert_eq!(truncate_chars("tea", 5), "tea");\nassert_eq!(truncate_chars("tea", 3), "tea");\nassert_eq!(truncate_chars("héllo", 5), "héllo", "5 characters (but 6 bytes) fit in 5");')],
-   [(".split([' ', '-'])", ".split(' ')"), ("if s.chars().count() <= n {", "if s.len() <= n {")],
-   ["split accepts several separators: split([' ', '-']).", "find(|c| c.is_alphabetic()) skips leading punctuation such as (.", "Count and take characters with chars(), not bytes: é is two bytes."],
+   [(".split([' ', '-'])", ".split(' ')"), ('if s.chars().count() <= n {', 'if s.len() <= n {')],
+   ["split accepts several separators: phrase.split([' ', '-']) gives the words one by one.", 'In each word, loop over chars() and stop with break at the first c.is_alphabetic(), so a leading ( is skipped.', 'c.to_uppercase() can give more than one character, so push each one. Count and take characters with chars(), not bytes: é is two bytes.'],
    "Rust strings are UTF-8, so byte positions and character positions differ: slicing &s[..5] could even panic in the middle of é. Working with chars() keeps both functions correct for any text.")
 
 ex("8.3", "Count the letters",
@@ -495,10 +517,17 @@ pub fn letter_counts(word: &str) -> HashMap<char, usize> {
    eid="8.3w", label="Warm-up: ")
 
 ex("8.3", "Word frequencies",
-   "Write word_counts(text) and top_word(text) using a HashMap.\n\n"
-   "Specification:\n- word_counts returns a HashMap<String, usize> of each word in lower case. Words are separated by whitespace; strip punctuation from the start and end of each word with trim_matches and char::is_alphanumeric. Skip words that become empty.\n- top_word returns the most frequent word as Option<String>; ties go to the word that comes first alphabetically.\n\n"
-   "Examples:\n- word_counts(\"The cat. the CAT, the dog!\") has the 3, cat 2, dog 1\n- top_word(\"b a b a\") returns Some(\"a\")\n\n"
-   "Edge cases: top_word(\"\") returns None; \"--\" is not a word.",
+   r'''Write word_counts(text) and top_word(text) using a HashMap.
+
+Specification:
+- word_counts returns a HashMap<String, usize> of each word in lower case. Words are separated by whitespace; keep only the letters and digits of each word (c.is_alphanumeric()), so "cat." counts as "cat". Skip words that become empty.
+- top_word returns the most frequent word as Option<String>; ties go to the word that comes first alphabetically.
+
+Examples:
+- word_counts("The cat. the CAT, the dog!") has the 3, cat 2, dog 1
+- top_word("b a b a") returns Some("a")
+
+Edge cases: top_word("") returns None; "--" is not a word.''',
    r'''use std::collections::HashMap;
 
 pub fn word_counts(text: &str) -> HashMap<String, usize> {
@@ -514,7 +543,13 @@ pub fn top_word(text: &str) -> Option<String> {
 pub fn word_counts(text: &str) -> HashMap<String, usize> {
     let mut counts = HashMap::new();
     for word in text.split_whitespace() {
-        let word = word.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+        let mut clean = String::new();
+        for c in word.chars() {
+            if c.is_alphanumeric() {
+                clean.push(c);
+            }
+        }
+        let word = clean.to_lowercase();
         if !word.is_empty() {
             *counts.entry(word).or_insert(0) += 1;
         }
@@ -523,18 +558,27 @@ pub fn word_counts(text: &str) -> HashMap<String, usize> {
 }
 
 pub fn top_word(text: &str) -> Option<String> {
-    word_counts(text)
-        .into_iter()
-        .max_by(|(wa, ca), (wb, cb)| ca.cmp(cb).then_with(|| wb.cmp(wa)))
-        .map(|(word, _)| word)
+    let mut best_word: Option<String> = None;
+    let mut best_count = 0;
+    for (word, count) in word_counts(text) {
+        let better = match &best_word {
+            None => true,
+            Some(best) => count > best_count || (count == best_count && word < *best),
+        };
+        if better {
+            best_word = Some(word);
+            best_count = count;
+        }
+    }
+    best_word
 }
 ''',
    [("Counts", 'let c = word_counts("The cat. the CAT, the dog!");\nassert_eq!(c.get("the"), Some(&3));\nassert_eq!(c.get("cat"), Some(&2));\nassert_eq!(c.get("dog"), Some(&1));\nassert_eq!(c.len(), 3, "word_counts gave {c:?}");'),
     ("Punctuation only", 'assert!(word_counts("-- !!").is_empty());'),
     ("Top word", 'assert_eq!(top_word("the cat the"), Some("the".to_string()));'),
     ("Ties and empty", 'assert_eq!(top_word("b a b a"), Some("a".to_string()), "Ties go to the alphabetically first word");\nassert_eq!(top_word(""), None);')],
-   [(".to_lowercase();", ".to_string();"), ("ca.cmp(cb).then_with(|| wb.cmp(wa))", "ca.cmp(cb).then_with(|| wa.cmp(wb))")],
-   ["entry(word).or_insert(0) gives a mutable count to add to.", "trim_matches(|c: char| !c.is_alphanumeric()) strips punctuation from both ends.", "max_by with ca.cmp(cb).then_with(...) picks the biggest count and breaks ties."],
+   [('.to_lowercase();', '.to_string();'), ('word < *best', 'word > *best')],
+   ['entry(word).or_insert(0) gives a mutable count to add to.', 'Build a clean copy of each word by pushing only the characters where c.is_alphanumeric() is true.', 'For top_word, walk the counts keeping the best word so far (an Option<String>, None at first) and its count; a tie goes to the word that is smaller with <.'],
    "The entry API does lookup-or-insert in one step. HashMap order is random, so the tie rule must be part of the comparison: then_with reverses the word order so that, among equal counts, the alphabetically first word counts as the largest.")
 
 # ---------------------------------------------------------------- chapter 9
@@ -548,16 +592,20 @@ ex("9.1", "Panics for bugs",
 }
 ''',
    r'''pub fn percent(part: u32, whole: u32) -> u32 {
-    assert!(whole != 0, "whole must not be zero");
-    assert!(part <= whole, "part is larger than whole: {part} > {whole}");
+    if whole == 0 {
+        panic!("whole must not be zero");
+    }
+    if part > whole {
+        panic!("part is larger than whole: {part} > {whole}");
+    }
     part * 100 / whole
 }
 ''',
    [("Normal use", 'assert_eq!(percent(1, 4), 25);\nassert_eq!(percent(0, 7), 0);\nassert_eq!(percent(7, 7), 100);'),
     ("Zero whole panics", 'percent(5, 0);', '#[should_panic(expected = "whole must not be zero")]'),
     ("Part too large panics", 'percent(9, 4);', '#[should_panic(expected = "part is larger than whole")]')],
-   [('    assert!(part <= whole, "part is larger than whole: {part} > {whole}");\n', ""), ('assert!(whole != 0, "whole must not be zero");', 'assert!(whole != 0, "division by zero");')],
-   ["assert!(condition, \"message\") panics with the message when the condition is false.", "Check the inputs first, then compute.", "The expected text in should_panic only has to appear somewhere in the message."],
+   [('    if part > whole {\n        panic!("part is larger than whole: {part} > {whole}");\n    }\n', ''), ('panic!("whole must not be zero");', 'panic!("division by zero");')],
+   ['panic!("message") stops the program with that message; it takes {} placeholders like println!.', 'Check the inputs first with if, then compute.', 'The tests only need the expected words to appear somewhere in the panic message.'],
    "These conditions mean the calling code is wrong, not that the input was unlucky, so a panic with a clear message is right. #[should_panic(expected = ...)] tests that the right panic happens, not just any panic.")
 
 ex("9.2", "Parse one number",
@@ -589,25 +637,42 @@ ex("9.2", "Parse one number",
    eid="9.2w", label="Warm-up: ")
 
 ex("9.2", "Errors with Result and ?",
-   "Write sum_lines(text) that adds up one integer per line, returning an error that names the bad line.\n\n"
-   "Specification:\n- Blank lines (only spaces) are skipped; spaces around numbers are allowed.\n- On success return Ok(total) as i64.\n- On a line that isn't a number, return Err(\"line N: 'TEXT' is not a number\") where N counts from 1 and TEXT is the trimmed line.\n- Use map_err and ? rather than match for the error.\n\n"
-   "Examples:\n- sum_lines(\"1\\n2\\n\\n 3 \") returns Ok(6)\n- sum_lines(\"4\\nfive\") returns Err(\"line 2: 'five' is not a number\")\n\n"
-   "Edge cases: an empty text returns Ok(0); negative numbers are fine.",
-   r'''pub fn sum_lines(text: &str) -> Result<i64, String> {
+   r'''Write sum_lines(text) that adds up one integer per line, returning an error that names the bad line.
+
+Specification:
+- Blank lines (only spaces) are skipped; spaces around numbers are allowed.
+- On success return Ok(total) as i64.
+- On a line that isn't a number, return Err("line N: 'TEXT' is not a number") where N counts from 1 and TEXT is the trimmed line.
+- Write a helper parse_line(n, line) -> Result<i64, String> that uses match on parse, and call it with ? from sum_lines.
+
+Examples:
+- sum_lines("1\n2\n\n 3 ") returns Ok(6)
+- sum_lines("4\nfive") returns Err("line 2: 'five' is not a number")
+
+Edge cases: an empty text returns Ok(0); negative numbers are fine.''',
+   r'''pub fn parse_line(n: usize, line: &str) -> Result<i64, String> {
+    todo!()
+}
+
+pub fn sum_lines(text: &str) -> Result<i64, String> {
     todo!()
 }
 ''',
-   r'''pub fn sum_lines(text: &str) -> Result<i64, String> {
+   r'''pub fn parse_line(n: usize, line: &str) -> Result<i64, String> {
+    match line.parse() {
+        Ok(value) => Ok(value),
+        Err(_) => Err(format!("line {n}: '{line}' is not a number")),
+    }
+}
+
+pub fn sum_lines(text: &str) -> Result<i64, String> {
     let mut total = 0;
     for (i, line) in text.lines().enumerate() {
         let line = line.trim();
         if line.is_empty() {
             continue;
         }
-        let n: i64 = line
-            .parse()
-            .map_err(|_| format!("line {}: '{}' is not a number", i + 1, line))?;
-        total += n;
+        total += parse_line(i + 1, line)?;
     }
     Ok(total)
 }
@@ -615,9 +680,9 @@ ex("9.2", "Errors with Result and ?",
    [("Adds the lines", 'assert_eq!(sum_lines("1\\n2\\n\\n 3 "), Ok(6));\nassert_eq!(sum_lines("-5\\n5"), Ok(0));'),
     ("Empty", 'assert_eq!(sum_lines(""), Ok(0));'),
     ("Names the bad line", 'assert_eq!(sum_lines("4\\nfive"), Err("line 2: \'five\' is not a number".to_string()));\nassert_eq!(sum_lines("1\\n\\n x "), Err("line 3: \'x\' is not a number".to_string()));')],
-   [("i + 1, line", "i, line"), ("        if line.is_empty() {\n            continue;\n        }\n", "")],
-   ["text.lines().enumerate() gives (index, line) with the index from 0.", "map_err turns the ParseIntError into your own message.", "? returns the error from the function immediately."],
-   "map_err plus ? keeps the happy path short while giving an error a person can act on: which line and what it contained. Counting blank lines in N, even though they are skipped, keeps the number matching what an editor shows.")
+   [('parse_line(i + 1, line)', 'parse_line(i, line)'), ('        if line.is_empty() {\n            continue;\n        }\n', '')],
+   ['text.lines().enumerate() gives (index, line) with the index from 0, so the line number is i + 1.', 'In parse_line, match on line.parse(): Ok(value) => Ok(value), Err(_) => Err(format!(...)).', 'In sum_lines, parse_line(i + 1, line)? gives the number, or returns the error from sum_lines straight away.'],
+   "The helper turns parse's error into a message a person can act on, and ? keeps sum_lines short: each line either adds its number or ends the function with that message. Counting blank lines in N, even though they are skipped, keeps the number matching what an editor shows.")
 
 ex("9.3", "A type that can't be wrong",
    "Write a Percentage type that can only hold values from 0 to 100.\n\n"
@@ -732,10 +797,18 @@ impl<T: PartialOrd + Copy> Pair<T> {
    "Generics let one function work for numbers, chars and floats, while the bounds say exactly what the code needs. An impl block with its own bounds adds methods only for the types that support them, so Pair<String> still has swap but no max.")
 
 ex("10.2", "Traits with default methods",
-   "Write a trait Shape with a default method, and implement it for two types.\n\n"
-   "Specification:\n- trait Shape has fn area(&self) -> f64, fn name(&self) -> String, and a default method describe(&self) -> String that returns \"NAME with area A\" with A rounded to 2 decimals, such as \"circle with area 3.14\".\n- Circle { radius: f64 } and Square { side: f64 } implement Shape (names \"circle\" and \"square\"); neither overrides describe.\n- total_area(shapes: &[&dyn Shape]) -> f64 adds up the areas.\n\n"
-   "Examples:\n- Circle { radius: 1.0 }.describe() returns \"circle with area 3.14\"\n- Square { side: 2.0 }.describe() returns \"square with area 4.00\"\n\n"
-   "Edge cases: total_area(&[]) is 0.0.",
+   r'''Write a trait Shape with a default method, and implement it for two types.
+
+Specification:
+- trait Shape has fn area(&self) -> f64, fn name(&self) -> String, and a default method describe(&self) -> String that returns "NAME with area A" with A rounded to 2 decimals, such as "circle with area 3.14".
+- Circle { radius: f64 } and Square { side: f64 } implement Shape (names "circle" and "square"); neither overrides describe.
+- total_area(a: &impl Shape, b: &impl Shape) -> f64 adds up the areas of any two shapes.
+
+Examples:
+- Circle { radius: 1.0 }.describe() returns "circle with area 3.14"
+- Square { side: 2.0 }.describe() returns "square with area 4.00"
+
+Edge cases: the two shapes can be the same kind, or the same value twice.''',
    r'''use std::f64::consts::PI;
 
 pub trait Shape {
@@ -774,7 +847,7 @@ impl Shape for Square {
     }
 }
 
-pub fn total_area(shapes: &[&dyn Shape]) -> f64 {
+pub fn total_area(a: &impl Shape, b: &impl Shape) -> f64 {
     todo!()
 }
 ''',
@@ -816,13 +889,11 @@ impl Shape for Square {
     }
 }
 
-pub fn total_area(shapes: &[&dyn Shape]) -> f64 {
-    shapes.iter().map(|s| s.area()).sum()
+pub fn total_area(a: &impl Shape, b: &impl Shape) -> f64 {
+    a.area() + b.area()
 }
 ''',
-   [("Circle", 'assert_eq!(Circle { radius: 1.0 }.describe(), "circle with area 3.14");'),
-    ("Square", 'assert_eq!(Square { side: 2.0 }.describe(), "square with area 4.00");'),
-    ("Total area", 'let c = Circle { radius: 1.0 };\nlet s = Square { side: 3.0 };\nlet t = total_area(&[&c, &s]);\nassert!((t - (std::f64::consts::PI + 9.0)).abs() < 1e-9, "total_area gave {t}");\nassert_eq!(total_area(&[]), 0.0);')],
+   [('Circle', 'assert_eq!(Circle { radius: 1.0 }.describe(), "circle with area 3.14");'), ('Square', 'assert_eq!(Square { side: 2.0 }.describe(), "square with area 4.00");'), ('Total area', 'let c = Circle { radius: 1.0 };\nlet s = Square { side: 3.0 };\nlet t = total_area(&c, &s);\nassert!((t - (std::f64::consts::PI + 9.0)).abs() < 1e-9, "total_area gave {t}");\nassert_eq!(total_area(&s, &s), 18.0);')],
    [('"{} with area {:.2}"', '"{} with area {}"'), ("PI * self.radius * self.radius", "2.0 * PI * self.radius")],
    ["A default method has a body in the trait and can call the trait's other methods.", "{:.2} formats a float with two decimals.", "Each impl Shape for ... block only needs area and name."],
    "The default describe is written once, and every shape gets it for free just by implementing the two required methods. &dyn Shape lets total_area accept a mix of different shapes in one slice.")
@@ -906,7 +977,10 @@ pub fn summarise<T: Display>(items: &[T], max: usize) -> String {
     if items.is_empty() {
         return String::from("nothing");
     }
-    let shown: Vec<String> = items.iter().take(max).map(|i| i.to_string()).collect();
+    let mut shown: Vec<String> = Vec::new();
+    for item in items.iter().take(max) {
+        shown.push(item.to_string());
+    }
     let hidden = items.len() - shown.len();
     match (shown.is_empty(), hidden) {
         (true, n) => format!("{n} more"),
@@ -919,7 +993,7 @@ pub fn summarise<T: Display>(items: &[T], max: usize) -> String {
     ("All shown", 'assert_eq!(summarise(&[1, 2], 5), "1, 2");\nassert_eq!(summarise(&[1, 2], 2), "1, 2");'),
     ("Nothing and zero", 'let none: [i32; 0] = [];\nassert_eq!(summarise(&none, 3), "nothing");\nassert_eq!(summarise(&[1.5, 2.5, 3.5], 0), "3 more");')],
    [("let hidden = items.len() - shown.len();", "let hidden = items.len().saturating_sub(max + 1);"), ('(false, 0) => shown.join(", "),', '(false, 0) => shown.join(","),')],
-   ["T: Display lets you call to_string() on every item.", "take(max) never goes past the end of the slice.", "Matching on (shown.is_empty(), hidden) covers the three shapes of the answer."],
+   ['T: Display lets you call to_string() on every item.', 'for item in items.iter().take(max) never goes past the end of the slice; push each item.to_string() into a Vec.', 'Matching on (shown.is_empty(), hidden) covers the three shapes of the answer.'],
    "One generic function now summarises strings, numbers and your own types, as long as they implement Display. Matching on a tuple makes each output format a separate, readable arm.")
 
 # ---------------------------------------------------------------- chapter 11
@@ -1012,7 +1086,10 @@ pub fn clamp_volume(v: i32) -> u8 {
 ''',
    r'''pub fn parse_port(text: &str) -> Result<u16, String> {
     let text = text.trim();
-    let n: u64 = text.parse().map_err(|_| format!("not a number: {text}"))?;
+    let n: u64 = match text.parse() {
+        Ok(n) => n,
+        Err(_) => return Err(format!("not a number: {text}")),
+    };
     if n == 0 || n > 65535 {
         return Err(format!("port out of range: {n}"));
     }
@@ -1029,7 +1106,7 @@ pub fn clamp_volume(v: i32) -> u8 {
     ("Out of range", 'assert_eq!(parse_port("99999"), Err("port out of range: 99999".to_string()));\nassert_eq!(parse_port("0"), Err("port out of range: 0".to_string()));'),
     ("Clamping", 'assert_eq!(clamp_volume(150), 100);\nassert_eq!(clamp_volume(42), 42);\nassert_eq!(clamp_volume(0), 0);'),
     ("Negative volume panics", 'clamp_volume(-1);', '#[should_panic(expected = "volume must not be negative")]')],
-   [("let n: u64 = text.parse()", "let n: u16 = text.parse()"), ('assert!(v >= 0, "volume must not be negative");', 'let v = v.max(0);')],
+   [('let n: u64 = match text.parse()', 'let n: u16 = match text.parse()'), ('assert!(v >= 0, "volume must not be negative");', 'let v = v.max(0);')],
    ["Parse into a wider type such as u64 so 99999 gives your range error instead of a parse error.", "assert!(v >= 0, \"...\") panics with that message.", "v.min(100) as u8 is safe once v is between 0 and 100."],
    "Parsing into u16 directly would report 99999 as \"not a number\", a misleading message; parsing wider and checking the range keeps the two errors distinct. Tests that return Result can use ?, and #[should_panic(expected = ...)] makes sure it panics for the right reason.")
 

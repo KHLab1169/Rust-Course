@@ -20,6 +20,8 @@ jobs:
           node-version: "22"
       - name: Autograded exercises and page structure
         run: python3 source/check_all.py
+      - name: Every lesson uses only what earlier lessons taught
+        run: python3 source/dep_audit.py index.html rs
       - name: Install a browser for the smoke test
         run: npm install --no-save playwright@1.55.0 && npx playwright install --with-deps chromium
       - name: Browser smoke test

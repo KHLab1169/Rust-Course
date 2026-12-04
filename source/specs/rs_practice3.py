@@ -32,10 +32,15 @@ impl Config {
         if args.len() < 3 {
             return Err(String::from("not enough arguments"));
         }
-        let ignore_case = match args.get(3).map(String::as_str) {
+        let ignore_case = match args.get(3) {
             None => false,
-            Some("-i") => true,
-            Some(other) => return Err(format!("unknown option: {other}")),
+            Some(option) => {
+                if option == "-i" {
+                    true
+                } else {
+                    return Err(format!("unknown option: {option}"));
+                }
+            }
         };
         Ok(Config { query: args[1].clone(), file_path: args[2].clone(), ignore_case })
     }
@@ -45,45 +50,59 @@ impl Config {
     ("Ignore case flag", 'let args: Vec<String> = ["minigrep", "to", "poem.txt", "-i"].map(String::from).to_vec();\nassert!(Config::build(&args).unwrap().ignore_case);'),
     ("Missing arguments", 'for n in 1..3 {\n    let args: Vec<String> = ["minigrep", "to"][..n].iter().map(|s| s.to_string()).collect();\n    assert_eq!(Config::build(&args), Err("not enough arguments".to_string()), "with {n} argument(s)");\n}'),
     ("Unknown option", 'let args: Vec<String> = ["minigrep", "to", "poem.txt", "-x"].map(String::from).to_vec();\nassert_eq!(Config::build(&args), Err("unknown option: -x".to_string()));')],
-   [("if args.len() < 3 {", "if args.len() < 2 {"), ("Some(other) => return Err(format!(\"unknown option: {other}\")),", "Some(_) => false,")],
-   ["args[0] is the program name, so the query is args[1].", "args.get(3) is None when there is no option.", "match on args.get(3).map(String::as_str) so you can compare with \"-i\"."],
+   [('if args.len() < 3 {', 'if args.len() < 2 {'), ('return Err(format!("unknown option: {option}"));', 'false')],
+   ['args[0] is the program name, so the query is args[1].', 'args.get(3) is None when there is no option, and Some(option) when there is.', 'Inside Some(option), compare with if option == "-i"; anything else is an error.'],
    "Taking a slice instead of calling std::env::args() inside build is what makes it testable. Rejecting unknown options instead of ignoring them saves a user from wondering why -I did nothing.")
 
 ex("12.2", "Run returns errors instead of exiting",
-   "Write run(config, read) where read is a function that loads a file, so the logic can be tested without touching the disk.\n\n"
-   "Specification:\n- Config has query: String and file_path: String.\n- read: impl Fn(&str) -> Result<String, String> is called with the file path.\n- On success return Ok(lines) with every line that contains the query, as owned Strings.\n- If read fails with message M, return Err(\"could not read FILE: M\").\n\n"
-   "Examples:\n- with a reader that returns \"a cat\\na dog\", query \"cat\" gives Ok(vec![\"a cat\"])\n\n"
-   "Edge cases: no matching lines is Ok(vec![]), not an error.",
-   r'''pub struct Config {
+   r'''Write run(config) that reads the file and returns the matching lines, giving back an error instead of exiting.
+
+Specification:
+- Config has query: String and file_path: String.
+- Read the file with fs::read_to_string(&config.file_path).
+- On success return Ok(lines) with every line that contains the query, as owned Strings.
+- If reading fails with error E, return Err("could not read FILE: E").
+
+Examples:
+- for a file holding "a cat\na dog", query "cat" gives Ok(vec!["a cat"])
+
+Edge cases: no matching lines is Ok(vec![]), not an error.''',
+   r'''use std::fs;
+
+pub struct Config {
     pub query: String,
     pub file_path: String,
 }
 
-pub fn run(config: &Config, read: impl Fn(&str) -> Result<String, String>) -> Result<Vec<String>, String> {
+pub fn run(config: &Config) -> Result<Vec<String>, String> {
     todo!()
 }
 ''',
-   r'''pub struct Config {
+   r'''use std::fs;
+
+pub struct Config {
     pub query: String,
     pub file_path: String,
 }
 
-pub fn run(config: &Config, read: impl Fn(&str) -> Result<String, String>) -> Result<Vec<String>, String> {
-    let contents = read(&config.file_path).map_err(|e| format!("could not read {}: {e}", config.file_path))?;
-    Ok(contents
-        .lines()
-        .filter(|line| line.contains(&config.query))
-        .map(String::from)
-        .collect())
+pub fn run(config: &Config) -> Result<Vec<String>, String> {
+    let contents = match fs::read_to_string(&config.file_path) {
+        Ok(text) => text,
+        Err(e) => return Err(format!("could not read {}: {e}", config.file_path)),
+    };
+    let mut found = Vec::new();
+    for line in contents.lines() {
+        if line.contains(&config.query) {
+            found.push(line.to_string());
+        }
+    }
+    Ok(found)
 }
 ''',
-   [("Finds lines", 'let c = Config { query: "cat".into(), file_path: "pets.txt".into() };\nlet out = run(&c, |_| Ok("a cat\\na dog\\ncatalogue".to_string()));\nassert_eq!(out, Ok(vec!["a cat".to_string(), "catalogue".to_string()]));'),
-    ("Passes the path", 'let c = Config { query: "x".into(), file_path: "notes.txt".into() };\nlet out = run(&c, |p| if p == "notes.txt" { Ok("x".into()) } else { Err(format!("asked for {p}")) });\nassert_eq!(out, Ok(vec!["x".to_string()]));'),
-    ("Read error", 'let c = Config { query: "x".into(), file_path: "missing.txt".into() };\nlet out = run(&c, |_| Err("No such file".to_string()));\nassert_eq!(out, Err("could not read missing.txt: No such file".to_string()));'),
-    ("No matches", 'let c = Config { query: "zebra".into(), file_path: "f".into() };\nassert_eq!(run(&c, |_| Ok("a\\nb".into())), Ok(vec![]));')],
-   [("line.contains(&config.query)", "line.starts_with(&config.query)"), ('format!("could not read {}: {e}", config.file_path)', 'format!("could not read: {e}")')],
-   ["Call read(&config.file_path) and turn its error into your message with map_err.", "? returns the error from run.", "lines(), filter and map(String::from) build the result."],
-   "Passing the file reader in is dependency injection: the real program passes |p| fs::read_to_string(p).map_err(|e| e.to_string()), and tests pass a closure. Returning errors from run lets main decide how to report them and which exit code to use.")
+   [('Finds lines', 'let path = std::env::temp_dir().join("rs_course_12_2_pets.txt");\nstd::fs::write(&path, "a cat\\na dog\\ncatalogue").unwrap();\nlet c = Config { query: "cat".into(), file_path: path.to_string_lossy().into_owned() };\nassert_eq!(run(&c), Ok(vec!["a cat".to_string(), "catalogue".to_string()]));'), ('Read error', 'let c = Config { query: "x".into(), file_path: "/no/such/dir/missing.txt".into() };\nlet out = run(&c);\nassert!(matches!(&out, Err(m) if m.starts_with("could not read /no/such/dir/missing.txt: ")), "run gave {out:?}");'), ('No matches', 'let path = std::env::temp_dir().join("rs_course_12_2_ab.txt");\nstd::fs::write(&path, "a\\nb").unwrap();\nlet c = Config { query: "zebra".into(), file_path: path.to_string_lossy().into_owned() };\nassert_eq!(run(&c), Ok(vec![]));')],
+   [('line.contains(&config.query)', 'line.starts_with(&config.query)'), ('format!("could not read {}: {e}", config.file_path)', 'format!("could not read: {e}")')],
+   ['fs::read_to_string(&config.file_path) gives a Result: match on it.', 'On Err(e), return Err(format!("could not read {}: {e}", config.file_path)) instead of exiting.', 'Loop over contents.lines() and push each matching line as an owned String with line.to_string().'],
+   'Returning the error lets main decide what to do (print it and exit with a status code), and lets tests check the failure without the process ending. Owned Strings in the result mean the lines outlive the file contents read inside run.')
 
 ex("12.3", "Search with line numbers and whole words",
    "Write search_words(query, contents) that finds lines containing query as a whole word and returns them with their line numbers.\n\n"
@@ -94,33 +113,41 @@ ex("12.3", "Search with line numbers and whole words",
     todo!()
 }
 ''',
-   r'''fn is_word_char(c: Option<char>) -> bool {
-    c.is_some_and(char::is_alphanumeric)
-}
-
-fn has_word(line: &str, query: &str) -> bool {
-    line.match_indices(query).any(|(i, m)| {
-        let before = line[..i].chars().next_back();
-        let after = line[i + m.len()..].chars().next();
-        !is_word_char(before) && !is_word_char(after)
-    })
+   r'''fn has_word(line: &str, query: &str) -> bool {
+    for (i, _) in line.match_indices(query) {
+        let before = line[..i].chars().last();
+        let after = line[i + query.len()..].chars().next();
+        let starts_word = match before {
+            Some(c) => !c.is_alphanumeric(),
+            None => true,
+        };
+        let ends_word = match after {
+            Some(c) => !c.is_alphanumeric(),
+            None => true,
+        };
+        if starts_word && ends_word {
+            return true;
+        }
+    }
+    false
 }
 
 pub fn search_words<'a>(query: &str, contents: &'a str) -> Vec<(usize, &'a str)> {
-    contents
-        .lines()
-        .enumerate()
-        .filter(|(_, line)| has_word(line, query))
-        .map(|(i, line)| (i + 1, line))
-        .collect()
+    let mut found = Vec::new();
+    for (i, line) in contents.lines().enumerate() {
+        if has_word(line, query) {
+            found.push((i + 1, line));
+        }
+    }
+    found
 }
 ''',
    [("Whole words only", 'assert_eq!(search_words("to", "to be\\nor not to be\\ntoday"), vec![(1, "to be"), (2, "or not to be")]);'),
     ("Punctuation", 'assert_eq!(search_words("to", "(to)\\ntoto"), vec![(1, "(to)")]);'),
     ("A later match counts", 'assert_eq!(search_words("cat", "concat cat"), vec![(1, "concat cat")], "The first match is inside a word but the second is whole");'),
     ("Case and no matches", 'assert!(search_words("To", "to be").is_empty());\nassert!(search_words("x", "").is_empty());')],
-   [("!is_word_char(before) && !is_word_char(after)", "!is_word_char(before)"), (".map(|(i, line)| (i + 1, line))", ".map(|(i, line)| (i, line))")],
-   ["match_indices(query) gives every position where query appears.", "Look at the character just before and just after each match.", "chars().next_back() is the last character of the text before the match."],
+   [('if starts_word && ends_word {', 'if starts_word {'), ('found.push((i + 1, line));', 'found.push((i, line));')],
+   ['for (i, _) in line.match_indices(query) visits every position where query appears.', 'Look at the character just before (line[..i].chars().last()) and just after each match; each is an Option, None at the edge of the line.', 'A match is a whole word when neither neighbour is a letter or digit. Loop over contents.lines().enumerate() and push (i + 1, line).'],
    "Checking every match, not just the first, is what handles \"concat cat\". Returning &'a str slices of contents means no line is copied, and the lifetime says the results can't outlive the text.")
 
 ex("12.4", "Settings from flags and environment",
@@ -137,20 +164,30 @@ pub fn ignore_case(args: &[&str], env: &HashMap<String, String>) -> bool {
    r'''use std::collections::HashMap;
 
 pub fn ignore_case(args: &[&str], env: &HashMap<String, String>) -> bool {
-    let from_flag = args.iter().rev().find_map(|a| match *a {
-        "--ignore-case" => Some(true),
-        "--case-sensitive" => Some(false),
-        _ => None,
-    });
-    from_flag.unwrap_or_else(|| env.get("IGNORE_CASE").is_some_and(|v| v != "0" && !v.is_empty()))
+    let mut from_flag = None;
+    for arg in args {
+        if *arg == "--ignore-case" {
+            from_flag = Some(true);
+        }
+        if *arg == "--case-sensitive" {
+            from_flag = Some(false);
+        }
+    }
+    match from_flag {
+        Some(on) => on,
+        None => match env.get("IGNORE_CASE") {
+            Some(v) => v != "0" && !v.is_empty(),
+            None => false,
+        },
+    }
 }
 ''',
    [("Environment only", 'let mut env = HashMap::new();\nassert!(!ignore_case(&["q", "f"], &env), "Nothing set: case-sensitive");\nenv.insert("IGNORE_CASE".to_string(), "1".to_string());\nassert!(ignore_case(&["q", "f"], &env));'),
     ("Flag beats environment", 'let env = HashMap::from([("IGNORE_CASE".to_string(), "1".to_string())]);\nassert!(!ignore_case(&["q", "f", "--case-sensitive"], &env));\nassert!(ignore_case(&["--ignore-case"], &HashMap::new()));'),
     ("Last flag wins", 'assert!(!ignore_case(&["--ignore-case", "--case-sensitive"], &HashMap::new()));\nassert!(ignore_case(&["--case-sensitive", "--ignore-case"], &HashMap::new()));'),
     ("Zero and empty are off", 'for v in ["0", ""] {\n    let env = HashMap::from([("IGNORE_CASE".to_string(), v.to_string())]);\n    assert!(!ignore_case(&["q"], &env), "IGNORE_CASE={v:?} should be off");\n}')],
-   [("args.iter().rev().find_map", "args.iter().find_map"), ('v != "0" && !v.is_empty()', '!v.is_empty()')],
-   ["Searching the flags from the end (iter().rev()) makes the last one win.", "find_map returns the first Some from the closure.", "unwrap_or_else only looks at the environment when no flag was found."],
+   [('        if *arg == "--case-sensitive" {\n            from_flag = Some(false);\n        }\n', ''), ('v != "0" && !v.is_empty()', '!v.is_empty()')],
+   ['Walk every argument and remember the latest flag in an Option<bool>: a later flag simply overwrites an earlier one.', 'If a flag was found, it decides. Otherwise look at env.get("IGNORE_CASE"), which is an Option.', 'Some(v) is on unless v is "0" or empty; None is off.'],
    "Passing the environment as a map makes every combination testable without changing the real environment, which would be shared between tests running in parallel. The precedence rule (flag, then environment, then default) is spelled out in one expression.")
 
 # ---------------------------------------------------------------- chapter 13
@@ -180,14 +217,18 @@ pub fn compose(f: impl Fn(i32) -> i32, g: impl Fn(i32) -> i32) -> impl Fn(i32) -
 }
 
 pub fn apply_n(f: impl Fn(i32) -> i32, x: i32, times: u32) -> i32 {
-    (0..times).fold(x, |acc, _| f(acc))
+    let mut value = x;
+    for _ in 0..times {
+        value = f(value);
+    }
+    value
 }
 ''',
    [("Adder", 'let add5 = make_adder(5);\nassert_eq!(add5(10), 15);\nassert_eq!(add5(-5), 0);'),
     ("Compose order", 'let f = compose(make_adder(1), |x| x * 10);\nassert_eq!(f(4), 50, "compose(add 1, times 10)(4) is (4 + 1) * 10");'),
     ("Apply n times", 'assert_eq!(apply_n(|x| x * 2, 1, 10), 1024);\nassert_eq!(apply_n(make_adder(3), 0, 4), 12);\nassert_eq!(apply_n(|x| x * 2, 7, 0), 7);')],
-   [("move |x| g(f(x))", "move |x| f(g(x))"), ("(0..times).fold(x, |acc, _| f(acc))", "(1..times).fold(x, |acc, _| f(acc))")],
-   ["move makes the closure own n, so it can outlive make_adder.", "impl Fn(i32) -> i32 in the return type hides the closure's real type.", "fold carries a value through a loop: start with x and apply f each time."],
+   [('move |x| g(f(x))', 'move |x| f(g(x))'), ('for _ in 0..times {', 'for _ in 1..times {')],
+   ['move makes the closure own n, so it can outlive make_adder.', "impl Fn(i32) -> i32 in the return type hides the closure's real type.", 'apply_n is a plain loop: start with x and replace it with f(value) times times.'],
    "Closures capture what they use, and move transfers that into the closure so returning it is safe. Returning impl Fn avoids boxing, and fold expresses \"repeat this n times\" without a mutable variable.")
 
 ex("13.2", "Iterator chains and your own iterator",
@@ -452,26 +493,32 @@ pub fn eval(e: &Expr) -> Result<f64, String> {
    "Box gives the recursive enum a known size (a pointer) while the data lives on the heap. Recursion plus ? makes eval mirror the tree exactly: each variant is one line, and errors bubble up from any depth.")
 
 ex("15.2", "Drop guards and Deref",
-   "Write a guard that records when it's dropped, and a wrapper that derefs to str.\n\n"
-   "Specification:\n- Guard::new(name, log) takes a name and an Rc<RefCell<Vec<String>>>, pushes \"start NAME\" into the log, and returns the guard.\n- When a Guard is dropped, it pushes \"end NAME\".\n- Name(String) implements Deref with Target = str, so every str method works on a Name.\n\n"
-   "Examples:\n- creating guards a then b inside one block gives the log start a, start b, end b, end a\n- Name(\"Ferris\".into()).len() is 6\n\n"
-   "Edge cases: drop(guard) ends it early.",
-   r'''use std::cell::RefCell;
-use std::ops::Deref;
-use std::rc::Rc;
+   r'''Write a guard that records when it's dropped, and a wrapper that derefs to str.
 
-pub struct Guard {
+Specification:
+- Guard::new(name, log) takes a name and a log borrowed as &mut Vec<String>, pushes "start NAME" into the log, and returns the guard.
+- When a Guard is dropped, it pushes "end NAME".
+- Name(String) implements Deref with Target = str, so every str method works on a Name.
+
+Examples:
+- a guard a created inside a block gives the log start a, end a once the block ends
+- Name("Ferris".into()).len() is 6
+
+Edge cases: drop(guard) ends it early.''',
+   r'''use std::ops::Deref;
+
+pub struct Guard<'a> {
     name: String,
-    log: Rc<RefCell<Vec<String>>>,
+    log: &'a mut Vec<String>,
 }
 
-impl Guard {
-    pub fn new(name: &str, log: Rc<RefCell<Vec<String>>>) -> Guard {
+impl<'a> Guard<'a> {
+    pub fn new(name: &str, log: &'a mut Vec<String>) -> Guard<'a> {
         todo!()
     }
 }
 
-impl Drop for Guard {
+impl Drop for Guard<'_> {
     fn drop(&mut self) {
         todo!()
     }
@@ -487,25 +534,23 @@ impl Deref for Name {
     }
 }
 ''',
-   r'''use std::cell::RefCell;
-use std::ops::Deref;
-use std::rc::Rc;
+   r'''use std::ops::Deref;
 
-pub struct Guard {
+pub struct Guard<'a> {
     name: String,
-    log: Rc<RefCell<Vec<String>>>,
+    log: &'a mut Vec<String>,
 }
 
-impl Guard {
-    pub fn new(name: &str, log: Rc<RefCell<Vec<String>>>) -> Guard {
-        log.borrow_mut().push(format!("start {name}"));
+impl<'a> Guard<'a> {
+    pub fn new(name: &str, log: &'a mut Vec<String>) -> Guard<'a> {
+        log.push(format!("start {name}"));
         Guard { name: name.to_string(), log }
     }
 }
 
-impl Drop for Guard {
+impl Drop for Guard<'_> {
     fn drop(&mut self) {
-        self.log.borrow_mut().push(format!("end {}", self.name));
+        self.log.push(format!("end {}", self.name));
     }
 }
 
@@ -519,11 +564,9 @@ impl Deref for Name {
     }
 }
 ''',
-   [("Reverse drop order", 'let log = Rc::new(RefCell::new(Vec::new()));\n{\n    let _a = Guard::new("a", Rc::clone(&log));\n    let _b = Guard::new("b", Rc::clone(&log));\n}\nassert_eq!(*log.borrow(), vec!["start a", "start b", "end b", "end a"]);'),
-    ("Early drop", 'let log = Rc::new(RefCell::new(Vec::new()));\nlet g = Guard::new("x", Rc::clone(&log));\ndrop(g);\nlog.borrow_mut().push("after".to_string());\nassert_eq!(*log.borrow(), vec!["start x", "end x", "after"]);'),
-    ("Deref to str", 'let n = Name("Ferris".to_string());\nassert_eq!(n.len(), 6);\nassert!(n.starts_with("Fer"));\nassert_eq!(n.to_uppercase(), "FERRIS");')],
-   [('self.log.borrow_mut().push(format!("end {}", self.name));', 'self.log.borrow_mut().push(format!("start {}", self.name));'), ('log.borrow_mut().push(format!("start {name}"));\n', '')],
-   ["Push \"start\" in new, before building the Guard. The log is shared (Rc, lesson 15.3) and can change through a shared handle (RefCell, lesson 15.4); for now, log.borrow_mut().push(...) is all you need to add a line.", "Drop::drop runs automatically when the value goes out of scope; values drop in reverse order of creation.", "deref returns &self.0, which turns &String into &str."],
+   [('Ends with its scope', 'let mut log = Vec::new();\n{\n    let _a = Guard::new("a", &mut log);\n}\nlog.push("after".to_string());\nassert_eq!(log, vec!["start a", "end a", "after"]);'), ('One after another', 'let mut log = Vec::new();\n{\n    let _a = Guard::new("a", &mut log);\n}\n{\n    let _b = Guard::new("b", &mut log);\n}\nassert_eq!(log, vec!["start a", "end a", "start b", "end b"]);'), ('Early drop', 'let mut log = Vec::new();\nlet g = Guard::new("x", &mut log);\ndrop(g);\nlog.push("after".to_string());\nassert_eq!(log, vec!["start x", "end x", "after"]);'), ('Deref to str', 'let n = Name("Ferris".to_string());\nassert_eq!(n.len(), 6);\nassert!(n.starts_with("Fer"));\nassert_eq!(n.to_uppercase(), "FERRIS");')],
+   [('self.log.push(format!("end {}", self.name));', 'self.log.push(format!("start {}", self.name));'), ('log.push(format!("start {name}"));\n', '')],
+   ['Push "start NAME" in new, before building the Guard. The guard keeps the &mut borrow of the log, so nothing else can touch the log while the guard is alive.', 'Drop::drop runs automatically when the value goes out of scope, or when you pass it to drop(guard).', 'deref returns &self.0, which turns &String into &str.'],
    "Drop guards are how Rust does cleanup (unlocking a Mutex, closing a file, finishing a timer) without any code at the call site. Deref makes a wrapper feel like what it wraps, so a Name can be used wherever a &str is expected.")
 
 ex("15.3", "Shared lists with Rc",

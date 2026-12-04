@@ -107,7 +107,9 @@ A local model's feedback is useful but less sharp than Claude's; the online cour
 
 `python3 source/check_all.py` checks every autograded exercise (the model answer passes, planted wrong answers
 fail) and that the page hangs together. `node source/smoke.js` opens the app in a browser and plays the
-animations. GitHub runs both on every push (see the Actions tab).
+animations. `python3 source/dep_audit.py index.html rs` checks the order of the course: every example, exercise,
+hint and quiz question uses only what its own lesson or an earlier one introduced (add `--map` to see which
+lesson introduces each concept). GitHub runs all three on every push (see the Actions tab).
 
 ## Source
 
