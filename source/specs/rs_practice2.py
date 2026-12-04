@@ -48,6 +48,43 @@ pub fn describe(command: &Command) -> String {
    ["match on the enum and give one arm per variant.", "Fields are bound by name in Move { x, y } and by position in Color(r, g, b).", "{r:02X} prints a number as two upper-case hex digits with a leading zero."],
    "Enums with data let each variant carry exactly what it needs, and match makes you handle every variant: add a fifth one and this function stops compiling until you handle it. The 02 in the format spec is what keeps 0 as 00.")
 
+ex("6.2", "Add up simple numerals",
+   "A warm-up for the next problem: match each character to a value and add them up.\n\n"
+   "Write simple_roman(s) that adds up the values of the Roman numerals in s, ignoring the subtraction rule for now: I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. Any other character counts as 0.\n\n"
+   "Examples:\n- simple_roman(\"XVI\") returns 16\n- simple_roman(\"MDCLXVI\") returns 1666\n\n"
+   "Edge cases: simple_roman(\"\") is 0; simple_roman(\"IIII\") is 4; simple_roman(\"IV\") is 6 here (the next problem makes it 4).",
+   r"""pub fn simple_roman(s: &str) -> u32 {
+    todo!()
+}
+""",
+   r"""pub fn simple_roman(s: &str) -> u32 {
+    let mut total = 0;
+    for c in s.chars() {
+        total += match c {
+            'I' => 1,
+            'V' => 5,
+            'X' => 10,
+            'L' => 50,
+            'C' => 100,
+            'D' => 500,
+            'M' => 1000,
+            _ => 0,
+        };
+    }
+    total
+}
+""",
+   [("Sixteen", 'assert_eq!(simple_roman("XVI"), 16, "simple_roman(\\"XVI\\")");'),
+    ("Every numeral once", 'assert_eq!(simple_roman("MDCLXVI"), 1666, "simple_roman(\\"MDCLXVI\\")");'),
+    ("Empty and repeated", 'assert_eq!(simple_roman(""), 0, "simple_roman(\\"\\")");\nassert_eq!(simple_roman("IIII"), 4, "simple_roman(\\"IIII\\")");'),
+    ("No subtraction yet", 'assert_eq!(simple_roman("IV"), 6, "simple_roman(\\"IV\\")");\nassert_eq!(simple_roman("X?"), 10, "simple_roman(\\"X?\\")");')],
+   [("'V' => 5,", "'V' => 50,"), ("total += match c {", "total = match c {")],
+   ["Loop over the characters with for c in s.chars(), keeping a running total that starts at 0.",
+    "A match on c gives each numeral's value: 'I' => 1, 'V' => 5, and so on, with _ => 0 for anything else.",
+    "match is an expression, so you can add its result straight away: total += match c { ... };. End the function with total."],
+   "match turns each character into a number, and _ catches everything else so the match covers every possible char. The next problem keeps this table and adds one rule: a smaller numeral before a bigger one is subtracted.",
+   eid="6.2w", label="Warm-up: ")
+
 ex("6.2", "Roman numerals",
    "Write roman_value(c) and roman_to_int(s).\n\n"
    "Specification:\n- roman_value returns the value of one Roman numeral character as Option<u32>: I 1, V 5, X 10, L 50, C 100, D 500, M 1000, None for anything else. Use match.\n- roman_to_int converts a whole numeral: add each value, except subtract a value that comes before a larger one (IV is 4). Return None if any character is invalid or the string is empty.\n\n"
@@ -426,6 +463,37 @@ pub fn truncate_chars(s: &str, n: usize) -> String {
    ["split accepts several separators: split([' ', '-']).", "find(|c| c.is_alphabetic()) skips leading punctuation such as (.", "Count and take characters with chars(), not bytes: é is two bytes."],
    "Rust strings are UTF-8, so byte positions and character positions differ: slicing &s[..5] could even panic in the middle of é. Working with chars() keeps both functions correct for any text.")
 
+ex("8.3", "Count the letters",
+   "A warm-up for the next problem: count things with a HashMap and the entry API.\n\n"
+   "Write letter_counts(word) that returns a HashMap from each character in word to how many times it appears. Upper and lower case are different characters.\n\n"
+   "Examples:\n- letter_counts(\"aab\") has 'a' => 2 and 'b' => 1\n- letter_counts(\"Aa\") has 'A' => 1 and 'a' => 1\n\n"
+   "Edge cases: letter_counts(\"\") is an empty map.",
+   r"""use std::collections::HashMap;
+
+pub fn letter_counts(word: &str) -> HashMap<char, usize> {
+    todo!()
+}
+""",
+   r"""use std::collections::HashMap;
+
+pub fn letter_counts(word: &str) -> HashMap<char, usize> {
+    let mut counts = HashMap::new();
+    for c in word.chars() {
+        *counts.entry(c).or_insert(0) += 1;
+    }
+    counts
+}
+""",
+   [("Repeated letters", 'assert_eq!(letter_counts("aab"), HashMap::from([(\'a\', 2), (\'b\', 1)]), "letter_counts(\\"aab\\")");'),
+    ("Case matters", 'assert_eq!(letter_counts("Aa"), HashMap::from([(\'A\', 1), (\'a\', 1)]), "letter_counts(\\"Aa\\")");'),
+    ("Empty word", 'assert!(letter_counts("").is_empty(), "letter_counts(\\"\\") should be empty");')],
+   [("or_insert(0)", "or_insert(1)"), ("*counts.entry(c).or_insert(0) += 1;", "counts.insert(c, 1);")],
+   ["Start with an empty map: let mut counts = HashMap::new(); then loop with for c in word.chars().",
+    "counts.entry(c).or_insert(0) gives the count for c, putting in 0 first if c is new.",
+    "or_insert returns a mutable reference, so add one through it: *counts.entry(c).or_insert(0) += 1;. End with counts."],
+   "entry finds the slot for a key, or_insert fills it the first time, and the * changes the number inside the map. The next problem does the same with words instead of letters, after splitting and lowercasing the text.",
+   eid="8.3w", label="Warm-up: ")
+
 ex("8.3", "Word frequencies",
    "Write word_counts(text) and top_word(text) using a HashMap.\n\n"
    "Specification:\n- word_counts returns a HashMap<String, usize> of each word in lower case. Words are separated by whitespace; strip punctuation from the start and end of each word with trim_matches and char::is_alphanumeric. Skip words that become empty.\n- top_word returns the most frequent word as Option<String>; ties go to the word that comes first alphabetically.\n\n"
@@ -491,6 +559,34 @@ ex("9.1", "Panics for bugs",
    [('    assert!(part <= whole, "part is larger than whole: {part} > {whole}");\n', ""), ('assert!(whole != 0, "whole must not be zero");', 'assert!(whole != 0, "division by zero");')],
    ["assert!(condition, \"message\") panics with the message when the condition is false.", "Check the inputs first, then compute.", "The expected text in should_panic only has to appear somewhere in the message."],
    "These conditions mean the calling code is wrong, not that the input was unlucky, so a panic with a clear message is right. #[should_panic(expected = ...)] tests that the right panic happens, not just any panic.")
+
+ex("9.2", "Parse one number",
+   "A warm-up for the next problem: turn text into a number, or into a clear error message.\n\n"
+   "Write parse_line(line) that returns Ok(the number) when line, with spaces around it removed, is a whole number, and otherwise Err(\"'TEXT' is not a number\"), where TEXT is the trimmed line.\n\n"
+   "Examples:\n- parse_line(\"12\") returns Ok(12)\n- parse_line(\" -3 \") returns Ok(-3)\n- parse_line(\"five\") returns Err(\"'five' is not a number\")\n\n"
+   "Edge cases: parse_line(\"\") returns Err(\"'' is not a number\").",
+   r"""pub fn parse_line(line: &str) -> Result<i64, String> {
+    todo!()
+}
+""",
+   r"""pub fn parse_line(line: &str) -> Result<i64, String> {
+    let line = line.trim();
+    match line.parse::<i64>() {
+        Ok(n) => Ok(n),
+        Err(_) => Err(format!("'{line}' is not a number")),
+    }
+}
+""",
+   [("A number", 'assert_eq!(parse_line("12"), Ok(12), "parse_line(\\"12\\")");'),
+    ("Spaces and a minus sign", 'assert_eq!(parse_line(" -3 "), Ok(-3), "parse_line(\\" -3 \\")");'),
+    ("Not a number", 'assert_eq!(parse_line("five"), Err("\'five\' is not a number".to_string()), "parse_line(\\"five\\")");'),
+    ("Empty line", 'assert_eq!(parse_line(""), Err("\'\' is not a number".to_string()), "parse_line(\\"\\")");')],
+   [("    let line = line.trim();\n", ""), ("Err(format!(\"'{line}' is not a number\"))", "Err(format!(\"{line} is not a number\"))")],
+   ["Trim first, shadowing the name: let line = line.trim();",
+    "line.parse::<i64>() already returns a Result: Ok(number) or Err(a parse error).",
+    "match it: keep Ok(n) as Ok(n), and turn Err(_) into Err(format!(\"'{line}' is not a number\"))."],
+   "Returning Result puts the failure in the type, so the caller has to deal with it. The next problem does this for every line and uses map_err(...) with ?, which is a shorter way to write exactly this match and stop at the first bad line.",
+   eid="9.2w", label="Warm-up: ")
 
 ex("9.2", "Errors with Result and ?",
    "Write sum_lines(text) that adds up one integer per line, returning an error that names the bad line.\n\n"

@@ -259,6 +259,35 @@ pub fn percent_of(part: u32, whole: u32) -> Option<f64> {
     "For percent_of, check whole == 0 first and return None. Otherwise convert before dividing: 1 / 4 in integers is 0, but f64::from(1) / f64::from(4) is 0.25. Multiply by 100.0 and wrap the answer in Some(...)."],
    "Widening before adding avoids the overflow that would panic in a debug build. Halving each value first looks clever but loses the half when both are odd. Converting to f64 before dividing keeps the fraction that integer division throws away.")
 
+ex("3.3", "The largest of five",
+   "A warm-up for the next problem: walk through an array and keep track of the best value so far.\n\n"
+   "Write largest(values) that takes an array of five i32 readings and returns the largest.\n\n"
+   "Examples:\n- largest([3, 9, 2, 7, 5]) returns 9\n- largest([8, 1, 2, 3, 4]) returns 8\n\n"
+   "Edge cases: all negative, largest([-4, -2, -9, -1, -7]) returns -1.",
+   r"""pub fn largest(values: [i32; 5]) -> i32 {
+    todo!()
+}
+""",
+   r"""pub fn largest(values: [i32; 5]) -> i32 {
+    let mut best = values[0]; // start with a real reading, not 0
+    for v in values {
+        if v > best {
+            best = v;
+        }
+    }
+    best
+}
+""",
+   [("Largest in the middle", 'assert_eq!(largest([3, 9, 2, 7, 5]), 9, "largest([3, 9, 2, 7, 5])");'),
+    ("Largest first", 'assert_eq!(largest([8, 1, 2, 3, 4]), 8, "largest([8, 1, 2, 3, 4])");'),
+    ("All negative", 'assert_eq!(largest([-4, -2, -9, -1, -7]), -1, "largest([-4, -2, -9, -1, -7])");')],
+   [("let mut best = values[0];", "let mut best = 0;"), ("if v > best", "if v < best")],
+   ["Keep one variable for the best value so far. Start it at the first reading, values[0], not at 0: with only negative readings, 0 would win by mistake.",
+    "Loop with for v in values and compare each reading with best.",
+    "When v > best, set best = v. After the loop, best is the answer, so end the function with best."],
+   "Starting from values[0] means best is always a real reading. The next problem keeps two of these, the smallest and the largest, in the same single loop.",
+   eid="3.3w", label="Warm-up: ")
+
 ex("3.3", "Smallest and largest",
    "Write min_max(values) that takes an array of five readings and returns a tuple (smallest, largest).\n\n"
    "Specification:\n- values has the type [i32; 5].\n- Return (min, max) as a tuple of two i32 values.\n- Use a loop over the array; don't sort it.\n\n"
@@ -326,6 +355,36 @@ pub fn bmi_category(weight_kg: f64, height_m: f64) -> &'static str {
    [("value < 25.0", "value <= 25.0"), ("weight_kg / (height_m * height_m)", "weight_kg / height_m * height_m")],
    ["Height squared is height_m * height_m; keep it in brackets.", "Check the thresholds from the smallest up with else if.", "Using < at each step makes the boundary value fall into the next category."],
    "Operator precedence is the trap in bmi: without brackets, / and * run left to right. For categories, testing the boundary values themselves (18.5 and 25.0) is what proves the < versus <= choice.")
+
+ex("3.5", "Count the halvings",
+   "A warm-up for the next problem: a while loop that changes a number until it reaches 1, counting the steps.\n\n"
+   "Write halvings(n) that counts how many times n can be halved, with integer division, before it reaches 1.\n\n"
+   "Examples:\n- halvings(8) returns 3 (8, 4, 2, 1)\n- halvings(10) returns 3 (10, 5, 2, 1)\n\n"
+   "Edge cases: halvings(1) is 0; halvings(1024) is 10.",
+   r"""pub fn halvings(n: u32) -> u32 {
+    todo!()
+}
+""",
+   r"""pub fn halvings(n: u32) -> u32 {
+    let mut n = n;
+    let mut steps = 0;
+    while n > 1 {
+        n /= 2;
+        steps += 1;
+    }
+    steps
+}
+""",
+   [("Eight", 'assert_eq!(halvings(8), 3, "halvings(8)");'),
+    ("Ten rounds down", 'assert_eq!(halvings(10), 3, "halvings(10)");'),
+    ("Already 1", 'assert_eq!(halvings(1), 0, "halvings(1)");'),
+    ("A big power of two", 'assert_eq!(halvings(1024), 10, "halvings(1024)");')],
+   [("while n > 1", "while n > 0"), ("let mut steps = 0;", "let mut steps = 1;")],
+   ["Parameters can't change, so make a mutable copy first: let mut n = n; and a counter: let mut steps = 0;",
+    "Loop while n > 1. Inside, halve n with n /= 2 and add 1 to steps.",
+    "When the loop stops, n is 1 and steps holds the answer: end the function with steps."],
+   "The loop condition is checked before every round, so halvings(1) never enters the loop and returns 0. The next problem uses the same loop, with a different rule for odd numbers.",
+   eid="3.5w", label="Warm-up: ")
 
 ex("3.5", "Collatz steps",
    "Write collatz_steps(n) that counts how many steps the Collatz rule takes to reach 1. Use a loop or while loop.\n\n"

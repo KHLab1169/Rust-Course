@@ -1,4 +1,4 @@
-"""Rust course: the lesson 3.2 warm-up, level-by-level hints and prerequisite fixes, applied to the page.
+"""Rust course: warm-ups (every exercise id ending in w), level-by-level hints and prerequisite fixes, applied to the page.
 
 Reads the practice specs (the source of truth) and copies the changed exercises into the page:
 the lesson list, the lesson content and the grader spec. Also adds a lesson 3.2 deep example that
@@ -12,7 +12,8 @@ for f in ("rs_practice1.py", "rs_practice2.py", "rs_practice3.py"):
     p = os.path.join(HERE, "specs", f)
     sp = importlib.util.spec_from_file_location(f[:-3], p)
     sp.loader.exec_module(importlib.util.module_from_spec(sp))
-CHANGED = ["3.1c", "3.2w", "3.2c", "4.3c", "6.3c", "7.1c", "15.2c"]
+CHANGED = ["3.1c", "3.2c", "4.3c", "6.3c", "7.1c", "15.2c"]
+CHANGED += [e["eid"] for e in rspec.EXERCISES if e["eid"].endswith("w")]  # every warm-up
 EX = {e["eid"]: e for e in rspec.EXERCISES if e["eid"] in CHANGED}
 assert set(EX) == set(CHANGED), set(CHANGED) - set(EX)
 
