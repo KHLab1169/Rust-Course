@@ -17,6 +17,9 @@ const { spawn } = require('child_process');
     for (const lid of list.split(',')) {
       await pg.evaluate(lid => { const d = document.querySelector('details.item[data-item="' + lid + '"]'); let x = d.parentElement; while (x) { if (x.tagName === 'DETAILS') x.open = true; x = x.parentElement; } if (!d.open) d.querySelector('summary').click(); }, lid);
       await pg.waitForTimeout(600);
+      const closed = await pg.evaluate(lid => { const w = document.querySelector('details.item[data-item="' + lid + '"] details.an-wrap'); if (!w) return null; const was = !w.open && !w.querySelector('.anim[data-on]'); w.open = true; return was; }, lid);
+      if (closed === false) errs.push(`animation in ${lid} was not collapsed`);
+      await pg.waitForTimeout(400);
       const ok = await pg.evaluate(lid => { const h = document.querySelector('details.item[data-item="' + lid + '"] .anim'); if (!h || !h.anSeek) return false; h.querySelector('.an-play').click(); return true; }, lid);
       await pg.waitForTimeout(1200);
       const t = await pg.evaluate(lid => { const h = document.querySelector('details.item[data-item="' + lid + '"] .anim'); return h ? Number(h.querySelector('.an-scrub').value) : -1; }, lid);

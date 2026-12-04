@@ -126,7 +126,12 @@ var ANIM = (function () {
     host.anSeek = function (t) { setPlay(false); seek(t); };  /* used by the page tests */
     seek(T); setPlay(false);
   }
-  function scan(root) { (root || document).querySelectorAll(".anim[data-anim]:not([data-on])").forEach(mount); }
+  function scan(root) {
+    (root || document).querySelectorAll(".anim[data-anim]:not([data-on])").forEach(function (h) {
+      var d = h.closest("details"); if (!d || d.open) mount(h);
+    });
+  }
+  document.addEventListener("toggle", function (e) { if (e.target.open) scan(e.target); }, true);
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(function () { scan(); }).observe(document.documentElement, { childList: true, subtree: true });
   }
@@ -134,7 +139,14 @@ var ANIM = (function () {
   return {
     def: function (id, spec) { defs[id] = spec; },
     has: function (id) { return !!defs[id]; },
-    html: function (id) { return defs[id] ? "<div class=\"anim\" data-anim=\"" + id + "\"></div>" : ""; },
-    scan: scan, H: H
+    /* collapsed until the learner opens it; the player mounts on first open */
+    html: function (id) {
+      if (!defs[id]) return "";
+      var m = Math.max(1, Math.round(defs[id].dur / 60));
+      return "<details class=\"an-wrap\"><summary><span class=\"an-tag\">Watch it</span> <b>" + H.esc(defs[id].title) +
+        "</b> <span class=\"an-len\">animation, about " + m + " min</span></summary><div class=\"anim\" data-anim=\"" + id + "\"></div></details>";
+    },
+    scan: scan, H: H,
+    get: function (id) { return defs[id]; }
   };
 })();
