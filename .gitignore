@@ -5,3 +5,4 @@ my-progress.json
 my-progress.bak.json
 my-progress.json.tmp
 .server.pid
+node_modules/

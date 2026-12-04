@@ -112,7 +112,8 @@ def main():
     print(f"Autograding: on ({st['version']})" if st.get("rust") else
           "Autograding: off (Rust isn't installed; see https://rustup.rs). Test in Playground still works.")
     print("Leave this window open while you study. Press Ctrl+C to stop.")
-    threading.Timer(0.8, webbrowser.open, args=(url,)).start()
+    if "--no-browser" not in sys.argv:  # the automatic checks start it without a browser
+        threading.Timer(0.8, webbrowser.open, args=(url,)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -87,6 +87,12 @@ and explain how to run them with Cargo.
   computers, browsers, or this app and the online page.
 - To back up progress to GitHub: export, save the file over `progress.json`, commit and push.
 
+## Checks
+
+`python3 source/check_all.py` checks every autograded exercise (the model answer passes, planted wrong answers
+fail) and that the page hangs together. `node source/smoke.js` opens the app in a browser and plays the
+animations. GitHub runs both on every push (see the Actions tab).
+
 ## Source
 
 `source/content/*.yaml` holds every lesson, exercise, solution, quiz and recap.
