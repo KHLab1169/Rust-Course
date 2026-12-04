@@ -228,6 +228,52 @@ def grade(code, spec, workdir=None):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+CRATE_HINT = ("This example uses an outside crate ({crates}), which a single file can't pull in. "
+              "Run it in a Cargo project: cargo new demo, add the crate to Cargo.toml, paste the code into src/main.rs, then cargo run.")
+
+
+def run(code, workdir=None):
+    """Compile a whole program and run its main, for the Run buttons on examples.
+    Returns {"stdout", "stderr", "error", "code"}; output is capped at 20,000 characters."""
+    rustc = tool("rustc")
+    if not rustc:
+        return {"error": "Rust isn't installed on this computer. Install it from https://rustup.rs, or use the Playground link."}
+    if "fn main" not in code:
+        return {"error": "This example has no fn main, so there is nothing to run on its own. It is meant to be part of a bigger program or a test."}
+    tmp = workdir or tempfile.mkdtemp(prefix="rsrun-")
+    try:
+        src = os.path.join(tmp, "main.rs")
+        with open(src, "w", encoding="utf-8") as f:
+            f.write(code)
+        exe = os.path.join(tmp, "main" + (".exe" if os.name == "nt" else ""))
+        cmd = [rustc, "--edition", EDITION, "-A", "dead_code", "-A", "unused", "--error-format=json", src, "-o", exe]
+        try:
+            cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
+        except subprocess.TimeoutExpired:
+            return {"error": "Compiling took over 2 minutes and was stopped."}
+        errs = [d for d in _diagnostics(cp.stderr) if d.get("level") == "error"
+                and not (d.get("message") or "").startswith("aborting due to")]
+        if cp.returncode != 0 or errs:
+            msgs = " ".join(d.get("message") or "" for d in errs)
+            crates = sorted(set(re.findall(r"(?:unresolved import|undeclared crate or module|cannot find module or crate|can't find crate for) `(\w+)", msgs)))
+            crates = [c for c in crates if c not in ("std", "core", "alloc", "crate", "self", "super")]
+            if crates:
+                return {"error": CRATE_HINT.format(crates=", ".join(crates))}
+            text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in errs[:3]) or cp.stderr[-2000:]
+            return {"error": "It doesn't compile:\n\n" + text}
+        try:
+            rp = subprocess.run([exe], capture_output=True, text=True, timeout=RUN_SECONDS, cwd=tmp,
+                                stdin=subprocess.DEVNULL, env=dict(os.environ, RUST_BACKTRACE="0"))
+            out, err, code_ = rp.stdout, rp.stderr, rp.returncode
+        except subprocess.TimeoutExpired as e:
+            out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            err, code_ = "[stopped after %d seconds]" % RUN_SECONDS, -1
+        return {"stdout": out[:20000], "stderr": err[:20000], "code": code_, "error": ""}
+    finally:
+        if not workdir:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 # Lints that are noise for exercise-sized code.
 QUIET = {"dead_code", "clippy::needless_return_in_tests"}
 

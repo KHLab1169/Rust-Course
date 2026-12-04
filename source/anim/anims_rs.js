@@ -17,6 +17,9 @@ ANIM.def("3.2", ANIM_DIVMOD({op: "/", lang: "Rust", code: [
 ANIM.def("4.1", {
   title: "Ownership: move, clone and copy",
   dur: 38,
+  checks: [
+    {t: 11.9, q: "s1 was moved into s2. What happens at <code>println!(\"{s1}\")</code>?", opts: ["A compile error", "It prints hi", "It prints an empty line"], a: 0, why: "After a move, s1 is no longer valid, and the compiler checks every use."},
+    {t: 31.1, q: "<code>let b = a;</code> with an integer. Can you still use a?", opts: ["Yes, the integer is copied", "No, a moved into b"], a: 0, why: "Integers live on the stack and implement Copy, so nothing moves."}],
   chaps: [[0, "A String"], [6, "The move"], [12, "Use after move"], [20, "clone()"], [29, "Integers copy"]],
   caps: [[0, "A String has two parts: a small part on the stack, and its text on the heap"],
     [2, "<code>let s1 = String::from(\"hi\");</code> s1 owns the text"],
@@ -68,6 +71,9 @@ ANIM.def("4.1", {
 ANIM.def("4.3", {
   title: "Borrowing: many readers or one writer",
   dur: 34,
+  checks: [
+    {t: 6.3, q: "r1 already reads s. Can a second <code>&s</code> read it too?", opts: ["Yes, any number of readers", "No, only one reference at a time"], a: 0, why: "Shared references only read, so they never get in each other's way."},
+    {t: 24.4, q: "w, a <code>&mut</code> borrow, is still in use. Can <code>r = &s</code> read s now?", opts: ["No, the compiler refuses", "Yes, reading is always fine"], a: 0, why: "While a writer is active, nobody else may look: many readers or one writer."}],
   chaps: [[0, "Readers (&)"], [12, "A writer (&mut)"], [24, "Both at once?"], [30, "The rule"]],
   caps: [[0, "<code>s</code> owns the string \"hello\""],
     [3, "<code>let r1 = &s;</code> borrows it to read. The owner keeps it."],
@@ -113,6 +119,9 @@ ANIM.def("4.3", {
 ANIM.def("6.2", {
   title: "match tries each arm in order",
   dur: 30,
+  checks: [
+    {t: 5.4, q: "n is 7. Which arm matches?", opts: ["<code>1..=9 => \"small\"</code>", "<code>_ => \"big\"</code>", "<code>0 => \"zero\"</code>"], a: 0, why: "Arms are tried top to bottom, and 7 is the first fit for 1..=9."},
+    {t: 16, q: "42 missed the first two arms. What happens?", opts: ["<code>_</code> catches it: \"big\"", "The program crashes", "size stays empty"], a: 0, why: "_ matches anything, which is why the compiler insists on a catch-all."}],
   chaps: [[0, "n = 7"], [12, "n = 42"], [21, "Without _"]],
   caps: [[0, "<code>match</code> compares n with each pattern, top to bottom"],
     [2, "n is 7. Is it 0? No."],

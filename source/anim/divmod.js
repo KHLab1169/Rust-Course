@@ -6,6 +6,9 @@ function ANIM_DIVMOD(cfg) {
   return {
     title: "Full groups and leftovers: " + op + " and %",
     dur: 50,
+    checks: [
+      {t: 9.3, q: "14 marbles in bags of 4. How many <b>full</b> bags?", opts: ["3", "4", "2"], a: 0, why: "3 bags hold 12 marbles. A fourth bag would need 16."},
+      {t: 33.7, q: "Hours are done. What moves down to the minutes step?", opts: ["The leftover, 61", "All 3661 seconds", "The 1 hour"], a: 0, why: "Only what is left after the full hours still needs splitting."}],
     chaps: [[0, "Marbles"], [16, "61 seconds"], [28, "3661 seconds"], [41, "The code"]],
     caps: [[0, "14 marbles, and each bag holds 4. How many full bags, and how many are left?"],
       [3.6, "Fill the bags one at a time…"],

@@ -80,3 +80,14 @@
 .an-out{font-family:var(--font-mono,ui-monospace,monospace);font-size:28px}
 .an-out span{color:var(--muted);font-family:var(--font-body,inherit);font-size:22px;font-weight:600;margin-right:12px}
 @media (max-width:480px){.anim{margin-left:-14px;margin-right:-14px;padding:12px 0 14px;border-radius:0;border-left:0;border-right:0}.an-head,.an-cap,.an-ctl,.an-chap,.an-try{padding-left:12px;padding-right:12px}.an-box{border-radius:0;border-left:0;border-right:0}.an-cap{font-size:.95rem}.an-ctl .an-time{display:none}}
+.an-quiz{border:2px solid var(--blue);border-radius:12px;padding:12px 14px;display:grid;gap:10px;background:var(--surface)}
+.an-qq{margin:0;font-size:1.02rem}
+.an-qf{margin:0}
+.an-qf:empty{display:none}
+.an-opts{display:flex;flex-wrap:wrap;gap:8px}
+.an-opts button,.an-qrow button{font:inherit;font-weight:600;font-size:.92rem;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--raised);color:inherit;cursor:pointer}
+.an-opts button.right{border:2px solid var(--an-good)}
+.an-opts button.wrong{border:2px solid var(--an-bad)}
+.an-opts button:disabled{cursor:default}
+.an-qrow .an-skipq{background:none;border:0;padding:4px 0;color:var(--muted);text-decoration:underline;font-weight:500}
+.an-qrow .an-cont{background:var(--blue);border-color:var(--blue);color:var(--surface)}

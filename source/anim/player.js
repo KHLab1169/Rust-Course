@@ -1,10 +1,11 @@
 /* ANIM player: step-by-step animated explainers inside a lesson's "The idea" section.
    ANIM.def(id, spec) registers one; deepIntro adds <div class="anim" data-anim="ID">, and the
    player mounts it when it appears. spec = {title, dur, caps:[[t,html]], chaps:[[t,label]],
-   build(stage, H) -> render(t), tryit?: {label, value, run(text) -> html}}.
+   build(stage, H) -> render(t), tryit?: {label, value, run(text) -> html},
+   checks?: [{t, q, opts, a, why}]}: playing pauses at t and asks the question first.
    The stage is 800 x 720 units and scales to the column, so text stays large on a phone. */
 var ANIM = (function () {
-  var defs = {}, pos = {};
+  var defs = {}, pos = {}, done = {};
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function ease(x) { x = clamp(x); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
   var H = {
@@ -39,6 +40,7 @@ var ANIM = (function () {
     host.innerHTML =
       "<div class=\"an-head\"><span class=\"an-tag\">Watch it</span><b>" + H.esc(spec.title) + "</b></div>" +
       "<div class=\"an-box\"><div class=\"an-stage\" aria-hidden=\"true\"></div><button type=\"button\" class=\"an-big\" aria-label=\"Play the animation\"><span></span></button></div>" +
+      "<div class=\"an-quiz\" hidden></div>" +
       "<p class=\"an-cap\" aria-live=\"polite\"></p>" +
       "<div class=\"an-ctl\"><button type=\"button\" class=\"an-play\">Play</button>" +
       "<button type=\"button\" class=\"an-prev\" aria-label=\"Previous step\">&#9664; Step</button>" +
@@ -56,6 +58,29 @@ var ANIM = (function () {
     var render = spec.build(stage, hs);
     var steps = spec.caps.map(function (c) { return c[0]; });
     var T = pos[id] || 0, playing = false, last = 0;
+    var quiz = q(".an-quiz"), checks = spec.checks || [], skipQ = false;
+    function closeQuiz() { quiz.hidden = true; quiz.innerHTML = ""; }
+    function openQuiz(k) {
+      var c = checks[k], order = c.opts.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; });
+      quiz.hidden = false;
+      quiz.innerHTML = "<p class=\"an-qq\"><b>Predict:</b> " + c.q + "</p><div class=\"an-opts\">" +
+        order.map(function (i) { return "<button type=\"button\" data-i=\"" + i + "\">" + c.opts[i] + "</button>"; }).join("") +
+        "</div><p class=\"an-qf\" aria-live=\"polite\"></p><div class=\"an-qrow\"><button type=\"button\" class=\"an-skipq\">Skip the questions</button></div>";
+      quiz.querySelectorAll(".an-opts button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var i = Number(b.dataset.i), ok = i === c.a;
+          done[id + "|" + k] = true;
+          quiz.querySelectorAll(".an-opts button").forEach(function (x) { x.disabled = true; if (Number(x.dataset.i) === c.a) x.classList.add("right"); });
+          if (!ok) b.classList.add("wrong");
+          quiz.querySelector(".an-qf").innerHTML = (ok ? "<span class=\"an-ok\">Right.</span> " : "<span class=\"an-no\">Not quite.</span> ") + c.why;
+          var row = quiz.querySelector(".an-qrow"); row.innerHTML = "<button type=\"button\" class=\"an-cont\">Continue &#9654;</button>";
+          row.querySelector("button").addEventListener("click", function () { closeQuiz(); setPlay(true); });
+          row.querySelector("button").focus();
+        });
+      });
+      quiz.querySelector(".an-skipq").addEventListener("click", function () { skipQ = true; closeQuiz(); setPlay(true); });
+      var first = quiz.querySelector(".an-opts button"); if (first) first.focus({ preventScroll: true });
+    }
     function fit() { var w = box.clientWidth; if (w) stage.style.transform = "scale(" + (w / H.W) + ")"; }
     try { new ResizeObserver(fit).observe(box); } catch (e) { window.addEventListener("resize", fit); }
     fit();
@@ -70,16 +95,20 @@ var ANIM = (function () {
       [].forEach.call(chap.children, function (b, k) { b.setAttribute("aria-current", k === cur ? "true" : "false"); });
       big.hidden = playing || (T > 0 && T < spec.dur);
     }
-    function seek(t) { T = Math.max(0, Math.min(spec.dur, t)); show(); }
+    function seek(t) { closeQuiz(); T = Math.max(0, Math.min(spec.dur, t)); show(); }
     function setPlay(v) {
       playing = v;
-      if (v) { if (T >= spec.dur) T = 0; last = performance.now(); requestAnimationFrame(tick); }
+      if (v) { closeQuiz(); if (T >= spec.dur) { T = 0; } last = performance.now(); requestAnimationFrame(tick); }
       play.textContent = v ? "Pause" : (T >= spec.dur ? "Replay" : "Play"); show();
     }
     function tick(now) {
       if (!playing) return;
       if (!host.isConnected) { playing = false; return; }
-      T += Math.min(.1, (now - last) / 1000) * Number(speed.value); last = now;
+      var nT = T + Math.min(.1, (now - last) / 1000) * Number(speed.value); last = now;
+      if (!skipQ) for (var ck = 0; ck < checks.length; ck++) {
+        if (!done[id + "|" + ck] && checks[ck].t > T && checks[ck].t <= nT) { T = checks[ck].t; setPlay(false); openQuiz(ck); return; }
+      }
+      T = nT;
       if (T >= spec.dur) { T = spec.dur; setPlay(false); return; }
       show(); requestAnimationFrame(tick);
     }
