@@ -91,3 +91,16 @@
 .an-opts button:disabled{cursor:default}
 .an-qrow .an-skipq{background:none;border:0;padding:4px 0;color:var(--muted);text-decoration:underline;font-weight:500}
 .an-qrow .an-cont{background:var(--blue);border-color:var(--blue);color:var(--surface)}
+.an-lrow{display:flex;gap:0;border:3px solid var(--blue);border-radius:14px;background:var(--surface);overflow:hidden}
+.an-lrow span{display:grid;place-items:center;width:72px;height:72px;font-family:var(--font-mono,ui-monospace,monospace);font-weight:600;font-size:34px;border-right:2px solid var(--line)}
+.an-lrow span:last-child{border-right:0}
+.an-room{width:340px;min-height:120px;border:3px solid var(--blue);border-radius:16px;background:var(--surface);padding:10px 16px;white-space:normal}
+.an-room small{display:block;font-size:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.an-vars{display:grid;gap:4px;font-size:26px}
+.an-vars code{font-family:var(--font-mono,ui-monospace,monospace)}
+.an-ret{margin-top:6px;font-weight:700;color:var(--an-good);font-size:24px}
+.an-bar{height:44px;border-radius:10px;background:var(--blue-soft);border:3px solid var(--blue);display:flex;align-items:center;padding-left:12px;overflow:hidden}
+.an-bar span{font-family:var(--font-mono,ui-monospace,monospace);font-weight:700;font-size:24px;color:var(--blue)}
+.an-bar.lo{background:var(--an-lo-soft);border-color:var(--an-lo)}.an-bar.lo span{color:var(--an-lo)}
+.an-bar.bad{background:color-mix(in srgb,var(--an-bad) 22%,transparent);border-color:var(--an-bad);border-left:0;border-radius:0 10px 10px 0}
+.an-pipe{height:60px;border-radius:30px;border:3px solid var(--line);background:var(--surface)}

@@ -177,3 +177,241 @@ ANIM.def("6.2", {
     }
   }
 });
+
+/* 9.2 the ? operator: the happy path, and the early exit */
+ANIM.def("9.2", {
+  title: "? keeps going on Ok and leaves early on Err",
+  dur: 31,
+  chaps: [[0, "\"41\""], [10, "\"abc\""], [19, "\"200\""]],
+  checks: [
+    {t: 12.9, q: "<code>to_number(\"abc\")</code> gives an Err. What does <code>?</code> do?", opts: ["Returns that Err from read_age right away", "Skips the line and carries on", "Panics"], a: 0, why: "? unwraps an Ok, and on an Err it returns the error to the caller immediately."},
+    {t: 22.4, q: "200 is a number, but check_range says it is too old. What does read_age return?", opts: ["Err(\"too old\")", "Ok(200)"], a: 0, why: "The second ? sees an Err and returns it."}],
+  caps: [[0, "Each <code>?</code> either unwraps an Ok value or returns the Err straight away"],
+    [1, "\"41\": to_number gives Ok(41), and ? unwraps it to 41"],
+    [4.5, "check_range(41) is Ok too"],
+    [7.5, "So read_age returns Ok(41)"],
+    [10, "\"abc\": to_number gives an Err…"],
+    [13.5, "…and ? returns it at once. The lines below never run."],
+    [19, "\"200\": it is a number, so the first ? passes"],
+    [22.5, "check_range says too old: the second ? returns that Err"],
+    [28, "? keeps the happy path flat: no match needed at every step"]],
+  build: function (stage, H) {
+    var put = H.put, prog = H.prog, lerp = H.lerp;
+    var code = anCode(H, ["<span class=\"k\">fn</span> read_age(s: &str) -> Result&lt;u8, String&gt; {", "    <span class=\"k\">let</span> n = to_number(s)<span class=\"lo\">?</span>;", "    <span class=\"k\">let</span> n = check_range(n)<span class=\"lo\">?</span>;", "    Ok(n)", "}"], 40, 20, 24);
+    var lOk = H.el("an-lbl", "Ok path"), lErr = H.el("an-lbl", "<span style=\"color:var(--an-bad)\">Err: leave early</span>");
+    var trackOk = H.el("an-line", null), trackErr = H.el("an-line bad", null);
+    var S = ["to_number(s)?", "check_range(n)?", "Ok(n)"].map(function (x) { var b = H.el("an-box2", x); b.style.width = "236px"; b.style.fontSize = "22px"; b.style.textAlign = "center"; return b; });
+    var exit = H.el("an-box2", "return Err(…)"); exit.style.borderColor = "var(--an-bad)"; exit.style.width = "236px"; exit.style.fontSize = "22px"; exit.style.textAlign = "center";
+    var tok = H.el("an-token", ""); tok.style.width = "130px";
+    var res = H.el("an-big-t", "");
+    var SX = [24, 282, 540], SY = 330, EY = 520;
+    var runs = [{ s: 1, e: 10, v: "\"41\"", fail: -1, out: "Ok(41)" }, { s: 10, e: 19, v: "\"abc\"", fail: 0, out: "Err(\"'abc' is not a number\")" }, { s: 19, e: 28, v: "\"200\"", fail: 1, out: "Err(\"too old\")" }];
+    return function (t) {
+      put(code, 40, 20, 1);
+      var r = t < 10 ? runs[0] : t < 19 ? runs[1] : runs[2], rel = t - r.s;
+      anHi(code, rel < 3.5 ? 1 : (r.fail === 0 ? 1 : rel < 6.5 ? 2 : 3));
+      put(lOk, 40, 290, 1); put(lErr, 40, 490, 1);
+      H.line(trackOk, 250, 370, 300, 370, 1); H.line(trackErr, 150, 410, 150 + 1, EY + 40, 0);
+      S.forEach(function (b, k) {
+        put(b, SX[k], SY, 1);
+        var skipped = r.fail >= 0 && k > r.fail && rel > 3.5 + 3 * r.fail;
+        b.style.opacity = skipped ? .35 : 1;
+        b.style.borderColor = (r.fail === k && rel > 2.6 + 3 * k) ? "var(--an-bad)" : (k <= Math.floor((rel - 1.5) / 3) && r.fail !== k ? "var(--an-good)" : "");
+      });
+      put(exit, 540, EY, r.fail >= 0 ? prog(rel, 2.8 + 3 * r.fail, 3.2 + 3 * r.fail) : .35);
+      var x = SX[0] + 40, y = SY - 80, k;
+      for (k = 0; k < 3; k++) {
+        if (r.fail >= 0 && k > r.fail) break;
+        x = lerp(x, SX[k] + 40, prog(rel, 3 * k, 3 * k + 1));
+      }
+      if (r.fail >= 0) { var d = prog(rel, 3 + 3 * r.fail, 4.4 + 3 * r.fail); x = lerp(x, 600, d); y = lerp(y, EY - 90, d); }
+      tok.textContent = r.v; tok.style.background = (r.fail >= 0 && rel > 2.6 + 3 * r.fail) ? "var(--an-bad)" : "var(--blue)";
+      put(tok, x, y, H.vis(t, r.s, r.e));
+      res.innerHTML = "<code style=\"font-size:34px;color:" + (r.fail >= 0 ? "var(--an-bad)" : "var(--an-good)") + "\">read_age(" + r.v + ") = " + r.out + "</code>";
+      put(res, 40, 640, prog(rel, r.fail >= 0 ? 4.6 + 3 * r.fail : 6.6, (r.fail >= 0 ? 5 + 3 * r.fail : 7)) * (t < 28 ? H.vis(t, r.s, r.e) : 1));
+    };
+  }
+});
+
+/* 10.3 lifetimes: a returned reference can only live as long as the shorter input */
+ANIM.def("10.3", {
+  title: "Lifetimes: the result lives only as long as both inputs",
+  dur: 28,
+  chaps: [[0, "Used inside"], [14, "Used after"]],
+  checks: [
+    {t: 6.9, q: "longest returns <code>&'a str</code> with both inputs <code>&'a</code>. How long can the result be used?", opts: ["Only while both s1 and s2 are alive", "As long as s1 is alive", "Forever"], a: 0, why: "'a becomes the shorter of the two lifetimes, because the result might point at either input."},
+    {t: 18.9, q: "Now r is used after s2's block has ended. Will it compile?", opts: ["No: r might point at s2, which is gone", "Yes: s1 is still alive"], a: 0, why: "The compiler doesn't know which string longest returns, so it uses the shorter lifetime."}],
+  caps: [[0, "Each bar shows how long a value lives"],
+    [1, "s1 lives for the whole of main"],
+    [3, "s2 is made inside an inner block, so it is dropped at that block's closing brace"],
+    [5, "<code>&lt;'a&gt;</code> ties the result to the shorter of the two lifetimes"],
+    [7, "Here r is used inside the block, while both strings are alive: fine"],
+    [14, "Move the println! after the block…"],
+    [19, "…and r would outlive s2. The compiler refuses: s2 does not live long enough"],
+    [24, "Lifetimes don't change how long values live; they let the compiler check that references never outlive them"]],
+  build: function (stage, H) {
+    var put = H.put, prog = H.prog, vis = H.vis, lerp = H.lerp;
+    var sig = H.el("an-eq", "<code style=\"font-size:20px\"><span style=\"color:var(--blue);font-weight:600\">fn</span> longest&lt;'a&gt;(x: &'a str, y: &'a str) -&gt; &'a str</code>");
+    sig.style.fontSize = "20px";
+    var cA = anCode(H, ["<span class=\"k\">let</span> s1 = String::from(\"long string\");", "{", "    <span class=\"k\">let</span> s2 = String::from(\"xyz\");", "    <span class=\"k\">let</span> r = longest(&s1, &s2);", "    println!(\"{r}\");  <span class=\"c\">// inside the block</span>", "}"], 40, 64, 22);
+    var cB = anCode(H, ["<span class=\"k\">let</span> s1 = String::from(\"long string\");", "<span class=\"k\">let</span> r;", "{", "    <span class=\"k\">let</span> s2 = String::from(\"xyz\");", "    r = longest(&s1, &s2);", "}", "println!(\"{r}\");  <span class=\"c\">// after the block</span>"], 40, 64, 22);
+    function bar(label, cls) { var b = H.el("an-bar " + (cls || ""), "<span>" + label + "</span>"); return b; }
+    var b1 = bar("s1"), b2 = bar("s2"), br = bar("r", "lo"), over = H.el("an-bar bad", "");
+    var err = H.el("an-err-box", "error[E0597]: `s2` does not live long enough");
+    var X0 = 120, X1 = 740, S2a = 260, S2b = 540;
+    function setBar(b, x1, x2, y, o) { b.style.width = Math.max(0, x2 - x1) + "px"; put(b, x1, y, o); }
+    return function (t) {
+      put(sig, 40, 20, 1);
+      var oA = vis(t, 0, 14.4), oB = vis(t, 14, 99);
+      put(cA, 40, 64, oA); put(cB, 40, 64, oB);
+      anHi(cA, anSpan(t, [[1, 3], [99, 99], [3, 5], [5, 7], [7, 14]])); anHi(cB, anSpan(t, [[99, 99], [99, 99], [99, 99], [99, 99], [15, 17], [99, 99], [17, 24]]));
+      setBar(b1, X0, lerp(X0, X1, prog(t, 1, 2.2)), 400, prog(t, 1, 1.3));
+      setBar(b2, S2a, lerp(S2a, S2b, prog(t, 3, 4.2)), 460, prog(t, 3, 3.3));
+      var rEnd = t < 14 ? lerp(330, 470, prog(t, 7, 8.5)) : lerp(330, 700, prog(t, 16, 19));
+      setBar(br, 330, rEnd, 520, t < 14 ? prog(t, 7, 7.3) : prog(t, 15.6, 16));
+      var ov = t >= 14 && rEnd > S2b; setBar(over, S2b, rEnd, 520, ov ? 1 : 0);
+      br.style.borderColor = (t >= 8.5 && t < 14) ? "var(--an-good)" : "";
+      put(err, 40, 600, prog(t, 19, 19.5));
+    };
+  }
+});
+
+/* 13.2 an iterator chain hands items through one at a time */
+ANIM.def("13.2", {
+  title: "An iterator chain, one item at a time",
+  dur: 28,
+  chaps: [[0, "1 and 2"], [10, "3 and 4"], [17, "5 and 6"]],
+  checks: [
+    {t: 6.4, q: "2 reaches the filter. What happens to it?", opts: ["It passes, then map makes it 4", "It is dropped", "It is squared first, then filtered"], a: 0, why: "2 is even, so it passes the filter, and map runs only on what passes."},
+    {t: 22.4, q: "What does total end up as: 2² + 4² + 6²?", opts: ["56", "12", "91"], a: 0, why: "4 + 16 + 36 = 56."}],
+  caps: [[0, "An iterator chain hands items through one at a time"],
+    [3, "1 is odd, so filter drops it"],
+    [6.5, "2 passes the filter, map squares it, and sum adds 4"],
+    [10, "3 is dropped"],
+    [13.5, "4 becomes 16: the total is 20"],
+    [17, "5 is dropped"],
+    [20.5, "6 becomes 36: the total is 56"],
+    [24.5, "Nothing runs until sum asks for items: iterators are lazy"]],
+  build: function (stage, H) {
+    var put = H.put, prog = H.prog, lerp = H.lerp;
+    var code = anCode(H, ["<span class=\"k\">let</span> v = vec![1, 2, 3, 4, 5, 6];", "<span class=\"k\">let</span> total: i32 = v", "    .iter()", "    .filter(|n| *n % 2 == 0)", "    .map(|n| n * n)", "    .sum();"], 40, 20, 24);
+    var st = ["filter: even?", "map: n × n", "sum"].map(function (x) { var b = H.el("an-box2", x); b.style.width = "206px"; b.style.fontSize = "22px"; b.style.textAlign = "center"; return b; });
+    var SX = [150, 370, 590], SY = 470;
+    var chips = [1, 2, 3, 4, 5, 6].map(function (n) { var c = H.el("an-token", String(n)); c.style.width = "58px"; c.style.height = "58px"; c.style.fontSize = "26px"; return c; });
+    var tot = H.el("an-big-t", "");
+    return function (t) {
+      put(code, 40, 20, 1);
+      var cur = Math.floor((t - 3) / 3.5);
+      anHi(code, t < 3 ? -1 : (t > 24.5 ? 5 : [3, 4, 5][Math.min(2, Math.floor(((t - 3) % 3.5) / 1.1))]));
+      st.forEach(function (b, k) { put(b, SX[k], SY, 1); });
+      var sum = 0;
+      chips.forEach(function (c, i) {
+        var n = i + 1, s = 3 + 3.5 * i, even = n % 2 === 0;
+        var qx = 40 + 66 * i, qy = 330;
+        var x = qx, y = qy, o = 1, a = prog(t, s, s + .8);
+        var a1 = prog(t, s, s + .4), a2 = prog(t, s + .4, s + .8);
+        y = lerp(qy, SY - 74, a1); x = lerp(qx, SX[0] + 64, a2);
+        if (!even) { var dr = prog(t, s + 1, s + 2); y += 160 * dr; o = 1 - dr; }
+        else {
+          var b = prog(t, s + 1.1, s + 1.9), d = prog(t, s + 2.2, s + 3);
+          x = lerp(x, SX[1] + 64, b); x = lerp(x, SX[2] + 64, d);
+          if (t >= s + 1.9) c.textContent = String(n * n);
+          o = 1 - prog(t, s + 3, s + 3.3);
+          if (t >= s + 3) sum += n * n;
+        }
+        if (t < s + 1.9) c.textContent = String(n);
+        c.style.background = (!even && t >= s + .9) ? "var(--an-bad)" : "var(--blue)";
+        put(c, x, y, o * prog(t, .3, .8));
+      });
+      tot.innerHTML = "<code>total = <span style=\"color:var(--an-good)\">" + sum + "</span></code>";
+      put(tot, 520, 600, prog(t, 1, 1.5));
+    };
+  }
+});
+
+/* 15.4 Rc gives shared ownership; RefCell checks borrows while the program runs */
+ANIM.def("15.4", {
+  title: "Rc shares ownership; RefCell checks borrows at run time",
+  dur: 28,
+  chaps: [[0, "Rc::clone"], [8, "borrow_mut"], [17, "Two writers"]],
+  checks: [
+    {t: 7.9, q: "After <code>Rc::clone(&shared)</code>, how many Vecs are there?", opts: ["One, with two owners", "Two copies"], a: 0, why: "Rc::clone copies the pointer and adds 1 to the count; the data is shared."},
+    {t: 22.9, q: "w1 still holds a <code>borrow_mut()</code>. What does the second <code>borrow_mut()</code> do?", opts: ["Panics while the program runs", "Waits for w1", "Fails to compile"], a: 0, why: "RefCell enforces one writer at a time at run time, by panicking."}],
+  caps: [[0, "<code>Rc::new</code> puts the value on the heap with an owner count of 1"],
+    [4, "<code>Rc::clone(&shared)</code> adds an owner: same Vec, count 2"],
+    [8, "<code>a.borrow_mut()</code> takes the one write access that RefCell allows…"],
+    [10, "…pushes 2, and gives the access back at the end of the line"],
+    [13, "<code>shared.borrow()</code> sees [1, 2]: there was only ever one Vec"],
+    [17, "Two borrow_mut() at the same time break the rule"],
+    [22.5, "RefCell notices while the program runs and panics: already borrowed"],
+    [25, "Rc: many owners. RefCell: change through a shared handle, with the borrow rules checked at run time"]],
+  build: function (stage, H) {
+    var put = H.put, prog = H.prog, vis = H.vis;
+    var cA = anCode(H, ["<span class=\"k\">let</span> shared = Rc::new(RefCell::new(vec![1]));", "<span class=\"k\">let</span> a = Rc::clone(&shared);", "a.borrow_mut().push(2);", "println!(\"{:?}\", shared.borrow());"], 40, 20, 22);
+    var cB = anCode(H, ["<span class=\"k\">let</span> w1 = shared.borrow_mut();", "<span class=\"k\">let</span> w2 = shared.borrow_mut();  <span class=\"c\">// w1 still alive</span>"], 40, 20, 22);
+    var heap = H.el("an-box2", ""); heap.style.width = "300px";
+    var ts = H.el("an-name b", "shared"), ta = H.el("an-name b", "a");
+    var l1 = H.el("an-line", null), l2 = H.el("an-line", null);
+    var lock = H.el("an-stamp", "writing"); lock.style.color = "var(--an-lo)"; lock.style.borderColor = "var(--an-lo)";
+    var out = H.el("an-out", "<span>Output</span>[1, 2]");
+    var panic = H.el("an-err-box", "thread 'main' panicked: already borrowed: BorrowMutError");
+    return function (t) {
+      var oA = vis(t, 0, 17.4), oB = vis(t, 17, 99);
+      put(cA, 40, 20, oA); put(cB, 40, 20, oB);
+      anHi(cA, anSpan(t, [[0, 4], [4, 8], [8, 13], [13, 17]])); anHi(cB, anSpan(t, [[17.5, 20.5], [20.5, 28]]));
+      var count = t >= 4.6 && t < 17 ? 2 : 1, list = t >= 10 ? "[1, 2]" : "[1]";
+      heap.innerHTML = "<small>heap · Rc count: <b style=\"color:var(--blue)\">" + count + "</b></small>RefCell(" + list + ")";
+      put(heap, 420, 340, prog(t, .5, 1));
+      heap.style.boxShadow = (t >= 10 && t < 11.5) ? "0 0 0 9px var(--an-lo-soft)" : "none";
+      put(ts, 60, 330, prog(t, 1, 1.4)); H.line(l1, 200, 350, 414, 370, prog(t, 1.3, 1.8));
+      put(ta, 60, 460, prog(t, 4.6, 5) * (t < 17 ? 1 : 0)); H.line(l2, 140, 478, 414, 400, prog(t, 4.9, 5.4) * (t < 17 ? 1 : 0));
+      var w = (t >= 8.4 && t < 11.6) || (t >= 18.2);
+      put(lock, 600, 300, w ? 1 : 0); lock.style.transform += " rotate(-6deg)";
+      put(out, 40, 560, prog(t, 13.6, 14) * oA);
+      put(panic, 40, 580, prog(t, 22.6, 23.1));
+    };
+  }
+});
+
+/* 16.2 a channel carries values from one thread to another */
+ANIM.def("16.2", {
+  title: "A channel carries values between threads",
+  dur: 26,
+  chaps: [[0, "Sending"], [15, "Closing"]],
+  checks: [
+    {t: 6.9, q: "The worker sends 2. What does main's <code>for got in rx</code> loop do?", opts: ["Receives 2 and prints got 2", "Waits until all three are sent", "Nothing yet"], a: 0, why: "rx hands over each value as soon as it arrives."},
+    {t: 16.9, q: "The worker has finished, so its tx is dropped. What happens to <code>for got in rx</code>?", opts: ["The loop ends", "It waits forever", "It panics"], a: 0, why: "When every sender is gone, the channel closes and the loop stops."}],
+  caps: [[0, "<code>mpsc::channel()</code> gives a sending end (tx) and a receiving end (rx)"],
+    [1.5, "The spawned thread takes tx with move and sends 1, 2 and 3"],
+    [5.5, "Each value travels through the channel; main prints it as it arrives"],
+    [15, "The worker's closure ends, so tx is dropped"],
+    [17, "With no senders left, the channel closes and <code>for got in rx</code> stops"],
+    [20, "Channels move values between threads without sharing them: ownership travels with the message"]],
+  build: function (stage, H) {
+    var put = H.put, prog = H.prog, lerp = H.lerp;
+    var code = anCode(H, ["<span class=\"k\">let</span> (tx, rx) = mpsc::channel();", "thread::spawn(<span class=\"k\">move</span> || {", "    <span class=\"k\">for</span> i <span class=\"k\">in</span> 1..=3 { tx.send(i).unwrap(); }", "});", "<span class=\"k\">for</span> got <span class=\"k\">in</span> rx { println!(\"got {got}\"); }"], 40, 20, 22);
+    var wk = H.el("an-room", "<small>spawned thread</small><div class=\"an-vars\"><div>owns <code>tx</code></div></div>"); wk.style.width = "230px";
+    var mn = H.el("an-room", "<small>main thread</small><div class=\"an-vars\"><div>reads <code>rx</code></div></div>"); mn.style.width = "230px";
+    var pipe = H.el("an-pipe", ""), closed = H.el("an-stamp", "closed");
+    var msgs = [1, 2, 3].map(function (n) { var c = H.el("an-token", String(n)); c.style.width = "70px"; return c; });
+    var log = H.el("an-out", "");
+    var S = [3, 7, 11];
+    return function (t) {
+      put(code, 40, 20, 1);
+      anHi(code, t < 1.5 ? 0 : t < 15 ? 2 : t < 17 ? 3 : 4);
+      put(wk, 40, 330, prog(t, .5, 1) * (1 - .6 * prog(t, 15, 15.6)));
+      put(mn, 530, 330, prog(t, .5, 1));
+      pipe.style.width = "250px"; put(pipe, 275, 370, prog(t, .5, 1)); pipe.style.opacity = t >= 17 ? .4 : 1;
+      put(closed, 330, 330, prog(t, 17, 17.4)); closed.style.transform += " rotate(-6deg)";
+      var lines = [];
+      msgs.forEach(function (c, i) {
+        var a = prog(t, S[i], S[i] + 1.6);
+        put(c, lerp(190, 560, a), 365, prog(t, S[i] - .2, S[i]) * (1 - prog(t, S[i] + 1.6, S[i] + 1.9)));
+        if (t >= S[i] + 1.8) lines.push("got " + (i + 1));
+      });
+      if (t >= 17.4) lines.push("<span style=\"font-size:22px\">loop ended</span>");
+      log.innerHTML = "<span>Output</span>" + (lines.join("<br>") || "");
+      put(log, 530, 490, prog(t, 4, 4.4));
+    };
+  }
+});
