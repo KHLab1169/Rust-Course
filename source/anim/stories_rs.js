@@ -20,8 +20,8 @@ S("1.1", {title: "One installer, three tools",
 
 S("1.2", {title: "From main.rs to a program you can run",
   actors: {
-    code: {k: "code", x: 40, y: 30, lines: [K("fn") + " main() {", "    println!(\"Hello, {}!\", \"world\");", "}"], w: 420},
-    m: {k: "lbl", x: 470, y: 50, html: "the program starts here"},
+    code: {k: "code", x: 40, y: 30, lines: [K("fn") + " main() {", "    println!(\"Hello, {}!\", \"world\");", "}"], w: 620},
+    m: {k: "lbl", x: 60, y: 200, html: "fn main: the program starts here"},
     c: {k: "box", x: 60, y: 260, html: "rustc main.rs"}, ar: {k: "arrow", x: 300, y: 300, x2: 400, y2: 300},
     exe: {k: "box", x: 410, y: 260, html: "<small>native program</small>./main", cls: "lo"},
     out: {k: "out", x: 60, y: 420, html: ""},
@@ -175,7 +175,7 @@ S("4.4", {title: "A slice is a view into part of a String",
 
 S("5.1", {title: "A struct groups named fields",
   actors: {
-    code: {k: "code", x: 40, y: 30, lines: [K("struct") + " User { name: String, active: bool, logins: u64 }", K("let mut") + " u = User { name, active: " + K("true") + ", logins: 1 };", "u.logins += 1;", K("let") + " u2 = User { name: other, ..u };"], size: 22},
+    code: {k: "code", x: 40, y: 30, lines: [K("struct") + " User { name: String, active: bool, logins: u64 }", K("let mut") + " u = User { name, active: " + K("true") + ", logins: 1 };", "u.logins += 1;", K("let") + " u2 = User { name: other, ..u };"], size: 20},
     t: {k: "box", x: 60, y: 260, w: 340, html: "<small>u: User</small>name: \"ada\"<br>active: true<br>logins: 1"},
     sh: {k: "text", x: 430, y: 270, w: 340, html: C("name") + " alone: shorthand for " + C("name: name")},
     m: {k: "text", x: 430, y: 380, w: 340, html: "the whole instance is <code>mut</code>, never one field"},
@@ -339,11 +339,11 @@ S("9.3", {title: "Panic for bugs, Result for expected failures",
   actors: {
     l: {k: "box", x: 40, y: 60, w: 340, html: "<small>panic!</small>a bug: an index you calculated is wrong, a broken promise"},
     r: {k: "box", x: 420, y: 60, w: 340, html: "<small>Result</small>expected: bad input, a missing file, a network error", cls: "lo"},
-    code: {k: "code", x: 40, y: 300, lines: [K("pub struct") + " Guess { value: i32 }", K("impl") + " Guess { " + K("pub fn") + " new(v: i32) -> Result&lt;Guess, String&gt; { … } }"], size: 22},
+    code: {k: "code", x: 40, y: 300, lines: [K("pub struct") + " Guess { value: i32 }", K("impl") + " Guess {", "    " + K("pub fn") + " new(v: i32) -> Result&lt;Guess, String&gt; { … }", "}"], size: 22},
     n: {k: "text", x: 60, y: 480, w: 700, html: "Private field + checking constructor: every Guess that exists is valid, so nothing else needs to check"}},
   steps: [
     {c: "Ask: is this failure a bug, or something that will happen?", s: {l: {o: 1}, r: {o: 1}}},
-    {ch: "In types", c: "Better still, make invalid values impossible", q: ["A user types 200 for a 1-100 guess. Panic or Result?", ["Result", "Panic", "Neither"], 0, "Bad input is expected, so the caller should get a chance to handle it."], s: {code: {o: 1, hi: 1}}},
+    {ch: "In types", c: "Better still, make invalid values impossible", q: ["A user types 200 for a 1-100 guess. Panic or Result?", ["Result", "Panic", "Neither"], 0, "Bad input is expected, so the caller should get a chance to handle it."], s: {code: {o: 1, hi: 2}}},
     {c: "A private field means the constructor is the only way in", s: {code: {hi: 0}, n: {o: 1}}}]});
 
 S("10.1", {title: "One function for many types",
@@ -360,7 +360,7 @@ S("10.1", {title: "One function for many types",
 
 S("10.2", {title: "A trait is shared behaviour",
   actors: {
-    code: {k: "code", x: 40, y: 30, lines: [K("trait") + " Summary {", "    " + K("fn") + " author(&" + K("self") + ") -> String;", "    " + K("fn") + " summarize(&" + K("self") + ") -> String { format!(\"(Read more from {}…)\", " + K("self") + ".author()) }", "}"], size: 20},
+    code: {k: "code", x: 40, y: 30, lines: [K("trait") + " Summary {", "    " + K("fn") + " author(&" + K("self") + ") -> String;", "    " + K("fn") + " summarize(&" + K("self") + ") -> String {", "        format!(\"(Read more from {}…)\", " + K("self") + ".author())", "    }", "}"], size: 21},
     t: {k: "box", x: 60, y: 260, html: "<small>impl Summary for Tweet</small>author → \"@ada\""},
     p: {k: "box", x: 420, y: 260, html: "<small>impl Summary for Post</small>author → \"Bo\""},
     r: {k: "text", x: 60, y: 400, w: 700, html: C("tweet.summarize()") + " → (Read more from @ada…) &nbsp; <i>default method, for free</i>"},
@@ -373,14 +373,14 @@ S("10.2", {title: "A trait is shared behaviour",
 
 S("10.4", {title: "Lifetimes, types, then bounds",
   actors: {
-    code: {k: "code", x: 40, y: 30, lines: [K("fn") + " longest_with&lt;'a, T&gt;(x: &'a str, y: &'a str, note: T) -> &'a str", K("where"), "    T: Display,"], size: 22},
+    code: {k: "code", x: 40, y: 30, lines: [K("fn") + " longest_with&lt;'a, T&gt;(x: &'a str, y: &'a str,", "                    note: T) -> &'a str", K("where"), "    T: Display,"], size: 22},
     o: {k: "row", x: 60, y: 260, cells: ["'a", "T"]}, ol: {k: "text", x: 240, y: 270, html: "lifetimes first, then types"},
     w: {k: "text", x: 60, y: 380, w: 700, html: C("where") + " keeps the bounds out of the way of the signature"},
     c: {k: "text", x: 60, y: 480, w: 700, html: "The compiler checks each part on its own: T must be Display, and the result lives as long as both inputs"}},
   steps: [
     {c: "A signature can mix a lifetime, a type parameter and a bound", s: {code: {o: 1, hi: 0}}},
     {ch: "Order", c: "Inside the angle brackets: lifetimes come first", s: {o: {o: 1}, ol: {o: 1}}},
-    {ch: "where", c: "A <code>where</code> clause lists the bounds after the signature", q: ["What does <code>T: Display</code> allow inside the function?", ["Printing note with {}", "Returning note", "Comparing note"], 0, "Display is the trait behind {} formatting."], s: {code: {hi: 2}, w: {o: 1}}},
+    {ch: "where", c: "A <code>where</code> clause lists the bounds after the signature", q: ["What does <code>T: Display</code> allow inside the function?", ["Printing note with {}", "Returning note", "Comparing note"], 0, "Display is the trait behind {} formatting."], s: {code: {hi: 3}, w: {o: 1}}},
     {c: "Each piece is checked independently", s: {c: {o: 1}}}]});
 
 S("11.1", {title: "A test is a function that panics when it fails",
@@ -422,8 +422,8 @@ S("11.3", {title: "Unit tests inside, integration tests outside",
 S("12.1", {title: "Arguments in, file contents out",
   actors: {
     cmd: {k: "text", x: 40, y: 40, html: C("$ cargo run -- to poem.txt")},
-    a: {k: "row", x: 60, y: 140, cells: ["prog", "to", "poem…"]}, al: {k: "lbl", x: 330, y: 162, html: "args: Vec&lt;String&gt;"},
-    code: {k: "code", x: 40, y: 260, lines: [K("let") + " args: Vec&lt;String&gt; = env::args().collect();", K("let") + " query = &args[1];", K("let") + " text = fs::read_to_string(&args[2]).expect(\"read\");"], size: 22},
+    a: {k: "row", x: 60, y: 140, cells: ["exe", "to", "txt"]}, al: {k: "lbl", x: 330, y: 162, html: "args: Vec&lt;String&gt;"},
+    code: {k: "code", x: 40, y: 260, lines: [K("let") + " args: Vec&lt;String&gt; = env::args().collect();", K("let") + " query = &args[1];", K("let") + " text = fs::read_to_string(&args[2]).expect(\"read\");"], size: 20},
     w: {k: "text", x: 60, y: 480, w: 700, html: "This first version panics on a missing argument or file: the next lesson fixes that"}},
   steps: [
     {c: "Words after <code>--</code> go to your program", s: {cmd: {o: 1}}},
@@ -446,9 +446,9 @@ S("12.2", {title: "Config::build, run, and a thin main",
 
 S("12.3", {title: "Write the failing test first",
   actors: {
-    t: {k: "code", x: 40, y: 30, lines: ["#[test]", K("fn") + " one_result() {", "    assert_eq!(vec![\"safe, fast, productive.\"], search(\"duct\", CONTENTS));", "}"], size: 21},
+    t: {k: "code", x: 40, y: 30, lines: ["#[test]", K("fn") + " one_result() {", "    assert_eq!(vec![\"safe, fast, productive.\"],", "               search(\"duct\", CONTENTS));", "}"], size: 21},
     r: {k: "text", x: 60, y: 270, html: "<b class=\"an-no\">fails</b>: search doesn't exist (or returns nothing)"},
-    f: {k: "code", x: 40, y: 360, lines: [K("fn") + " search&lt;'a&gt;(query: &str, contents: &'a str) -> Vec&lt;&'a str&gt; {", "    " + Cm("// loop over lines, push the ones that contain query"), "}"], size: 21},
+    f: {k: "code", x: 40, y: 360, lines: [K("fn") + " search&lt;'a&gt;(query: &str, contents: &'a str)", "    -> Vec&lt;&'a str&gt; {", "    " + Cm("// loop over lines, push matches"), "}"], size: 21},
     g: {k: "text", x: 60, y: 560, w: 700, html: "<b class=\"an-ok\">passes</b>: stop, then tidy up with the test as a safety net"}},
   steps: [
     {ch: "Red", c: "First the test: it says exactly what search should return", s: {t: {o: 1}}},
@@ -508,7 +508,7 @@ S("14.1", {title: "Profiles, and docs that are tested",
 S("14.2", {title: "A clean public API, then publish",
   actors: {
     in: {k: "box", x: 60, y: 60, w: 340, html: "<small>inside</small>art::kinds::Primary<br>art::utils::mix"},
-    pu: {k: "code", x: 440, y: 60, lines: [K("pub use") + " kinds::Primary;", K("pub use") + " utils::mix;"], size: 22, w: 320},
+    pu: {k: "code", x: 430, y: 60, lines: [K("pub use") + " kinds::Primary;", K("pub use") + " utils::mix;"], size: 22, w: 350},
     out: {k: "box", x: 60, y: 240, w: 340, html: "<small>users write</small>use art::{Primary, mix};", cls: "lo"},
     st: {k: "text", x: 60, y: 400, w: 700, html: C("cargo publish --dry-run") + " first; a version on crates.io is permanent (it can be yanked, not deleted)"}},
   steps: [
@@ -682,14 +682,14 @@ S("18.1", {title: "Objects without inheritance",
 
 S("18.2", {title: "dyn Trait: one list, many types",
   actors: {
-    code: {k: "code", x: 40, y: 30, lines: [K("let") + " shapes: Vec&lt;Box&lt;" + K("dyn") + " Draw&gt;&gt; = vec![Box::new(Button), Box::new(Slider)];", K("for") + " s " + K("in") + " &shapes { s.draw(); }"], size: 21},
+    code: {k: "code", x: 40, y: 30, lines: [K("let") + " shapes: Vec&lt;Box&lt;" + K("dyn") + " Draw&gt;&gt; =", "    vec![Box::new(Button), Box::new(Slider)];", K("for") + " s " + K("in") + " &shapes { s.draw(); }"], size: 22},
     b: {k: "box", x: 60, y: 240, html: "<small>Box</small>Button"}, s: {k: "box", x: 300, y: 240, html: "<small>Box</small>Slider"},
     vt: {k: "box", x: 540, y: 240, w: 220, html: "<small>vtable</small>draw → …", cls: "lo"},
     n: {k: "text", x: 60, y: 420, w: 700, html: "Each call looks up the right draw at run time (dynamic dispatch). Generics pick it at compile time instead."}},
   steps: [
     {c: "A Vec of different types, all behind <code>Box&lt;dyn Draw&gt;</code>", s: {code: {o: 1, hi: 0}, b: {o: 1}, s: {o: 1}}},
     {ch: "vtable", c: "Each box carries a pointer to a table of its type's methods", s: {vt: {o: 1}}},
-    {ch: "Dispatch", c: "<code>s.draw()</code> goes through that table", q: ["When is the right draw chosen?", ["At run time", "At compile time", "When the Vec is created"], 0, "Trait objects use dynamic dispatch; generics are resolved at compile time."], s: {code: {hi: 1}, n: {o: 1}}}]});
+    {ch: "Dispatch", c: "<code>s.draw()</code> goes through that table", q: ["When is the right draw chosen?", ["At run time", "At compile time", "When the Vec is created"], 0, "Trait objects use dynamic dispatch; generics are resolved at compile time."], s: {code: {hi: 2}, n: {o: 1}}}]});
 
 S("18.3", {title: "States as types: invalid calls don't compile",
   actors: {

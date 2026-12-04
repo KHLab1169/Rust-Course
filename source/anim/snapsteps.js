@@ -5,7 +5,7 @@ const pg=await b.newPage({viewport:{width:+(w||900),height:1100},colorScheme:sch
 await pg.goto('file://'+file+'#curriculum');await pg.waitForTimeout(1500);
 await pg.evaluate(()=>{const t=document.querySelector('[data-act="track"][data-v="F"]');if(t)t.click();});await pg.waitForTimeout(300);
 for(const lid of lids.split(',')){
- const ok=await pg.evaluate(lid=>{const d=document.querySelector('details.item[data-item="'+lid+'"]');if(!d)return 'no item';let x=d.parentElement;while(x){if(x.tagName==='DETAILS')x.open=true;x=x.parentElement;}if(!d.open)d.querySelector('summary').click();return 'ok';},lid);
+ const ok=await pg.evaluate(lid=>{let d=document.querySelector('details.item[data-item="'+lid+'"]');if(!d){for(const v of ['F','A','P']){const t=document.querySelector('[data-act="track"][data-v="'+v+'"]');if(t)t.click();d=document.querySelector('details.item[data-item="'+lid+'"]');if(d)break;}}if(!d)return 'no item';let x=d.parentElement;while(x){if(x.tagName==='DETAILS')x.open=true;x=x.parentElement;}if(!d.open)d.querySelector('summary').click();return 'ok';},lid);
  await pg.waitForTimeout(700);
  const wrap=await pg.$('details.item[data-item="'+lid+'"] details.an-wrap');
  if(!wrap){console.log(lid,'NO WRAP',ok);continue;}

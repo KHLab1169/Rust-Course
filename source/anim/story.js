@@ -121,3 +121,44 @@ function STORY(st) {
   };
 }
 ANIM.story = function (id, st) { ANIM.def(id, STORY(st)); };
+
+/* Two shorthands built on ANIM.story.
+   ANIM.flow(id, title, steps): one card per step, stacked down the stage (up to 5).
+     step = {ch?, c: caption, t: card label, b: card text (html), q?, lo?: true for the accent colour}
+   ANIM.codeflow(id, title, lines, steps): the code on top; each step can light a line, add a note card
+     (up to 3) and set the output.
+     step = {ch?, c, hi?: line, t?: note label, b?: note text, out?: output html, q?} */
+ANIM.flow = function (id, title, steps) {
+  var actors = {}, ss = [], gap = steps.length > 4 ? 130 : 150;
+  steps.forEach(function (s, i) {
+    actors["k" + i] = { k: "box", x: 40, y: 30 + i * gap + 20, w: 720, cls: "pr" + (s.lo ? " lo" : ""), html: "<small>" + (s.t || "") + "</small>" + s.b };
+    var st = {}; st["k" + i] = { o: 1, y: 30 + i * gap };
+    if (i > 0) st["k" + (i - 1)] = { cls: "pr dim2" + (steps[i - 1].lo ? " lo" : "") };
+    ss.push({ ch: s.ch, c: s.c, q: s.q, d: s.d, s: st });
+  });
+  ss.push({ c: steps[steps.length - 1].end || "That's the whole picture", d: 3, s: (function () { var o = {}; steps.forEach(function (s, i) { o["k" + i] = { cls: "pr" + (s.lo ? " lo" : "") }; }); return o; })() });
+  ANIM.story(id, { title: title, actors: actors, steps: ss });
+};
+ANIM.codeflow = function (id, title, lines, steps, opt) {
+  opt = opt || {};
+  var size = opt.size || (lines.length > 6 ? 20 : lines.length > 5 ? 22 : 24);
+  var longest = Math.max.apply(null, lines.map(function (l) { return l.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/g, "x").length; }));
+  size = Math.max(16, Math.min(size, Math.floor(676 / (longest * 0.61))));  /* fit the longest line in the panel */
+  var top = 30 + Math.round(size * 1.55) * lines.length + 60;
+  var actors = { code: { k: "code", x: 40, y: 30, lines: lines, size: size }, out: { k: "out", x: 50, y: 650, w: 700, html: "" } };
+  var n = 0, ss = [], gap = Math.min(110, Math.floor((620 - top) / 3));
+  steps.forEach(function (s, i) {
+    var st = { code: { o: 1 } };
+    if (s.hi != null) st.code.hi = s.hi;
+    if (s.b) {
+      var k = "n" + n;
+      actors[k] = { k: "box", x: 40, y: top + (n % 3) * gap + 16, w: 720, cls: "pr", html: "<small>" + (s.t || "") + "</small>" + s.b };
+      st[k] = { o: 1, y: top + (n % 3) * gap };
+      if (n >= 3) st["n" + (n - 3)] = { o: 0 };
+      n++;
+    }
+    if (s.out != null) st.out = { o: 1, html: s.out };
+    ss.push({ ch: s.ch, c: s.c, q: s.q, d: s.d, s: st });
+  });
+  ANIM.story(id, { title: title, actors: actors, steps: ss });
+};

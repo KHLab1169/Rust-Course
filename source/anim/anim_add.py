@@ -6,7 +6,7 @@ usage: python3 anim_add.py page.html py|rs
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = {"py": ["player.js", "story.js", "divmod.js", "anims_py.js", "stories_py.js"], "rs": ["player.js", "story.js", "divmod.js", "anims_rs.js", "stories_rs.js"]}
+FILES = {"py": ["player.js", "story.js", "divmod.js", "anims_py.js", "stories_py.js", "stories_py2.js"], "rs": ["player.js", "story.js", "divmod.js", "anims_rs.js", "stories_rs.js", "stories_rs2.js"]}
 EXTRA_CSS = {"py": "", "rs": "/* The Rust accent (--blue) is orange like --warn, so leftovers use the second gradient colour. */\n.anim{--an-lo:var(--g2,var(--warn))}\n"}
 OLD = 'f.html+"</figure>";}).join("")+'
 HOOK = '(typeof ANIM!=="undefined"?ANIM.html(i.id):"")+'
