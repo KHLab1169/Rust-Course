@@ -113,7 +113,7 @@ impl Future for Countdown {
     ("Counts polls", 'let mut c = std::pin::pin!(Countdown::new(3));\nlet mut cx = std::task::Context::from_waker(std::task::Waker::noop());\nlet mut results = Vec::new();\nloop {\n    match c.as_mut().poll(&mut cx) {\n        std::task::Poll::Ready(v) => { results.push(v); break; }\n        std::task::Poll::Pending => results.push("pending"),\n    }\n}\nassert_eq!(results, vec!["pending", "pending", "pending", "liftoff"]);\nassert_eq!(c.polls, 4);'),
     ("Zero", 'let mut c = std::pin::pin!(Countdown::new(0));\nlet mut cx = std::task::Context::from_waker(std::task::Waker::noop());\nassert_eq!(c.as_mut().poll(&mut cx), std::task::Poll::Ready("liftoff"));')],
    [("        self.polls += 1;\n", ""), ("        if self.remaining == 0 {", "        if self.remaining <= 1 {")],
-   ["poll receives self: Pin<&mut Self>; you can still change fields with self.polls += 1.", "Return Poll::Pending until remaining reaches 0.", "wake_by_ref tells the executor this future wants to be polled again."],
+   ["poll receives self: Pin<&mut Self>. Pin (lesson 17.4) only promises the future won't move in memory; the Future trait requires it, and you can still change fields with self.polls += 1.", "Return Poll::Pending until remaining reaches 0.", "wake_by_ref tells the executor this future wants to be polled again."],
    "This is what every async fn compiles into: a state machine with a poll method. Returning Pending without arranging a wake-up would leave a real executor waiting forever, which is why the waker call matters even though the test executor polls in a loop.",
    prelude=ASYNC_PRELUDE)
 

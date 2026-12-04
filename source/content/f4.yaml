@@ -2340,7 +2340,7 @@
           check: test
           hints:
             - "#[derive(Debug)] pub struct PoolCreationError(String);"
-            - "impl std::fmt::Display for PoolCreationError and an empty impl std::error::Error for PoolCreationError {}."
+            - "impl std::fmt::Display for PoolCreationError, then an empty impl std::error::Error for PoolCreationError {}. That empty impl is all it takes to make it a standard error type that ? and Box<dyn Error> accept."
             - Return Err for size 0, otherwise Ok(the pool).
           solution: |
             use std::fmt;
