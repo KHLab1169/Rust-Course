@@ -62,12 +62,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, rsgrade.status())
         if self.path.split("?")[0] == "/api/progress":
             return courseapp.progress_get(self, HERE)
+        if self.path.split("?")[0] == "/api/ta":
+            return courseapp.ta_get(self)
         return super().do_GET()
 
     def do_POST(self):
         path = self.path.split("?")[0]
         if path == "/api/progress":
             return courseapp.progress_post(self, HERE, PORT)
+        if path == "/api/ta":
+            return courseapp.ta_post(self, PORT)
         if path not in ("/api/grade", "/api/style", "/api/run"):
             return self._json(404, {"error": "not found"})
         # Only the course page may ask this computer to compile code: other websites can't

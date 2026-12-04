@@ -87,7 +87,23 @@ and explain how to run them with Cargo.
   computers, browsers, or this app and the online page.
 - To back up progress to GitHub: export, save the file over `progress.json`, commit and push.
 
-## Checks
+### The TA, offline
+
+The online course's TA is Claude, which the offline app can't reach. Instead, the offline app can use a
+model running on your own computer through [Ollama](https://ollama.com). When `start.py` finds Ollama,
+**Ask the TA** and **TA review** appear and say which model answers; without it they stay hidden.
+
+1. Install Ollama (on Arch-based systems with an AMD GPU: `sudo pacman -S ollama-rocm`; elsewhere see ollama.com),
+   and start it (`sudo systemctl enable --now ollama`).
+2. Pull a coding model: `ollama pull qwen2.5-coder:14b` (about 9 GB; `qwen2.5-coder:32b` gives better
+   feedback if your GPU has 24 GB of memory).
+3. Start the course as usual. To choose a model or use Ollama on another machine, set
+   `COURSE_TA_MODEL` and `OLLAMA_HOST` before starting, for example
+   `COURSE_TA_MODEL=qwen2.5-coder:32b python3 start.py`.
+
+A local model's feedback is useful but less sharp than Claude's; the online course still has the Claude TA.
+
+
 
 `python3 source/check_all.py` checks every autograded exercise (the model answer passes, planted wrong answers
 fail) and that the page hangs together. `node source/smoke.js` opens the app in a browser and plays the

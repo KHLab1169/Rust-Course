@@ -2655,6 +2655,7 @@ function taErr(e){
   if(c==="session_expired")return "Sign in again to use the TA.";
   if(c==="invalid_json")return "The TA's answer couldn't be read. Try again.";
   if(c==="cancelled")return "";
+  if(c==="local")return "The local TA ("+TA_LOCAL+") couldn't answer: "+(e.message||"")+". Is Ollama still running?";
   return "The TA couldn't answer just now. Try again.";
 }
 function exInfo(eid){
@@ -2938,7 +2939,7 @@ function askBlock(i){
   var ch=taChats[i.id]||{turns:[]};
   var msgs=ch.turns.map(function(t){return "<div class=\"msg "+t.role+"\">"+(t.role==="user"?"<b>You</b>":"<b>TA</b>")+"<div class=\"mt\">"+esc(t.content)+"</div></div>";}).join("")+
     (ch.busy?"<div class=\"msg assistant\"><b>TA</b><div class=\"mt\" id=\"ta-live-"+i.id+"\">"+esc(ch.live||"Thinking...")+"</div></div>":"")+(ch.err?"<p class=\"note\">"+esc(ch.err)+"</p>":"");
-  return "<section class=\"ask\"><h4 class=\"lbl\" style=\"margin:0\">Ask the TA about this lesson</h4>"+(msgs?"<div class=\"msgs\">"+msgs+"</div>":"")+
+  return "<section class=\"ask\"><h4 class=\"lbl\" style=\"margin:0\">Ask the TA about this lesson"+(typeof TA_LOCAL!=="undefined"&&TA_LOCAL?" <span class=\"note\">(answered by "+esc(TA_LOCAL)+" on this computer)</span>":"")+"</h4>"+(msgs?"<div class=\"msgs\">"+msgs+"</div>":"")+
     "<div class=\"askrow\"><textarea id=\"ask-"+i.id+"\" data-ask=\""+i.id+"\" placeholder=\"For example: why does the compiler say this value was moved?\"></textarea>"+
     (ch.busy?"<button class=\"btn small\" data-act=\"askstop\" data-id=\""+i.id+"\">Stop</button>":"<button class=\"btn small primary\" data-act=\"ask\" data-id=\""+i.id+"\">Ask</button>")+"</div></section>";
 }
@@ -3480,8 +3481,38 @@ function diskPush(leaving){
 function diskSoon(){clearTimeout(diskTimer);diskTimer=setTimeout(diskPush,800);}
 window.addEventListener("pagehide",function(){if(DISK)diskPush(true);});
 /* DISK:END */
+/* TALOCAL:BEGIN */
+var TA_LOCAL="";
+function taMsgs(input){return typeof input==="string"?[{role:"user",content:input}]:input;}
+async function taLocalCall(input,json,signal){
+  var r=await fetch("api/ta",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:taMsgs(input),json:!!json}),signal:signal});
+  var j={};try{j=await r.json();}catch(e){}
+  if(!r.ok)throw {code:"local",message:j.error||("HTTP "+r.status)};
+  return j.text||"";
+}
+async function taLocalInit(){
+  if(SAMPLE||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return;
+  var st;try{var r=await fetch("api/ta",{cache:"no-store"});if(!r.ok)return;st=await r.json();}catch(e){return;}
+  if(!st||!st.ok)return;
+  TA_LOCAL=st.model||"a local model";
+  var f=async function(input,opts){
+    opts=opts||{};var text;
+    try{text=await taLocalCall(input,false,opts.signal);}catch(e){if(e&&e.name==="AbortError")throw {code:"cancelled"};throw e;}
+    if(opts.onText)try{opts.onText({text:text,delta:text});}catch(e){}
+    return {text:text,truncated:false};
+  };
+  f.json=async function(input,opts){
+    var text=await taLocalCall(input,true,opts&&opts.signal);
+    var m=/\{[\s\S]*\}|\[[\s\S]*\]/.exec(text);
+    try{return JSON.parse(m?m[0]:text);}catch(e){throw {code:"invalid_json"};}
+  };
+  SAMPLE=f;S.taOff=0;
+  if(typeof render==="function")try{render();}catch(e){}
+}
+/* TALOCAL:END */
 async function initStandalone(){
   DL=browserDL;setSync("local");
+  taLocalInit();
   if(await diskInit())return;
   if(S.ts)return;
   try{var r=await fetch("progress.json",{cache:"no-store"});if(r.ok){applyBackup(await r.json());toast("Loaded your saved progress");}}catch(e){}

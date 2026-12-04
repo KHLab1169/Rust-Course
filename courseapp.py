@@ -93,3 +93,71 @@ def stop(here, name):
         print(f"{name} doesn't seem to be running.")
     clear_pid(here)
     sys.exit(0)
+
+
+# ---------- the TA, offline: a local model through Ollama ----------
+# The online course asks Claude; the offline app can't reach Claude, so it asks a model running on
+# this computer (or on your network) through Ollama instead. Settings, all optional:
+#   OLLAMA_HOST      where Ollama listens (default http://127.0.0.1:11434)
+#   COURSE_TA_MODEL  which model to use (default: the first good coding model you have pulled)
+import urllib.error  # noqa: E402
+import urllib.request  # noqa: E402
+
+PREFERRED = ["qwen2.5-coder:14b", "qwen2.5-coder:32b", "qwen3:14b", "qwen2.5-coder:7b", "qwen3:8b",
+             "llama3.1:8b", "gemma3:12b", "mistral-nemo"]
+
+
+def _ollama():
+    h = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
+    return h if h.startswith("http") else "http://" + h
+
+
+def ta_status():
+    try:
+        with urllib.request.urlopen(_ollama() + "/api/tags", timeout=3) as r:
+            models = [m.get("name", "") for m in json.load(r).get("models", [])]
+    except (OSError, ValueError):
+        return {"ok": False, "reason": "no_ollama"}
+    if not models:
+        return {"ok": False, "reason": "no_models"}
+    want = os.environ.get("COURSE_TA_MODEL")
+    if want:
+        return {"ok": want in models or any(m.split(":")[0] == want for m in models), "model": want, "models": models,
+                "reason": "" if want in models else "model_missing"}
+    pick = next((p for p in PREFERRED for m in models if m == p or m.startswith(p + "-")), None)
+    return {"ok": True, "model": pick or models[0], "models": models}
+
+
+def ta_get(handler):
+    return send_json(handler, 200, ta_status())
+
+
+def ta_post(handler, port):
+    if not same_origin(handler, port):
+        return send_json(handler, 403, {"error": "forbidden"})
+    try:
+        n = int(handler.headers.get("Content-Length") or 0)
+        req = json.loads(handler.rfile.read(min(n, 2 * 1024 * 1024)) or b"{}")
+        msgs = req.get("messages")
+        if isinstance(msgs, str):
+            msgs = [{"role": "user", "content": msgs}]
+        if not isinstance(msgs, list) or not msgs:
+            return send_json(handler, 400, {"error": "bad request"})
+        msgs = [{"role": m.get("role", "user"), "content": str(m.get("content", ""))} for m in msgs if isinstance(m, dict)]
+    except (ValueError, OSError):
+        return send_json(handler, 400, {"error": "bad request"})
+    st = ta_status()
+    if not st.get("ok"):
+        return send_json(handler, 503, {"error": st.get("reason", "unavailable")})
+    body = {"model": st["model"], "messages": msgs, "stream": False, "options": {"temperature": 0.3}}
+    if req.get("json"):
+        body["format"] = "json"
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(_ollama() + "/api/chat", data=json.dumps(body).encode(),
+                                                          headers={"Content-Type": "application/json"}), timeout=600)
+        out = json.load(r)
+    except urllib.error.HTTPError as e:
+        return send_json(handler, 502, {"error": "ollama said: " + e.read().decode("utf-8", "replace")[:300]})
+    except (OSError, ValueError) as e:
+        return send_json(handler, 502, {"error": "couldn't reach Ollama: " + str(e)[:200]})
+    return send_json(handler, 200, {"text": (out.get("message") or {}).get("content", ""), "model": st["model"]})
