@@ -2314,10 +2314,13 @@ function exHelp(i,e){
   }
   return out+"</div>";
 }
+/* TRYLOCK:BEGIN */
+function tryLocked(key,x){return tryBlock(key,x)?"<p class=\"note try-locked\">&#128274; Try it opens once you answer the quick check below, so running the code doesn't give the answer away.</p>":"";}
+/* TRYLOCK:END */
 function exampleBlock(i){
   var c=lessonC(i.id);if(!c||!c.example)return "";
   var x=c.example;
-  return "<section class=\"eg\"><h4>Worked example"+(DEEP[i.id]?" 1":"")+"</h4>"+(x.title?"<p class=\"egt\">"+esc(x.title)+"</p>":"")+codeBlock(x.code,x.lang,"eg|"+i.id,x.lang)+(x.lang==="rust"&&!/^\s*\/\/ --- /m.test(x.code)?"<div class=\"row\"><a class=\"btn small\" href=\""+esc(playUrl(x.code))+"\" target=\"_blank\" rel=\"noopener\">Open example in Rust Playground</a></div>":"")+tryBlock("eg|"+i.id,x)+
+  return "<section class=\"eg\"><h4>Worked example"+(DEEP[i.id]?" 1":"")+"</h4>"+(x.title?"<p class=\"egt\">"+esc(x.title)+"</p>":"")+codeBlock(x.code,x.lang,"eg|"+i.id,x.lang)+(x.lang==="rust"&&!/^\s*\/\/ --- /m.test(x.code)?"<div class=\"row\"><a class=\"btn small\" href=\""+esc(playUrl(x.code))+"\" target=\"_blank\" rel=\"noopener\">Open example in Rust Playground</a></div>":"")+(outHidden(i.id)?tryLocked("eg|"+i.id,x):tryBlock("eg|"+i.id,x))+
     (x.output?(outHidden(i.id)?"<div class=\"out hidout\"><h4 style=\"margin-bottom:4px\">Output</h4><p class=\"note\">Hidden until you answer the quick check below. <button type=\"button\" class=\"linkbtn\" data-act=\"showout\" data-id=\""+i.id+"\">Show it now</button></p></div>":"<div class=\"out\"><h4 style=\"margin-bottom:4px\">"+(x.sample?"Sample output":"Output")+"</h4><pre>"+esc(x.output)+"</pre></div>"):"")+
     (x.note?"<p class=\"note\">"+esc(x.note)+"</p>":"")+"</section>";
 }
@@ -4328,7 +4331,7 @@ function deepExamples(i){
     var key=i.id+"|x"+k,c=x.check,hid=!!(c&&c.kind!=="concept"&&S.qc[key]==null&&!S.qcOut[key]),lbl=x.label||(x.sample?"Sample output":"Output");
     var out=x.output?(hid?"<div class=\"out hidout\"><h4 style=\"margin-bottom:4px\">"+lbl+"</h4><p class=\"note\">Hidden until you answer the quick check below. <button type=\"button\" class=\"linkbtn\" data-act=\"dxout\" data-id=\""+esc(key)+"\">Show it now</button></p></div>":"<div class=\"out\"><h4 style=\"margin-bottom:4px\">"+lbl+"</h4><pre>"+esc(x.output)+"</pre></div>"):"";
     var note=x.note&&!hid?"<p class=\"note\">"+md(x.note)+"</p>":"";
-    return "<section class=\"eg\"><h4>Worked example "+(k+2)+"</h4>"+(x.title?"<p class=\"egt\">"+esc(x.title)+"</p>":"")+codeBlock(x.code,x.lang,"dx|"+i.id+"|"+k,x.lang)+(x.lang==="rust"?"<div class=\"row\"><a class=\"btn small\" href=\""+esc(playUrl(x.code))+"\" target=\"_blank\" rel=\"noopener\">Open in Rust Playground</a></div>":"")+tryBlock("dx|"+i.id+"|"+k,x)+
+    return "<section class=\"eg\"><h4>Worked example "+(k+2)+"</h4>"+(x.title?"<p class=\"egt\">"+esc(x.title)+"</p>":"")+codeBlock(x.code,x.lang,"dx|"+i.id+"|"+k,x.lang)+(x.lang==="rust"?"<div class=\"row\"><a class=\"btn small\" href=\""+esc(playUrl(x.code))+"\" target=\"_blank\" rel=\"noopener\">Open in Rust Playground</a></div>":"")+(hid?tryLocked("dx|"+i.id+"|"+k,x):tryBlock("dx|"+i.id+"|"+k,x))+
       out+(c&&c.kind!=="concept"?dxCheck(key,c)+note:note+(c?dxCheck(key,c):""))+"</section>";
   }).join("");
 }
