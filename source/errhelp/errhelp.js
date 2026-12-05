@@ -82,5 +82,11 @@ var ERRHELP = (function () {
     new MutationObserver(function () { if (!pending) pending = requestAnimationFrame(function () { pending = 0; annotate(); }); })
       .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
-  return { add: function (list) { rules = rules.concat(list); }, explain: explainHTML, open: openPanel, decode: decode };
+  function show(i) {
+    openPanel();
+    var r = rules[i]; if (!r) return;
+    panel.querySelector(".eh-out").innerHTML = card({ r: r, m: [] });
+  }
+  return { add: function (list) { rules = rules.concat(list); }, explain: explainHTML, open: openPanel, decode: decode, show: show,
+    list: function () { return rules; } };
 })();
