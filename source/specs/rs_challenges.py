@@ -150,10 +150,12 @@ impl Rect {
 # ---------------------------------------------------------------- chapter 6
 ch("6.3", "Shapes and maybe-shapes",
    "This challenge mixes chapter 6: an enum with data, match, Option and if let.\n\n"
-   "Specification:\n- area(&shape) returns the area as f64: a Circle(r) is 3.14 * r * r (use 3.14), a Rect(w, h) is w * h, a Square(s) is s * s.\n"
+   "Specification:\n- area(&shape) returns the area as f64: a Circle(r) is PI * r * r (use std::f64::consts::PI), a Rect(w, h) is w * h, a Square(s) is s * s.\n"
    "- describe(maybe) takes an Option<&Shape>: for Some, return \"area 12.0\" with one decimal ({:.1}); for None, return \"no shape\".\n\n"
    "Examples:\n- area(&Shape::Rect(3.0, 4.0)) is 12.0\n- describe(Some(&Shape::Circle(1.0))) is \"area 3.1\"\n- describe(None) is \"no shape\"",
-   "// Replace each todo!() with your code.\n" + r'''enum Shape {
+   "// Replace each todo!() with your code.\n" + r'''use std::f64::consts::PI;
+
+enum Shape {
     Circle(f64),
     Rect(f64, f64),
     Square(f64),
@@ -167,7 +169,9 @@ fn describe(maybe: Option<&Shape>) -> String {
     todo!()
 }
 ''',
-   r'''enum Shape {
+   r'''use std::f64::consts::PI;
+
+enum Shape {
     Circle(f64),
     Rect(f64, f64),
     Square(f64),
@@ -175,7 +179,7 @@ fn describe(maybe: Option<&Shape>) -> String {
 
 fn area(shape: &Shape) -> f64 {
     match shape {
-        Shape::Circle(r) => 3.14 * r * r,
+        Shape::Circle(r) => PI * r * r,
         Shape::Rect(w, h) => w * h,
         Shape::Square(s) => s * s,
     }
@@ -189,7 +193,7 @@ fn describe(maybe: Option<&Shape>) -> String {
     }
 }
 ''',
-   [("Areas", 'assert_eq!(area(&Shape::Rect(3.0, 4.0)), 12.0, "Rect(3, 4)");\nassert_eq!(area(&Shape::Square(2.5)), 6.25, "Square(2.5)");\nassert!((area(&Shape::Circle(2.0)) - 12.56).abs() < 1e-9, "Circle(2)");'),
+   [("Areas", 'assert_eq!(area(&Shape::Rect(3.0, 4.0)), 12.0, "Rect(3, 4)");\nassert_eq!(area(&Shape::Square(2.5)), 6.25, "Square(2.5)");\nassert!((area(&Shape::Circle(2.0)) - 4.0 * std::f64::consts::PI).abs() < 1e-9, "Circle(2)");'),
     ("describe Some", 'assert_eq!(describe(Some(&Shape::Circle(1.0))), "area 3.1", "describe(Some(Circle(1)))");\nassert_eq!(describe(Some(&Shape::Rect(3.0, 4.0))), "area 12.0", "describe(Some(Rect(3, 4)))");'),
     ("describe None", 'assert_eq!(describe(None), "no shape", "describe(None)");')],
    [("Shape::Square(s) => s * s,", "Shape::Square(s) => s * 4.0,"), ('format!("area {:.1}", area(shape))', 'format!("area {}", area(shape))')],
