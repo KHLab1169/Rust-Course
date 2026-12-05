@@ -9,7 +9,7 @@ model answers, chapter quizzes and recaps.
 
 usage: python3 dep_audit.py page.html py|rs [--map] [--json out.json]
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 PATH, COURSE = sys.argv[1], sys.argv[2]
 SHOW_MAP = "--map" in sys.argv
@@ -265,6 +265,10 @@ if COURSE == "rs":
                 break
         if INTRO[name] == 10**9:
             del INTRO[name]
+
+if os.environ.get("DUMP_INTRO"):
+    print(json.dumps({name: ORDER[k][0] for name, k in INTRO.items()}))
+    sys.exit(0)
 
 # Practice starters whose signature is explained in a comment ("written for you") may use the
 # signature's pieces before their own lesson: fn parameters, ->, pub, &str, Option, Result.

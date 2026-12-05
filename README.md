@@ -22,6 +22,9 @@ My self-study Rust course, as a standalone app that runs on my own computer.
   *Where you struggle*, the modules where your quick checks or exercises go wrong most.
 - **Find the bug**: most autograded exercises can load a version of the answer with one planted bug.
   Submit it to see which tests fail, then fix it; *Show me the line* helps if you are stuck.
+- **How a pro would write it**: after you pass an exercise, optional notes on what an experienced developer would
+  change (a comprehension, get() with a default, an iterator chain, ? instead of unwrap...). A note only appears once
+  its lesson has taught what it suggests, and never contradicts the exercise's model answer.
 - **Weekly challenges** (chapters 3 to 16): one bigger graded exercise per chapter that mixes its lessons.
   Today offers the next one once you have finished a chapter.
 - **Search** (Ctrl+K) also finds worked examples and error messages (paste `KeyError` or `E0502`).
