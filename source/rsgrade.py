@@ -47,6 +47,8 @@ def test_module(spec):
     for h in spec.get("prelude", "").splitlines():
         parts.append("    " + h)
     for i, case in enumerate(spec["cases"]):
+        if case.get("forbid"):
+            continue
         parts.append("")
         parts.append("    #[test]")
         if case.get("attrs"):
@@ -104,8 +106,26 @@ def _assert_detail(text):
     return "Your code panicked: " + text.strip().split("\n")[0], [l for l in text.strip().split("\n")[1:4]]
 
 
+def _strip_comments(code):
+    code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), code, flags=re.S)
+    return re.sub(r"//[^\n]*", "", code)
+
+
+def static_checks(code, spec):
+    """Cases with "forbid": [[regex, message], ...] read the source instead of running it
+    (the refactoring exercises use them: the behaviour tests run, and these check the clean-up)."""
+    src, out = _strip_comments(code), []
+    for case in spec.get("cases", []):
+        if not case.get("forbid"):
+            continue
+        left = [msg for rx, msg in case["forbid"] if re.search(rx, src, re.M)]
+        out.append({"name": case["name"], "ok": not left, "msg": "" if not left else "Still to clean up: " + left[0],
+                    "detail": ["Also: " + m for m in left[1:4]]})
+    return out
+
+
 def _parse_run(stdout, spec, n_learner=0):
-    names = {fn_name(i, c["name"]): c["name"] for i, c in enumerate(spec["cases"])}
+    names = {fn_name(i, c["name"]): c["name"] for i, c in enumerate(spec["cases"]) if not c.get("forbid")}
     status_of = {}
     for m in re.finditer(r"^test grader_tests::(\w+)(?: - should panic)? \.\.\. (ok|FAILED)", stdout, re.M):
         status_of[m.group(1)] = m.group(2) == "ok"
@@ -222,7 +242,53 @@ def grade(code, spec, workdir=None):
                 text = "Your code doesn't compile yet.\n\n" + text
             err["error"] = text
             return err
-        return {"tests": _parse_run(out, spec, n_learner), "error": ""}
+        return {"tests": _parse_run(out, spec, n_learner) + static_checks(code, spec), "error": ""}
+    finally:
+        if not workdir:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+CRATE_HINT = ("This example uses an outside crate ({crates}), which a single file can't pull in. "
+              "Run it in a Cargo project: cargo new demo, add the crate to Cargo.toml, paste the code into src/main.rs, then cargo run.")
+
+
+def run(code, workdir=None):
+    """Compile a whole program and run its main, for the Run buttons on examples.
+    Returns {"stdout", "stderr", "error", "code"}; output is capped at 20,000 characters."""
+    rustc = tool("rustc")
+    if not rustc:
+        return {"error": "Rust isn't installed on this computer. Install it from https://rustup.rs, or use the Playground link."}
+    if "fn main" not in code:
+        return {"error": "This example has no fn main, so there is nothing to run on its own. It is meant to be part of a bigger program or a test."}
+    tmp = workdir or tempfile.mkdtemp(prefix="rsrun-")
+    try:
+        src = os.path.join(tmp, "main.rs")
+        with open(src, "w", encoding="utf-8") as f:
+            f.write(code)
+        exe = os.path.join(tmp, "main" + (".exe" if os.name == "nt" else ""))
+        cmd = [rustc, "--edition", EDITION, "-A", "dead_code", "-A", "unused", "--error-format=json", src, "-o", exe]
+        try:
+            cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
+        except subprocess.TimeoutExpired:
+            return {"error": "Compiling took over 2 minutes and was stopped."}
+        errs = [d for d in _diagnostics(cp.stderr) if d.get("level") == "error"
+                and not (d.get("message") or "").startswith("aborting due to")]
+        if cp.returncode != 0 or errs:
+            msgs = " ".join(d.get("message") or "" for d in errs)
+            crates = sorted(set(re.findall(r"(?:unresolved import|undeclared crate or module|cannot find module or crate|can't find crate for) `(\w+)", msgs)))
+            crates = [c for c in crates if c not in ("std", "core", "alloc", "crate", "self", "super")]
+            if crates:
+                return {"error": CRATE_HINT.format(crates=", ".join(crates))}
+            text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in errs[:3]) or cp.stderr[-2000:]
+            return {"error": "It doesn't compile:\n\n" + text}
+        try:
+            rp = subprocess.run([exe], capture_output=True, text=True, timeout=RUN_SECONDS, cwd=tmp,
+                                stdin=subprocess.DEVNULL, env=dict(os.environ, RUST_BACKTRACE="0"))
+            out, err, code_ = rp.stdout, rp.stderr, rp.returncode
+        except subprocess.TimeoutExpired as e:
+            out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            err, code_ = "[stopped after %d seconds]" % RUN_SECONDS, -1
+        return {"stdout": out[:20000], "stderr": err[:20000], "code": code_, "error": ""}
     finally:
         if not workdir:
             shutil.rmtree(tmp, ignore_errors=True)

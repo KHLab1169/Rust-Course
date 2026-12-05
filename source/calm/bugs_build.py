@@ -24,6 +24,12 @@ def changed(sol, bad):
     return n, first
 
 out = {}
+
+
+def is_refactor(eid):
+    g = grade.get(eid) or {}
+    return any(c.get("name") == "Cleaned up" or c.get("forbid") for c in g.get("cases", []))
+
 if course == "py":
     D = "/home/claude/work/specs"
     for f in sorted(os.listdir(D)):
@@ -100,6 +106,8 @@ else:
             out[eid] = {"code": best[2].rstrip("\n") + "\n", "line": best[1]}
 for v in grade.values():
     v.pop("bug", None); v.pop("bugLine", None)
+for eid in [k for k in out if is_refactor(k)]:
+    del out[eid]
 for eid, v in out.items():
     grade[eid]["bug"] = v["code"]; grade[eid]["bugLine"] = v["line"]
 s = s[:a] + json.dumps(c, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + s[b:]

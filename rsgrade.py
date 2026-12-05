@@ -47,6 +47,8 @@ def test_module(spec):
     for h in spec.get("prelude", "").splitlines():
         parts.append("    " + h)
     for i, case in enumerate(spec["cases"]):
+        if case.get("forbid"):
+            continue
         parts.append("")
         parts.append("    #[test]")
         if case.get("attrs"):
@@ -104,8 +106,26 @@ def _assert_detail(text):
     return "Your code panicked: " + text.strip().split("\n")[0], [l for l in text.strip().split("\n")[1:4]]
 
 
+def _strip_comments(code):
+    code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), code, flags=re.S)
+    return re.sub(r"//[^\n]*", "", code)
+
+
+def static_checks(code, spec):
+    """Cases with "forbid": [[regex, message], ...] read the source instead of running it
+    (the refactoring exercises use them: the behaviour tests run, and these check the clean-up)."""
+    src, out = _strip_comments(code), []
+    for case in spec.get("cases", []):
+        if not case.get("forbid"):
+            continue
+        left = [msg for rx, msg in case["forbid"] if re.search(rx, src, re.M)]
+        out.append({"name": case["name"], "ok": not left, "msg": "" if not left else "Still to clean up: " + left[0],
+                    "detail": ["Also: " + m for m in left[1:4]]})
+    return out
+
+
 def _parse_run(stdout, spec, n_learner=0):
-    names = {fn_name(i, c["name"]): c["name"] for i, c in enumerate(spec["cases"])}
+    names = {fn_name(i, c["name"]): c["name"] for i, c in enumerate(spec["cases"]) if not c.get("forbid")}
     status_of = {}
     for m in re.finditer(r"^test grader_tests::(\w+)(?: - should panic)? \.\.\. (ok|FAILED)", stdout, re.M):
         status_of[m.group(1)] = m.group(2) == "ok"
@@ -222,7 +242,7 @@ def grade(code, spec, workdir=None):
                 text = "Your code doesn't compile yet.\n\n" + text
             err["error"] = text
             return err
-        return {"tests": _parse_run(out, spec, n_learner), "error": ""}
+        return {"tests": _parse_run(out, spec, n_learner) + static_checks(code, spec), "error": ""}
     finally:
         if not workdir:
             shutil.rmtree(tmp, ignore_errors=True)

@@ -22,6 +22,14 @@ My self-study Rust course, as a standalone app that runs on my own computer.
   *Where you struggle*, the modules where your quick checks or exercises go wrong most.
 - **Find the bug**: most autograded exercises can load a version of the answer with one planted bug.
   Submit it to see which tests fail, then fix it; *Show me the line* helps if you are stuck.
+- **Write the tests**: on many exercises, switch the editor to writing tests instead. Your tests must pass on the model answer
+  and fail on each hidden buggy version (up to 3); a missed bug shows what it changed. Runs on your computer (start.py), where Rust compiles.
+- **Listen**: the 🔊 Listen button in each lesson reads it aloud and highlights each paragraph (pause, skip, speed).
+  Online it uses Claude's voice; offline it uses your browser's speech (on Linux that needs speech-dispatcher and a voice).
+- **Refactoring exercises** (Refactor: ...): working but long-winded code to clean up while the tests stay green; a last check
+  confirms the clean-up.
+- **Interview practice** (Review tab): three problems from chapters you've finished, a 45-minute timer, no hints;
+  your earlier code comes back afterwards.
 - **How a pro would write it**: after you pass an exercise, optional notes on what an experienced developer would
   change (a comprehension, get() with a default, an iterator chain, ? instead of unwrap...). A note only appears once
   its lesson has taught what it suggests, and never contradicts the exercise's model answer.
