@@ -16,8 +16,8 @@ Clippy's style notes through api/style. Only the course page itself may call the
 The port stays the same every time on purpose: your browser keeps your
 progress per address, so a different port would look like a fresh start.
 """
+
 import http.server
-import json
 import os
 import sys
 import threading
@@ -26,10 +26,9 @@ import webbrowser
 PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import rsgrade  # noqa: E402
 import courseapp  # noqa: E402
+import rsgrade  # noqa: E402
 
-ALLOWED_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
 GRADING = threading.Semaphore(2)  # at most two compilations at once
 MAX_BODY = 512 * 1024
 
@@ -48,56 +47,49 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):  # keep the window quiet
         pass
 
-    def _json(self, code, obj):
-        body = json.dumps(obj).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+    # The JSON endpoints the page uses; every other GET serves a file from this folder.
+    ROUTES = {
+        ("GET", "/api/rust"): lambda h: (200, rsgrade.status()),
+        ("GET", "/api/progress"): lambda h: courseapp.progress_get(h, HERE),
+        ("POST", "/api/progress"): lambda h: courseapp.progress_post(h, HERE, PORT),
+        ("GET", "/api/ta"): lambda h: courseapp.ta_get(h),
+        ("POST", "/api/ta"): lambda h: courseapp.ta_post(h, PORT),
+        ("POST", "/api/grade"): lambda h: compile_request(h, "grade"),
+        ("POST", "/api/style"): lambda h: compile_request(h, "style"),
+        ("POST", "/api/run"): lambda h: compile_request(h, "run"),
+    }
+
+    def route(self, method):
+        fn = self.ROUTES.get((method, self.path.split("?")[0]))
+        if fn:
+            courseapp.serve(self, lambda: fn(self))
+        return fn is not None
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/api/rust":
-            return self._json(200, rsgrade.status())
-        if self.path.split("?")[0] == "/api/progress":
-            return courseapp.progress_get(self, HERE)
-        if self.path.split("?")[0] == "/api/ta":
-            return courseapp.ta_get(self)
-        return super().do_GET()
+        if not self.route("GET"):
+            super().do_GET()
 
     def do_POST(self):
-        path = self.path.split("?")[0]
-        if path == "/api/progress":
-            return courseapp.progress_post(self, HERE, PORT)
-        if path == "/api/ta":
-            return courseapp.ta_post(self, PORT)
-        if path not in ("/api/grade", "/api/style", "/api/run"):
-            return self._json(404, {"error": "not found"})
-        # Only the course page may ask this computer to compile code: other websites can't
-        # send this Origin, and a JSON content type can't be sent cross-site without CORS.
-        if self.headers.get("Origin") not in ALLOWED_ORIGINS or \
-                not (self.headers.get("Content-Type") or "").startswith("application/json"):
-            return self._json(403, {"error": "forbidden"})
-        try:
-            n = int(self.headers.get("Content-Length") or 0)
-            if n > MAX_BODY:
-                return self._json(413, {"error": "too large"})
-            req = json.loads(self.rfile.read(n) or b"{}")
-            code, spec = req.get("code") or "", req.get("spec") or {}
-            if path == "/api/run":
-                if not isinstance(code, str):
-                    return self._json(400, {"error": "bad request"})
-                with GRADING:
-                    return self._json(200, rsgrade.run(code))
-            if not isinstance(code, str) or not isinstance(spec, dict) or not isinstance(spec.get("cases"), list):
-                return self._json(400, {"error": "bad request"})
-        except (ValueError, OSError):
-            return self._json(400, {"error": "bad request"})
-        with GRADING:
-            if path == "/api/grade":
-                return self._json(200, rsgrade.grade(code, spec))
-            return self._json(200, {"notes": rsgrade.style_for(code, spec)})
+        if not self.route("POST"):
+            courseapp.send_json(self, 404, {"error": "not found"})
+
+
+def compile_request(handler, action):
+    """Grade, style-check or run code with rustc. Only the course page may ask this computer to
+    compile code: read_json checks the Origin, which other websites can't send."""
+    req = courseapp.read_json(handler, PORT, MAX_BODY)
+    code = req.get("code") or "" if isinstance(req, dict) else None
+    spec = req.get("spec") or {} if isinstance(req, dict) else None
+    if not isinstance(code, str):
+        raise courseapp.BadRequest(400, "bad request")
+    if action != "run" and (not isinstance(spec, dict) or not isinstance(spec.get("cases"), list)):
+        raise courseapp.BadRequest(400, "bad request")
+    with GRADING:
+        if action == "run":
+            return 200, rsgrade.run(code)
+        if action == "grade":
+            return 200, rsgrade.grade(code, spec)
+        return 200, {"notes": rsgrade.style_for(code, spec)}
 
 
 def main():
@@ -113,8 +105,11 @@ def main():
     courseapp.write_pid(HERE)
     st = rsgrade.status()
     print(f"Rust Course is running at {url}")
-    print(f"Autograding: on ({st['version']})" if st.get("rust") else
-          "Autograding: off (Rust isn't installed; see https://rustup.rs). Test in Playground still works.")
+    print(
+        f"Autograding: on ({st['version']})"
+        if st.get("rust")
+        else "Autograding: off (Rust isn't installed; see https://rustup.rs). Test in Playground still works."
+    )
     print("Leave this window open while you study. Press Ctrl+C to stop.")
     if "--no-browser" not in sys.argv:  # the automatic checks start it without a browser
         threading.Timer(0.8, webbrowser.open, args=(url,)).start()
