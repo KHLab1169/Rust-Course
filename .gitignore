@@ -6,3 +6,7 @@ my-progress.bak.json
 my-progress.json.tmp
 .server.pid
 node_modules/
+build/
+.venv/
+# A progress backup belongs to one learner; keep it out of the shared repo.
+progress.json

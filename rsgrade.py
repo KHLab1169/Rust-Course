@@ -6,6 +6,7 @@ clippy-driver is optional and only feeds the style notes.
 grade(code, spec) -> {"tests": [{name, ok, msg, detail}], "error": str, "errline": int}
 style(code)       -> [{"line": n, "msg": text}]
 """
+
 import json
 import os
 import re
@@ -43,7 +44,13 @@ def fn_name(i, name):
 
 def test_module(spec):
     """The hidden tests, as Rust source to append to the learner's code."""
-    parts = ["", "#[cfg(test)]", "#[allow(unused_imports, clippy::all)]", "mod grader_tests {", "    use super::*;"]
+    parts = [
+        "",
+        "#[cfg(test)]",
+        "#[allow(unused_imports, clippy::all)]",
+        "mod grader_tests {",
+        "    use super::*;",
+    ]
     for h in spec.get("prelude", "").splitlines():
         parts.append("    " + h)
     for i, case in enumerate(spec["cases"]):
@@ -103,7 +110,7 @@ def _assert_detail(text):
         return "Check failed", [m.group(1).strip()]
     if text.startswith("not yet implemented"):
         return "Not written yet: replace todo!() with your code", []
-    return "Your code panicked: " + text.strip().split("\n")[0], [l for l in text.strip().split("\n")[1:4]]
+    return "Your code panicked: " + text.strip().split("\n")[0], text.strip().split("\n")[1:4]
 
 
 def _strip_comments(code):
@@ -119,8 +126,14 @@ def static_checks(code, spec):
         if not case.get("forbid"):
             continue
         left = [msg for rx, msg in case["forbid"] if re.search(rx, src, re.M)]
-        out.append({"name": case["name"], "ok": not left, "msg": "" if not left else "Still to clean up: " + left[0],
-                    "detail": ["Also: " + m for m in left[1:4]]})
+        out.append(
+            {
+                "name": case["name"],
+                "ok": not left,
+                "msg": "" if not left else "Still to clean up: " + left[0],
+                "detail": ["Also: " + m for m in left[1:4]],
+            }
+        )
     return out
 
 
@@ -130,32 +143,52 @@ def _parse_run(stdout, spec, n_learner=0):
     for m in re.finditer(r"^test grader_tests::(\w+)(?: - should panic)? \.\.\. (ok|FAILED)", stdout, re.M):
         status_of[m.group(1)] = m.group(2) == "ok"
     blocks = {}
-    for m in re.finditer(r"^---- grader_tests::(\w+) stdout ----\n(.*?)(?=^---- grader_tests::|^failures:\s*$|\Z)", stdout, re.M | re.S):
+    for m in re.finditer(
+        r"^---- grader_tests::(\w+) stdout ----\n(.*?)(?=^---- grader_tests::|^failures:\s*$|\Z)",
+        stdout,
+        re.M | re.S,
+    ):
         blocks[m.group(1)] = m.group(2)
     tests = []
     for fn, human in names.items():
         if fn not in status_of:
-            tests.append({"name": human, "ok": False, "msg": "Did not finish: the program stopped or took too long (an endless loop?)", "detail": []})
+            tests.append(
+                {
+                    "name": human,
+                    "ok": False,
+                    "msg": "Did not finish: the program stopped or took too long (an endless loop?)",
+                    "detail": [],
+                }
+            )
             continue
         if status_of[fn]:
             tests.append({"name": human, "ok": True, "msg": "", "detail": []})
             continue
         block = blocks.get(fn, "")
         printed, panic = block, ""
-        pm = re.search(r"^thread '.*?' (?:\(\d+\) )?panicked at ([^\n]*):\n(.*?)(?:\nnote: run with `RUST_BACKTRACE|\Z)", block, re.M | re.S)
+        pm = re.search(
+            r"^thread '.*?' (?:\(\d+\) )?panicked at ([^\n]*):\n(.*?)(?:\nnote: run with `RUST_BACKTRACE|\Z)",
+            block,
+            re.M | re.S,
+        )
         in_tests = False
         if pm:
             lm = re.search(r"exercise\.rs:(\d+):", pm.group(1))
             in_tests = bool(lm) and int(lm.group(1)) > n_learner
             panic = re.split(r"\nstack backtrace:", pm.group(2))[0].strip()
-            printed = block[:pm.start()]
+            printed = block[: pm.start()]
         head, detail = _assert_detail(panic) if panic else ("Test failed", [])
         if in_tests and head.startswith("Your code panicked: "):
-            head = head[len("Your code panicked: "):]
+            head = head[len("Your code panicked: ") :]
         printed = printed.strip("\n")
         if printed:
             lines = printed.split("\n")
-            detail = detail + ["Your code printed:"] + ["  " + l for l in lines[:8]] + (["  ..."] if len(lines) > 8 else [])
+            detail = (
+                detail
+                + ["Your code printed:"]
+                + ["  " + ln for ln in lines[:8]]
+                + (["  ..."] if len(lines) > 8 else [])
+            )
         tests.append({"name": human, "ok": False, "msg": head, "detail": detail})
     return tests
 
@@ -166,14 +199,31 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
     with open(src, "w", encoding="utf-8") as f:
         f.write(source)
     exe = os.path.join(tmp, "tests" + (".exe" if os.name == "nt" else ""))
-    cmd = [rustc, "--edition", EDITION, "--test", "--crate-name", "exercise", "-A", "dead_code", "-A", "unused",
-           "--error-format=json", src, "-o", exe]
+    cmd = [
+        rustc,
+        "--edition",
+        EDITION,
+        "--test",
+        "--crate-name",
+        "exercise",
+        "-A",
+        "dead_code",
+        "-A",
+        "unused",
+        "--error-format=json",
+        src,
+        "-o",
+        exe,
+    ]
     try:
         cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
     except subprocess.TimeoutExpired:
         return {"error": "Compiling took over 2 minutes and was stopped.", "tests": None}, ""
-    errs = [d for d in _diagnostics(cp.stderr) if d.get("level") == "error"
-            and not (d.get("message") or "").startswith("aborting due to")]
+    errs = [
+        d
+        for d in _diagnostics(cp.stderr)
+        if d.get("level") == "error" and not (d.get("message") or "").startswith("aborting due to")
+    ]
     if cp.returncode != 0 or errs:
         mine = [d for d in errs if n_learner_from < _primary_line(d) <= n_learner_to]
         pick = mine or errs
@@ -181,12 +231,18 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
         line = _primary_line(mine[0]) - n_learner_from if mine else 0
         return {"error": text, "errline": line, "tests": None, "compile": True, "yours": bool(mine)}, ""
     try:
-        rp = subprocess.run([exe, "--test-threads=1", "--color", "never"], capture_output=True, text=True,
-                            timeout=RUN_SECONDS, cwd=tmp, env=dict(os.environ, RUST_BACKTRACE="0"))
+        rp = subprocess.run(
+            [exe, "--test-threads=1", "--color", "never"],
+            capture_output=True,
+            text=True,
+            timeout=RUN_SECONDS,
+            cwd=tmp,
+            env=dict(os.environ, RUST_BACKTRACE="0"),
+        )
         return None, rp.stdout
     except subprocess.TimeoutExpired as e:
         out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-        return None, out + "\n[stopped after %d seconds]" % RUN_SECONDS
+        return None, out + f"\n[stopped after {RUN_SECONDS} seconds]"
 
 
 def _learner_results(stdout):
@@ -207,25 +263,45 @@ def grade_mutation(code, spec, rustc, tmp):
     res = _learner_results(out)
     ran = {k: v for k, v in res.items() if v != "ignored"}
     if not ran:
-        return {"error": "No tests ran. Write #[test] functions inside a #[cfg(test)] mod tests { use super::*; ... } block.", "tests": None}
+        return {
+            "error": "No tests ran. Write #[test] functions inside a #[cfg(test)] mod tests { use super::*; ... } block.",
+            "tests": None,
+        }
     failing = [k for k, v in ran.items() if v == "FAILED"]
-    tests = [{"name": spec["cases"][0]["name"], "ok": not failing,
-              "msg": "" if not failing else "Some of your tests fail on the correct code, so they expect the wrong thing",
-              "detail": ["Failing: " + ", ".join(failing[:6])] if failing else []}]
+    tests = [
+        {
+            "name": spec["cases"][0]["name"],
+            "ok": not failing,
+            "msg": ""
+            if not failing
+            else "Some of your tests fail on the correct code, so they expect the wrong thing",
+            "detail": ["Failing: " + ", ".join(failing[:6])] if failing else [],
+        }
+    ]
     for k, mut in enumerate(spec["mutation"]["mutants"]):
-        merr, mout = _build_and_run(rustc, tmp, mut["code"].rstrip("\n") + "\n\n" + code, 10 ** 9, 10 ** 9)
+        merr, mout = _build_and_run(rustc, tmp, mut["code"].rstrip("\n") + "\n\n" + code, 10**9, 10**9)
         mres = _learner_results(mout) if not merr else {}
         killed = bool(merr) or any(v == "FAILED" for v in mres.values()) or "[stopped after" in mout
-        tests.append({"name": spec["cases"][k + 1]["name"], "ok": killed and not failing,
-                      "msg": "" if killed else "All your tests still pass with this bug in the code",
-                      "detail": [] if killed else ["Add a test with an input where this bug gives a different answer."]})
+        tests.append(
+            {
+                "name": spec["cases"][k + 1]["name"],
+                "ok": killed and not failing,
+                "msg": "" if killed else "All your tests still pass with this bug in the code",
+                "detail": []
+                if killed
+                else ["Add a test with an input where this bug gives a different answer."],
+            }
+        )
     return {"tests": tests, "error": ""}
 
 
 def grade(code, spec, workdir=None):
     rustc = tool("rustc")
     if not rustc:
-        return {"error": "Rust isn't installed on this computer, so the tests can't run here. Install it from https://rustup.rs, restart the course, or use Test in Playground.", "tests": None}
+        return {
+            "error": "Rust isn't installed on this computer, so the tests can't run here. Install it from https://rustup.rs, restart the course, or use Test in Playground.",
+            "tests": None,
+        }
     tmp = workdir or tempfile.mkdtemp(prefix="rsgrade-")
     try:
         if spec.get("mutation"):
@@ -236,8 +312,10 @@ def grade(code, spec, workdir=None):
         if err:
             text = err.get("error", "")
             if err.get("compile") and not err.get("yours"):
-                text = ("Your code compiles, but the tests can't use it yet. Check the names, parameter types and "
-                        "return type against the specification.\n\n" + text)
+                text = (
+                    "Your code compiles, but the tests can't use it yet. Check the names, parameter types and "
+                    "return type against the specification.\n\n" + text
+                )
             if err.get("compile") and err.get("yours"):
                 text = "Your code doesn't compile yet.\n\n" + text
             err["error"] = text
@@ -248,8 +326,10 @@ def grade(code, spec, workdir=None):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-CRATE_HINT = ("This example uses an outside crate ({crates}), which a single file can't pull in. "
-              "Run it in a Cargo project: cargo new demo, add the crate to Cargo.toml, paste the code into src/main.rs, then cargo run.")
+CRATE_HINT = (
+    "This example uses an outside crate ({crates}), which a single file can't pull in. "
+    "Run it in a Cargo project: cargo new demo, add the crate to Cargo.toml, paste the code into src/main.rs, then cargo run."
+)
 
 
 def run(code, workdir=None):
@@ -257,37 +337,70 @@ def run(code, workdir=None):
     Returns {"stdout", "stderr", "error", "code"}; output is capped at 20,000 characters."""
     rustc = tool("rustc")
     if not rustc:
-        return {"error": "Rust isn't installed on this computer. Install it from https://rustup.rs, or use the Playground link."}
+        return {
+            "error": "Rust isn't installed on this computer. Install it from https://rustup.rs, or use the Playground link."
+        }
     if "fn main" not in code:
-        return {"error": "This example has no fn main, so there is nothing to run on its own. It is meant to be part of a bigger program or a test."}
+        return {
+            "error": "This example has no fn main, so there is nothing to run on its own. It is meant to be part of a bigger program or a test."
+        }
     tmp = workdir or tempfile.mkdtemp(prefix="rsrun-")
     try:
         src = os.path.join(tmp, "main.rs")
         with open(src, "w", encoding="utf-8") as f:
             f.write(code)
         exe = os.path.join(tmp, "main" + (".exe" if os.name == "nt" else ""))
-        cmd = [rustc, "--edition", EDITION, "-A", "dead_code", "-A", "unused", "--error-format=json", src, "-o", exe]
+        cmd = [
+            rustc,
+            "--edition",
+            EDITION,
+            "-A",
+            "dead_code",
+            "-A",
+            "unused",
+            "--error-format=json",
+            src,
+            "-o",
+            exe,
+        ]
         try:
             cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
         except subprocess.TimeoutExpired:
             return {"error": "Compiling took over 2 minutes and was stopped."}
-        errs = [d for d in _diagnostics(cp.stderr) if d.get("level") == "error"
-                and not (d.get("message") or "").startswith("aborting due to")]
+        errs = [
+            d
+            for d in _diagnostics(cp.stderr)
+            if d.get("level") == "error" and not (d.get("message") or "").startswith("aborting due to")
+        ]
         if cp.returncode != 0 or errs:
             msgs = " ".join(d.get("message") or "" for d in errs)
-            crates = sorted(set(re.findall(r"(?:unresolved import|undeclared crate or module|cannot find module or crate|can't find crate for) `(\w+)", msgs)))
+            crates = sorted(
+                set(
+                    re.findall(
+                        r"(?:unresolved import|undeclared crate or module|cannot find module or crate|can't find crate for) `(\w+)",
+                        msgs,
+                    )
+                )
+            )
             crates = [c for c in crates if c not in ("std", "core", "alloc", "crate", "self", "super")]
             if crates:
                 return {"error": CRATE_HINT.format(crates=", ".join(crates))}
             text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in errs[:3]) or cp.stderr[-2000:]
             return {"error": "It doesn't compile:\n\n" + text}
         try:
-            rp = subprocess.run([exe], capture_output=True, text=True, timeout=RUN_SECONDS, cwd=tmp,
-                                stdin=subprocess.DEVNULL, env=dict(os.environ, RUST_BACKTRACE="0"))
+            rp = subprocess.run(
+                [exe],
+                capture_output=True,
+                text=True,
+                timeout=RUN_SECONDS,
+                cwd=tmp,
+                stdin=subprocess.DEVNULL,
+                env=dict(os.environ, RUST_BACKTRACE="0"),
+            )
             out, err, code_ = rp.stdout, rp.stderr, rp.returncode
         except subprocess.TimeoutExpired as e:
             out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-            err, code_ = "[stopped after %d seconds]" % RUN_SECONDS, -1
+            err, code_ = f"[stopped after {RUN_SECONDS} seconds]", -1
         return {"stdout": out[:20000], "stderr": err[:20000], "code": code_, "error": ""}
     finally:
         if not workdir:
@@ -307,8 +420,22 @@ def style(code, workdir=None):
         src = os.path.join(tmp, "exercise.rs")
         with open(src, "w", encoding="utf-8") as f:
             f.write(code)
-        cmd = [driver, "--edition", EDITION, "--crate-type", "lib", "--crate-name", "exercise", "--emit=metadata",
-               "-A", "dead_code", "--error-format=json", src, "-o", os.path.join(tmp, "libexercise.rmeta")]
+        cmd = [
+            driver,
+            "--edition",
+            EDITION,
+            "--crate-type",
+            "lib",
+            "--crate-name",
+            "exercise",
+            "--emit=metadata",
+            "-A",
+            "dead_code",
+            "--error-format=json",
+            src,
+            "-o",
+            os.path.join(tmp, "libexercise.rmeta"),
+        ]
         try:
             cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
         except subprocess.TimeoutExpired:
@@ -323,7 +450,11 @@ def style(code, workdir=None):
             if code_id in ("unused_variables", "unused_mut") and "todo!(" in code:
                 continue  # unfinished starter code: these notes would only be noise
             msg = d.get("message") or ""
-            if msg.startswith(("unused `#[macro_use]`",)) or "warning emitted" in msg or "warnings emitted" in msg:
+            if (
+                msg.startswith(("unused `#[macro_use]`",))
+                or "warning emitted" in msg
+                or "warnings emitted" in msg
+            ):
                 continue
             line = _primary_line(d)
             help_ = ""
@@ -331,7 +462,14 @@ def style(code, workdir=None):
                 hm = c.get("message") or ""
                 if c.get("level") != "help" or not hm or hm.startswith("for further information"):
                     continue
-                fix = next((sp.get("suggested_replacement") for sp in c.get("spans") or [] if sp.get("suggested_replacement")), None)
+                fix = next(
+                    (
+                        sp.get("suggested_replacement")
+                        for sp in c.get("spans") or []
+                        if sp.get("suggested_replacement")
+                    ),
+                    None,
+                )
                 if fix and len(fix) < 60 and "\n" not in fix:
                     hm = f"{hm}: `{fix}`" if not hm.endswith(":") else f"{hm} `{fix}`"
                 help_ = hm
@@ -360,12 +498,20 @@ def style_for(code, spec):
 
 
 if __name__ == "__main__":
-    demo = {"cases": [{"name": "Adds", "body": "assert_eq!(add(2, 3), 5, \"add(2, 3)\");"},
-                      {"name": "Negative", "body": "assert_eq!(add(-2, -3), -5, \"add(-2, -3)\");"}]}
+    demo = {
+        "cases": [
+            {"name": "Adds", "body": 'assert_eq!(add(2, 3), 5, "add(2, 3)");'},
+            {"name": "Negative", "body": 'assert_eq!(add(-2, -3), -5, "add(-2, -3)");'},
+        ]
+    }
     print(json.dumps(grade("pub fn add(a: i32, b: i32) -> i32 { a + b }", demo), indent=1))
-    print(json.dumps(grade("pub fn add(a: i32, b: i32) -> i32 { println!(\"hi\"); a - b }", demo), indent=1))
+    print(json.dumps(grade('pub fn add(a: i32, b: i32) -> i32 { println!("hi"); a - b }', demo), indent=1))
     print(json.dumps(grade("pub fn add(a: i32, b: i32) -> i32 { a + c }", demo), indent=1))
     print(json.dumps(grade("pub fn add(a: i32) -> i32 { a }", demo), indent=1)[:600])
     print(json.dumps(grade("pub fn add(a: i32, b: i32) -> i32 { todo!() }", demo), indent=1))
     print(json.dumps(grade("pub fn add(a: i32, b: i32) -> i32 { loop {} }", demo), indent=1))
-    print(style("pub fn add(a: i32, b: i32) -> i32 { let x = 5; return a + b; }\npub fn f(v: &Vec<i32>) -> usize { v.len() }"))
+    print(
+        style(
+            "pub fn add(a: i32, b: i32) -> i32 { let x = 5; return a + b; }\npub fn f(v: &Vec<i32>) -> usize { v.len() }"
+        )
+    )

@@ -1,0 +1,28 @@
+[project]
+name = "rust-course"
+version = "1.0.0"
+description = "A self-paced Rust course that runs in the browser, with the tools that build and check it."
+readme = "README.md"
+requires-python = ">=3.12"
+# The course itself (start.py, courseapp.py, rsgrade.py) uses only the standard library plus the
+# Rust toolchain, so `python3 start.py` works with nothing else installed. These are for building the page.
+dependencies = ["jinja2>=3.1"]
+
+[dependency-groups]
+dev = ["ruff>=0.12"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["vendor", "page/vendor", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = ["E731", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Spec files are exercise data: long strings, deliberate wrong answers, names reused per exercise.
+"source/specs/*" = ["F841", "E501", "B", "UP", "F811", "E402"]

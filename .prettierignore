@@ -1,0 +1,10 @@
+# Generated or third-party files: formatting them would only add noise.
+index.html
+build/
+vendor/
+page/vendor/
+page/data/
+pyodide/
+py-worker.js
+*.md
+node_modules/
