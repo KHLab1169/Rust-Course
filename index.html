@@ -1,36 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="claude:viewport-fit-sides" content="cover">
-<title>Rust Course</title>
-<style>
-:root {
-  color-scheme: light;
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-html {
-  scroll-padding-top: env(safe-area-inset-top, 0px);
-}
-body {
-  margin: 0;
-  padding: 0;
-  font:
-    14px -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
-  background: #fff;
-  color: #000;
-}
-img {
-  max-width: 100%;
-}
-[hidden]:not([hidden="until-found" i]) {
-  display: none !important;
-}
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 .pz {
   --pz-bg1: #eef4ff;
   --pz-bg2: #f5f0ff;
@@ -1275,6 +1243,33 @@ img {
     animation: none;
   }
 }
+</style>
+<link rel="stylesheet" href="vendor/fonts.css">
+</head><body>
+<title>Rust Course</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>
+/* Apply display settings before anything is drawn, so there is no bright flash. */
+(function () {
+  var d = { theme: "dark", size: "m", focus: true };
+  try {
+    var v = JSON.parse(localStorage.getItem("course-display") || "null");
+    if (v) for (var k in v) d[k] = v[k];
+  } catch (e) {}
+  window.DISPLAY = d;
+  var r = document.documentElement;
+  if (d.theme === "bright") {
+    r.removeAttribute("data-calm");
+    r.removeAttribute("data-theme");
+  } else {
+    r.setAttribute("data-calm", d.theme);
+    r.setAttribute("data-theme", d.theme === "sepia" ? "light" : "dark");
+  }
+  r.setAttribute("data-size", d.size);
+})();
+if (!document.documentElement.lang) document.documentElement.lang = "en";
+</script>
+<style>
 .pro {
   margin-top: 14px;
   padding: 12px 14px;
@@ -1644,28 +1639,6 @@ img {
   margin: 4px 0 6px;
 }
 </style>
-<link rel="stylesheet" href="vendor/fonts.css">
-<script>
-/* Apply display settings before anything is drawn, so there is no bright flash. */
-(function () {
-  var d = { theme: "dark", size: "m", focus: true };
-  try {
-    var v = JSON.parse(localStorage.getItem("course-display") || "null");
-    if (v) for (var k in v) d[k] = v[k];
-  } catch (e) {}
-  window.DISPLAY = d;
-  var r = document.documentElement;
-  if (d.theme === "bright") {
-    r.removeAttribute("data-calm");
-    r.removeAttribute("data-theme");
-  } else {
-    r.setAttribute("data-calm", d.theme);
-    r.setAttribute("data-theme", d.theme === "sepia" ? "light" : "dark");
-  }
-  r.setAttribute("data-size", d.size);
-})();
-if (!document.documentElement.lang) document.documentElement.lang = "en";
-</script>
 <style>
 /* Layout concept: a two-tab workbench. Overview (today, session plan, progress),
    Curriculum (12 ordered modules with exercises), Reminders (schedule, calendar file, review rhythm). */
@@ -6857,8 +6830,7 @@ html.focusing details.item.focused .ibody {
   margin-bottom: 6px;
 }
 </style>
-</head>
-<body>
+
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#control" aria-label="Rust Course, overview">

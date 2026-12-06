@@ -1,30 +1,30 @@
 {#- The course page. source/build.py renders this with Jinja2:
     file("x") inserts page/x as it is, data("x") inserts page/data/x.json as compact JSON. -#}
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="claude:viewport-fit-sides" content="cover">
-<title>{{ course.title }}</title>
-<style>
-{#- pro-notes and more used to be added at run time, here, ahead of the main styles: keep that order. #}
-{%- for name in course.head_styles %}
-{{ file("css/" + name + ".css") }}
-{%- endfor %}
+{#- The opening is the shape the claude.ai artifact host expects (charset, viewport, one style, then the
+    body), so it serves the page as it is instead of wrapping it in a page of its own. -#}
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>{{ file("css/reset.css") }}
+{{ file("css/map.css") }}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" data-theme-font>
+</head><body>
+<title>{{ course.title }}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <script>
 {{ file("js/display-early.js") }}
 {{ file("js/lang.js") }}
 </script>
+{#- pro-notes and more used to be added at run time, ahead of the main styles: keep that order. #}
+<style>
+{%- for name in course.early_styles %}
+{{ file("css/" + name + ".css") }}
+{%- endfor %}
+</style>
 <style>
 {%- for name in course.styles %}
 {{ file("css/" + name + ".css") }}
 {%- endfor %}
 </style>
-</head>
-<body>
+
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#control" aria-label="{{ course.title }}, overview">

@@ -2,7 +2,7 @@
   "language": "rs",
   "title": "Rust Course",
   "subtitle": "Self-paced &middot; three tracks &middot; 365 exercises",
-  "head_styles": ["reset", "map", "pro-notes", "more"],
+  "early_styles": ["pro-notes", "more"],
   "styles": [
     "app",
     "theme",

@@ -4,6 +4,8 @@ build/
 vendor/
 page/vendor/
 page/data/
+# The claude.ai host recognises its own base style by its exact text.
+page/css/reset.css
 pyodide/
 py-worker.js
 *.md
