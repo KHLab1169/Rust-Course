@@ -1,8 +1,9 @@
 """Check autograded Rust exercises: the solution passes, every wrong answer fails,
 the starter compiles against the tests, and the solution has no style notes.
 
-usage: python3 rs_harness.py specs/rs_practice1.py [more spec files]
+usage: uv run source/rs_harness.py source/specs/rs_practice1.py [more spec files]
 """
+
 import importlib.util
 import os
 import sys
@@ -10,8 +11,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import rsgrade  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))  # rsgrade.py lives at the top of the repo
 import rspec  # noqa: E402
+
+import rsgrade  # noqa: E402
 
 
 def load(path):

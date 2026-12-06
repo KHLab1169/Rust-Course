@@ -1,0 +1,22 @@
+{
+  "language": "rs",
+  "title": "Rust Course",
+  "subtitle": "Self-paced &middot; three tracks &middot; 365 exercises",
+  "head_styles": ["reset", "map", "pro-notes", "more"],
+  "styles": [
+    "app",
+    "theme",
+    "learn",
+    "a11y",
+    "tryit",
+    "focus",
+    "rust-accent",
+    "figure",
+    "skeleton-loading",
+    "anim",
+    "errhelp"
+  ],
+  "app": ["core", "calm", "pro-rules", "pro", "more"],
+  "animations": ["player", "story", "divmod", "anims-rs", "stories-rs", "stories-rs2", "stories-rs3"],
+  "python_files": []
+}

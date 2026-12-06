@@ -103,10 +103,10 @@ and explain how to run them with Cargo.
 - Progress saves in your browser automatically, **and** in `my-progress.json` in this folder
   (the previous copy is kept as `my-progress.bak.json`). When the two differ, the newer one wins, so
   clearing browser data loses nothing, and copying the whole folder carries your progress to another machine.
-- On first launch, with no `my-progress.json` yet, the app loads `progress.json` (a snapshot from the online version).
 - **Grades → Back up your progress** exports or imports a progress file, to move between
   computers, browsers, or this app and the online page.
-- To back up progress to GitHub: export, save the file over `progress.json`, commit and push.
+- If a `progress.json` export sits in this folder on first launch (no `my-progress.json` yet), the app loads it.
+  The repo ignores that file, so your progress stays yours.
 
 ### The TA, offline
 
@@ -126,42 +126,47 @@ A local model's feedback is useful but less sharp than Claude's; the online cour
 
 
 
-`python3 source/check_all.py` checks every autograded exercise (the model answer passes, planted wrong answers
-fail) and that the page hangs together. `node source/smoke.js` opens the app in a browser and plays the
-animations. `python3 source/dep_audit.py index.html rs` checks the order of the course: every example, exercise,
-hint and quiz question uses only what its own lesson or an earlier one introduced (add `--map` to see which
-lesson introduces each concept). GitHub runs all three on every push (see the Actions tab).
+## How the course is built
 
-## Source
+The page is built from the files in `page/` by one script, `source/build.py`, using a
+[Jinja2](https://jinja.palletsprojects.com/) template (the same template as the Python course):
 
-`source/content/*.yaml` holds every lesson, exercise, solution, quiz and recap.
-`source/verify.py` compiles and tests every Rust snippet in them:
+| Path | What it holds |
+|---|---|
+| `page/template.html.j2` | The page skeleton: head, top bar, and where each part goes |
+| `page/course.json` | Settings: title, language, which style, app and animation files to load |
+| `page/css/*.css` | Styles, one file per area (theme, Rust colours, map, animations, display settings...) |
+| `page/js/app/*.js` | The app: `core.js` (views, lessons, exercises), `calm.js` (Today, Review, Progress, display menu), `pro-rules.js` and `pro.js` (idiom notes), `more.js` (write the tests, listen, interview) |
+| `page/js/anim/*.js` | The animation player and the course's animations |
+| `page/data/*.json` | The course itself: `content.json` (lessons, examples, quizzes, exercises and their tests), `track1-3.json` (lesson lists), `derived.json` (worked out by `derive.py`) |
 
-    cd source && python3 verify.py content/*.yaml
+`index.html` is build output, committed so the course runs straight after download. Edit `page/`, then
+rebuild; CI fails if the committed file doesn't match a fresh build. `rsgrade.py` is the grader `start.py`
+uses to compile and test your code with your Rust toolchain.
 
-(needs Rust and PyYAML; snippets that use crates are built with Cargo).
+### Working on it
 
-The autograded exercises are in `source/specs/` (practice sets for chapters 1 to 21 and the career module), each
-with a model solution, starter code, tests and wrong answers that must fail. `rs_harness.py` checks every one:
-the solution passes, each wrong answer fails a test, the starter compiles, and the solution has no Clippy notes.
-`rsgrade.py` is the grader the app uses, and `career_rs.py` writes the career module's lessons:
+The tools use [uv](https://docs.astral.sh/uv/) (Python version and packages from `pyproject.toml`)
+and npm (Prettier and Playwright from `package.json`); grading needs Rust with Clippy:
 
-    cd source && python3 rs_harness.py specs/rs_*.py
-    python3 career_rs.py                        # writes content/a4.yaml
+    uv sync && npm ci                        # once: the right Python, Jinja2, Ruff, Prettier, Playwright
+    uv run source/build.py                   # page/ -> index.html
+    uv run source/check_all.py               # every model answer passes, every planted wrong answer fails
+    uv run source/dep_audit.py index.html rs # nothing is used before the lesson that teaches it
+    node source/smoke.js 8766 3.2,13.2       # open the app in a browser and play animations
+    uv run ruff format . && npx prettier --write .   # formatting (CI checks it)
 
-The expanded lessons (the idea, worked examples 2 and 3, common mistakes, key points) are in
-`source/lessons/*.txt`, and the quick check for each new example is in `source/checks/*.txt`.
-`deep_build_rs.py` compiles and runs every example for its real output, and `checks_build.py`
-attaches the quick checks, failing if a "predict" answer isn't really in the output:
+Exercise specs live in `source/specs/`: each has a model solution, starter code, tests and wrong answers
+that must fail (`uv run source/rs_harness.py source/specs/<file>.py` checks the solution passes, each
+wrong answer fails, the starter compiles and Clippy has nothing to say). After changing specs or
+content, refresh the data built from them, then rebuild:
 
-    python3 deep_build_rs.py                        # writes deep.json
-    python3 checks_build.py checks deep.json        # adds the quick checks to it
+    uv run source/content/practice.py add      # weekly challenges and refactoring exercises
+    uv run source/content/practice.py bugs     # Find the bug
+    uv run source/content/practice.py mutants  # Write the tests
+    uv run source/derive.py                    # which lesson unlocks each idiom note
 
-The page itself is the Python Course's engine with Rust content: `build.py` reads that engine
-(`course.html`, built with `map_add.py`, `theme_add.py`, `learn_add.py`, `pytest_add.py` and `a11y_add.py`,
-copies of which are here), swaps in the Rust grader, editor and colours, and `build_all.sh` then runs
-`speed_pub.py` (content as a JSON block, which parses faster) and `vendorize.py` (local fonts) to make
-this app's `index.html`. `dltests_rs.js` is the Download tests code for Cargo projects.
+GitHub runs the formatting checks, the build check, `check_all`, `dep_audit` and the smoke test on every push.
 
 ## What's different from the online version
 

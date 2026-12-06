@@ -1,0 +1,39 @@
+.pro {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.pro ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: block;
+}
+.pro ul li {
+  display: block;
+  margin: 0 0 12px;
+}
+.pro li p {
+  margin: 0 0 6px;
+  line-height: 1.6;
+}
+.pro .ln {
+  display: inline-block;
+  min-width: 4.5em;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.pro .pro-ex {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  overflow-x: auto;
+  font-size: 0.9em;
+}

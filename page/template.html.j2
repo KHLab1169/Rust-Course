@@ -1,0 +1,99 @@
+{#- The course page. source/build.py renders this with Jinja2:
+    file("x") inserts page/x as it is, data("x") inserts page/data/x.json as compact JSON. -#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>{{ course.title }}</title>
+<style>
+{#- pro-notes and more used to be added at run time, here, ahead of the main styles: keep that order. #}
+{%- for name in course.head_styles %}
+{{ file("css/" + name + ".css") }}
+{%- endfor %}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" data-theme-font>
+<script>
+{{ file("js/display-early.js") }}
+{{ file("js/lang.js") }}
+</script>
+<style>
+{%- for name in course.styles %}
+{{ file("css/" + name + ".css") }}
+{%- endfor %}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#control" aria-label="{{ course.title }}, overview">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--mark)"/><path d="M11 13.5l7 6.5-7 6.5" fill="none" stroke="var(--yellow)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="21" y="24.5" width="9" height="3.4" rx="1.7" fill="var(--mark-ink)"/></svg>
+      <span class="bt"><span class="bname">{{ course.title }}</span><span class="bsub">{{ course.subtitle }}</span></span>
+    </a>
+    <div class="sync" id="sync" data-s="local"><i></i><span id="sync-t">Saved on this device</span></div>
+  </header>
+  <div class="navbar">
+    <nav class="tabs" aria-label="Sections">
+      <a href="#map" data-tab="map">Map</a>
+      <a href="#control" data-tab="control">Today</a>
+      <a href="#review" data-tab="review">Review</a>
+      <a href="#progress" data-tab="progress">Progress</a>
+      <a href="#curriculum" data-tab="curriculum">Curriculum</a>
+      <a href="#grades" data-tab="grades">Grades</a>
+    </nav>
+    <button type="button" class="eh-btn" aria-haspopup="dialog">Error help</button>
+    <div class="navact">
+      <button type="button" class="dispbtn" data-act="display" aria-haspopup="true" aria-expanded="false" aria-label="Display settings"><span aria-hidden="true">Aa</span><span class="dl">Display</span></button>
+      <button type="button" class="srch" data-act="search" aria-label="Search lessons and exercises"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd class="kmod">Ctrl K</kbd></button>
+      <button type="button" class="btn small primary" data-act="continue">Continue</button>
+    </div>
+  </div>
+  <main id="view"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+{#- Animated explainers: the player, then the course's animations. #}
+<script>
+{%- for name in course.animations %}
+{{ file("js/anim/" + name + ".js") }}
+{%- endfor %}
+</script>
+<script>
+{{ file("js/errhelp.js") }}
+{{ file("js/errhelp-rules.js") }}
+</script>
+
+{#- Course content and lesson lists, as data the app reads. #}
+<script type="application/json" id="pycc-content">{{ data("content") }}</script>
+<script>window.PYCC_CONTENT = JSON.parse(document.getElementById("pycc-content").textContent);</script>
+{%- for name in ["track1", "track2", "track3", "derived"] %}
+<script type="application/json" id="course-{{ name }}">{{ data(name) }}</script>
+{%- endfor %}
+{%- for id, path in course.python_files %}
+<script type="text/plain" id="{{ id }}">{{ file(path) }}</script>
+{%- endfor %}
+
+{#- The app: one scope shared by its parts, in the order course.json lists them. #}
+<script>
+(function () {
+"use strict";
+var DERIVED = courseData("derived");
+{%- for name in course.app %}
+{{ file("js/app/" + name + ".js") }}
+{%- endfor %}
+render();
+initCloud();
+})();
+</script>
+
+<!--claude-hljs-runtime-begin:605887-->
+<script>{{ file("vendor/highlight-bundle.js") }}</script>
+<script>{{ file("vendor/highlight-run.js") }}</script>
+<!--claude-hljs-runtime-end-->
+<style>
+{{ file("css/calm.css") }}
+</style>
+</body>
+</html>

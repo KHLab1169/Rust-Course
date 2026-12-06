@@ -9,37 +9,39 @@
 3. The page hangs together: lessons, exercises, grader specs and animations point at things that exist.
 Exit code 1 on problems.
 """
-import importlib.util, json, os, re, subprocess, sys, glob
+
+import glob
+import os
+import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HERE = os.path.join(ROOT, "source")
 sys.path.insert(0, HERE)
-import rspec  # noqa: E402
+sys.path.insert(0, ROOT)  # rsgrade.py, the grader start.py also uses
+import coursepage  # noqa: E402
 import rs_harness  # noqa: E402
+import rspec  # noqa: E402
+
 import rsgrade  # noqa: E402
 
 problems = []
 
 
 def page():
-    s = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    t = '<script type="application/json" id="pycc-content">'
-    a = s.index(t) + len(t)
-    return s, json.loads(s[a:s.index("</script>", a)])
+    s, c, modules = coursepage.read(os.path.join(ROOT, "index.html"))
+    return s, c, modules
 
 
-def lessons_in_page(s):
-    a = s.index("\nvar M=")
-    end = s.index("\n", s.index("\nvar MPF=") + 1)
-    js = s[a:end] + "\nprocess.stdout.write(JSON.stringify([].concat(M,MA,MPF).map(function(m){return m.items.map(function(i){return [i.id,i.ex.map(function(e){return e.id;})];});})));"
-    out = subprocess.run(["node"], input=js, capture_output=True, text=True, check=True).stdout
+def lessons_in_page(modules):
+    """Lesson ids, and each exercise id with its lesson."""
     ids, exs = set(), {}
-    for mod in json.loads(out):
-        for iid, ex in mod:
-            ids.add(iid)
-            for e in ex:
-                exs[e] = iid
+    for mod in modules:
+        for item in mod["items"]:
+            ids.add(item["id"])
+            for e in item["ex"]:
+                exs[e["id"]] = item["id"]
     return ids, exs
 
 
@@ -50,10 +52,10 @@ def main():
     for p in sorted(glob.glob(os.path.join(HERE, "specs", "rs_*.py"))):
         rs_harness.load(p)
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        for eid, n, msgs in pool.map(rs_harness.check, rspec.EXERCISES):
+        for eid, _n, msgs in pool.map(rs_harness.check, rspec.EXERCISES):
             problems.extend(f"{eid}: {m}" for m in msgs)
     print(f"specs: {len(rspec.EXERCISES)} autograded exercises compiled and tested")
-    s, c = page()
+    s, c, modules = page()
     for e in rspec.EXERCISES:
         eid, lid = e["eid"], e["lesson"]
         pe = (c["lessons"].get(lid, {}).get("exercises") or {}).get(eid)
@@ -65,16 +67,16 @@ def main():
         g = c["grade"].get(eid) or {}
         if [x.get("body") for x in g.get("cases", [])] != [x.get("body") for x in e["spec"]["cases"]]:
             problems.append(f"{eid}: the page's tests differ from the spec")
-    ids, exs = lessons_in_page(s)
+    ids, exs = lessons_in_page(modules)
     for eid in c["grade"]:
         if eid not in exs:
             problems.append(f"{eid}: grader spec for an exercise that is not in any lesson")
     for lid in re.findall(r'ANIM\.def\("([^"]+)"', s):
         if lid not in ids:
             problems.append(f"animation for unknown lesson {lid}")
-    for marker in ("ANIM-JS:BEGIN", "SKEL:BEGIN", "DISK:BEGIN", "RSRUN:BEGIN", "FIGURE:BEGIN"):
-        if s.count(marker) != 1:
-            problems.append(f"{marker} appears {s.count(marker)} times (expected once)")
+    for needle in ("var ANIM", "SKEL:BEGIN", "DISK:BEGIN", "RSRUN:BEGIN", 'id="course-track1"'):
+        if s.count(needle) != 1:
+            problems.append(f"{needle} appears {s.count(needle)} times in index.html (expected once)")
     print(f"page: {len(ids)} lessons, {len(exs)} exercises, {len(c['grade'])} graded")
     if problems:
         print("\nPROBLEMS")

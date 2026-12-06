@@ -1,0 +1,182 @@
+.fc-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fc-top .n {
+  font-family: var(--font-display, inherit);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.fc-top .s {
+  color: var(--muted);
+  font-size: 0.86rem;
+  flex: 1;
+  min-width: 160px;
+}
+.fc-boxes {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 2px;
+  align-items: flex-end;
+}
+.fc-boxes span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.fc-boxes em {
+  font-style: normal;
+  color: var(--ink);
+  font-weight: 800;
+}
+.fc-boxes i {
+  display: block;
+  width: 100%;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--brand-grad, var(--blue));
+  min-height: 3px;
+  opacity: 0.85;
+}
+.fc-card {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 12px);
+  padding: 14px 14px 12px;
+  background: var(--raised);
+}
+.fc-card .meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.fc-card .meta button {
+  all: unset;
+  cursor: pointer;
+  color: var(--blue);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.fc-card .meta button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.fc-card .q {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.fc-card pre {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  background: var(--code-bg, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 9px);
+  overflow-x: auto;
+  font-size: 0.84rem;
+}
+.fc-card .qcopts {
+  display: grid;
+  gap: 6px;
+}
+.fc-card .qcx {
+  margin: 10px 0 0;
+}
+.fc-act {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.fc-done {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md, 12px);
+  background: color-mix(in srgb, var(--good) 12%, var(--surface));
+  font-weight: 600;
+}
+.mk-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.mk-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 9px);
+  background: var(--surface);
+}
+.mk-list .ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--bad, #dc2626) 14%, var(--surface));
+  color: var(--bad, #dc2626);
+}
+.mk-list .ic.q {
+  background: color-mix(in srgb, var(--warn) 16%, var(--surface));
+  color: var(--warn);
+}
+.mk-list .tx {
+  min-width: 0;
+}
+.mk-list .tx b {
+  display: block;
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-list .tx small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-list .tx small code {
+  font-size: 0.74rem;
+}
+.mk-h {
+  margin: 14px 0 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.mk-more {
+  margin-top: 6px;
+}
+.mk-more > summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 4px 0;
+}

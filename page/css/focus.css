@@ -1,0 +1,15 @@
+html.focusing details.item.focused {
+  background: var(--surface);
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-lg, 18px);
+  box-shadow: var(--shadow);
+  padding: 6px clamp(16px, 4vw, 44px) 32px;
+  margin: 8px 0 24px;
+}
+html.focusing details.item.focused > summary {
+  margin: 0 -10px;
+}
+html.focusing details.item.focused .ibody {
+  padding-left: 0;
+  padding-right: 0;
+}

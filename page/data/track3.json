@@ -1,0 +1,486 @@
+[
+ {
+  "id": "q1",
+  "n": "Q1",
+  "book": 0,
+  "t": "loadtest: an HTTP load-testing CLI",
+  "goal": "Build a command-line load tester that fires concurrent HTTP requests at a target, measures latency percentiles and error rates, and prints a clear report, the kind of tool performance testers use every day.",
+  "res": [
+   [
+    "tokio",
+    "https://docs.rs/tokio"
+   ],
+   [
+    "reqwest",
+    "https://docs.rs/reqwest"
+   ],
+   [
+    "clap",
+    "https://docs.rs/clap"
+   ],
+   [
+    "hdrhistogram",
+    "https://docs.rs/hdrhistogram"
+   ]
+  ],
+  "items": [
+   {
+    "id": "Q1.1",
+    "t": "Plan the tool",
+    "min": 45,
+    "learn": "Define what the tool measures (throughput, latency percentiles, status codes, errors), the command-line interface, and a design that keeps the statistics code independent from the network so it can be tested.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q1.1a",
+      "t": "Write the README first",
+      "p": "Write the README sections for loadtest before any code, a one-line description, an example command, an example report, the flags, and a \"how results are calculated\" note explaining percentiles."
+     },
+     {
+      "id": "Q1.1b",
+      "t": "List the test cases",
+      "p": "Write the list of test cases you will need, grouped into statistics, scheduling and CLI parsing, with at least four cases per group, including edge cases."
+     }
+    ]
+   },
+   {
+    "id": "Q1.2",
+    "t": "Build the core",
+    "min": 120,
+    "learn": "Implement latency statistics and a concurrency-limited runner over the Target trait, both fully tested with a fake target and no network.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q1.2a",
+      "t": "The concurrency-limited runner",
+      "p": "Write async fn run<T: Target + Sync>(target: &T, requests: usize, concurrency: usize) -> Vec<Outcome> that keeps at most concurrency requests in flight, using futures::stream with buffer_unordered. Test it with a fake target that sleeps 10 ms and tracks peak in-flight requests."
+     },
+     {
+      "id": "Q1.2b",
+      "t": "The real HTTP target",
+      "p": "Implement Target for an HttpTarget holding a reqwest::Client and a URL, mapping responses to Outcome::Response and failures to Outcome::Error with a kind of \"timeout\", \"connect\" or \"other\"."
+     }
+    ]
+   },
+   {
+    "id": "Q1.3",
+    "t": "Ship it",
+    "min": 90,
+    "learn": "Wire the CLI with clap, print human and JSON reports, add a GitHub Actions workflow running fmt, clippy and tests, and publish a release with binaries.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q1.3a",
+      "t": "The report printer",
+      "p": "Write fn render(s: &Summary, elapsed: Duration) -> String producing the human report from the README, and fn render_json(...) using serde. Test the human output for a known summary."
+     },
+     {
+      "id": "Q1.3b",
+      "t": "Release it",
+      "p": "Tag a v0.1.0 release, add a release workflow that builds binaries for Linux, macOS and Windows and attaches them to the GitHub release, and write the two CV bullets with your measured numbers."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "q2",
+  "n": "Q2",
+  "book": 0,
+  "t": "testlens: a flaky test detector",
+  "goal": "Parse JUnit XML test reports from many CI runs, compute pass rates per test, flag flaky tests and slowest suites, and print a report a QA lead can act on.",
+  "res": [
+   [
+    "roxmltree",
+    "https://docs.rs/roxmltree"
+   ],
+   [
+    "JUnit XML format overview",
+    "https://github.com/testmoapp/junitxml"
+   ],
+   [
+    "walkdir",
+    "https://docs.rs/walkdir"
+   ]
+  ],
+  "items": [
+   {
+    "id": "Q2.1",
+    "t": "Plan the analyser",
+    "min": 45,
+    "learn": "Understand the JUnit XML format, define what \"flaky\" means for this tool, and model test cases, runs and verdicts as types.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q2.1a",
+      "t": "Define the report",
+      "p": "Write the output you want testlens to print for a folder of 20 CI reports, including overall pass rate, the flaky tests sorted by failure rate, consistently failing tests, and the five slowest tests by average time."
+     },
+     {
+      "id": "Q2.1b",
+      "t": "Collect sample data",
+      "p": "Create a tests/fixtures folder with three small JUnit XML files that together contain one flaky test, one always-failing test, one skipped test and one always-passing test. These become your integration test inputs."
+     }
+    ]
+   },
+   {
+    "id": "Q2.2",
+    "t": "Build the parser and the analysis",
+    "min": 120,
+    "learn": "Parse JUnit XML with roxmltree into CaseResult values, then aggregate results across runs into per-test statistics with flaky and broken classification.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q2.2a",
+      "t": "Aggregate across runs",
+      "p": "Write fn analyse(runs: &[Vec<CaseResult>]) -> Vec<TestStats> where TestStats has id, passes, fails, avg_seconds and a Class (Stable, Flaky, Broken). Sort flaky tests first by failure rate. Test it with the three-run scenario from your fixtures."
+     },
+     {
+      "id": "Q2.2b",
+      "t": "Read a whole folder",
+      "p": "Write fn load_dir(path: &Path) -> anyhow::Result<Vec<Vec<CaseResult>>> that parses every .xml file in a folder (one run per file), sorted by file name, adding the file name as context to any parse error. Test it with a temporary folder."
+     }
+    ]
+   },
+   {
+    "id": "Q2.3",
+    "t": "Ship it",
+    "min": 90,
+    "learn": "Add a clap CLI with a --min-runs filter and --json output, an exit code that fails CI when new flaky tests appear, a GitHub Action example, and documentation.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q2.3a",
+      "t": "Exit codes for CI",
+      "p": "Implement fn exit_code(stats: &[TestStats], allow: &HashSet<String>, fail_on_flaky: bool) -> u8 returning 0 when all is well, 1 when there are flaky tests not in the allow-list (only if fail_on_flaky), and 3 when any test is broken (2 stays reserved for bad input or usage). Test each case."
+     },
+     {
+      "id": "Q2.3b",
+      "t": "Document and publish",
+      "p": "Write the README (problem, install, usage, CI example, how flakiness is defined), add the CI workflow from Q1, tag v0.1.0, and draft two CV bullets using numbers from running testlens on a real project's reports."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "q3",
+  "n": "Q3",
+  "book": 0,
+  "t": "logwatch: a log-based intrusion detector",
+  "goal": "Watch authentication logs on your own server, detect repeated failed logins per IP within a time window, and raise alerts, with a design that is fast, testable and safe to run continuously.",
+  "res": [
+   [
+    "regex",
+    "https://docs.rs/regex"
+   ],
+   [
+    "chrono",
+    "https://docs.rs/chrono"
+   ],
+   [
+    "notify",
+    "https://docs.rs/notify"
+   ]
+  ],
+  "items": [
+   {
+    "id": "Q3.1",
+    "t": "Plan the detector",
+    "min": 45,
+    "learn": "Choose the log format to support (OpenSSH auth.log), define the detection rule (N failures from one IP within W seconds), plan alert outputs, and note the ethical limits, monitoring only systems you own or are authorised to monitor.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q3.1a",
+      "t": "Threat model in one page",
+      "p": "Write a short threat model for logwatch, what it detects (password brute force, user enumeration), what it does not (attacks that do not log, distributed low-and-slow attempts), false positives to expect, and what the alert should contain."
+     },
+     {
+      "id": "Q3.1b",
+      "t": "Fixture logs",
+      "p": "Create a tests/fixtures/auth.log with about 15 lines covering a brute-force burst from one IP, a few scattered failures from another, a successful login after failures, and unrelated lines that must be ignored."
+     }
+    ]
+   },
+   {
+    "id": "Q3.2",
+    "t": "Build the parser and the detector",
+    "min": 120,
+    "learn": "Parse log lines with a compiled regex into events, then detect bursts with a per-IP sliding window of timestamps in a VecDeque, clearing an IP's history after a successful login.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q3.2a",
+      "t": "The sliding-window detector",
+      "p": "Write struct Detector { rule: Rule, windows: HashMap<String, VecDeque<u64>> } with fn observe(&mut self, ip: &str, failed: bool, ts: u64) -> Option<Alert>. Failures push the timestamp and drop ones older than the window; reaching the threshold returns an Alert once and clears that IP. A success clears the IP's window. Test a burst, a slow trickle that never alerts, and a reset after success."
+     },
+     {
+      "id": "Q3.2b",
+      "t": "Flag success after failures",
+      "p": "Extend the detector so a successful login from an IP that had at least two recent failures returns a high-severity Alert with a flag compromised_suspect set to true. Add a test."
+     }
+    ]
+   },
+   {
+    "id": "Q3.3",
+    "t": "Ship it",
+    "min": 90,
+    "learn": "Follow a growing log file like tail -f, send alerts to stdout as JSON lines (and optionally a webhook), add a benchmark on a large synthetic log, and document safe deployment as a systemd service.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "Q3.3a",
+      "t": "Benchmark on a big log",
+      "p": "Generate a synthetic 1,000,000-line auth log (mostly benign lines, some attacks) and measure how many lines per second your parser and detector process in a release build. Record the number for your README and CV."
+     },
+     {
+      "id": "Q3.3b",
+      "t": "Run it as a service",
+      "p": "Write a systemd unit file that runs logwatch against /var/log/auth.log as a dedicated unprivileged user with read access to the log, restarts on failure, and writes alerts to the journal. Add the setup steps to the README."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "w1",
+  "n": "W1",
+  "book": 0,
+  "t": "taskhub: a JSON API with axum and SQLite",
+  "goal": "Build a production-shaped REST API for tasks with axum and SQLite, with validation, consistent errors, pagination, tests at every layer, structured logs and a Docker image.",
+  "res": [
+   [
+    "axum examples",
+    "https://github.com/tokio-rs/axum/tree/main/examples"
+   ],
+   [
+    "rusqlite",
+    "https://docs.rs/rusqlite"
+   ],
+   [
+    "tower-http",
+    "https://docs.rs/tower-http"
+   ]
+  ],
+  "items": [
+   {
+    "id": "W1.1",
+    "t": "Plan the API",
+    "min": 45,
+    "learn": "Design the resources, routes, request and response shapes, status codes and error format before writing handlers, and choose a layered structure (routes, service, repository).",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W1.1a",
+      "t": "Decide the edge cases",
+      "p": "For each route, list the edge cases and the exact status code you will return, including invalid JSON, unknown fields, a non-numeric id, a page beyond the end and a PATCH with an empty body."
+     },
+     {
+      "id": "W1.1b",
+      "t": "Sketch the project layout",
+      "p": "Write the folder and module layout for taskhub, separating main.rs, the router, handlers, the domain model, the repository and errors, and mark which modules you will unit test and which you will test through HTTP."
+     }
+    ]
+   },
+   {
+    "id": "W1.2",
+    "t": "Build the repository and handlers",
+    "min": 150,
+    "learn": "Implement the SQLite repository behind a Mutex, the error type with IntoResponse, validated create and patch handlers, pagination, and HTTP tests with oneshot.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W1.2a",
+      "t": "The task repository",
+      "p": "Implement TaskRepo with create, get, list(done: Option<bool>, page: u32, per_page: u32) returning (Vec<Task>, total), update_done and delete, over an in-memory SQLite connection. Test pagination and filtering."
+     },
+     {
+      "id": "W1.2b",
+      "t": "Handlers with validation",
+      "p": "Write the create handler that validates a NewTask (title trimmed, 1 to 200 characters) and returns 201 with the task, using the ApiError type, plus an HTTP test with oneshot for the 201 and 422 cases. Share the repository as State<Arc<Mutex<TaskRepo>>>."
+     }
+    ]
+   },
+   {
+    "id": "W1.3",
+    "t": "Ship it",
+    "min": 90,
+    "learn": "Add request logging with tower-http's TraceLayer, configuration from environment variables, graceful shutdown, a multi-stage Dockerfile, CI, and an OpenAPI-style README.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W1.3a",
+      "t": "Configuration and graceful shutdown",
+      "p": "Read the bind address and database path from TASKHUB_ADDR and TASKHUB_DB with defaults, add TraceLayer for request logs, and make axum::serve stop gracefully on Ctrl+C."
+     },
+     {
+      "id": "W1.3b",
+      "t": "Contract tests in CI",
+      "p": "Add tests/api.rs that starts the real app on a random port and drives a full create, list, patch and delete flow with reqwest, then add it to the CI workflow. Write the two CV bullets."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "w2",
+  "n": "W2",
+  "book": 0,
+  "t": "kvlog: a persistent key-value store",
+  "goal": "Build a small log-structured key-value store like Bitcask, with an append-only file, an in-memory index, crash-safe writes, compaction and a command-line client.",
+  "res": [
+   [
+    "Bitcask paper",
+    "https://riak.com/assets/bitcask-intro.pdf"
+   ],
+   [
+    "std::fs::OpenOptions",
+    "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html"
+   ],
+   [
+    "PingCAP talent plan (Rust projects)",
+    "https://github.com/pingcap/talent-plan"
+   ]
+  ],
+  "items": [
+   {
+    "id": "W2.1",
+    "t": "Plan the storage engine",
+    "min": 60,
+    "learn": "How a log-structured store works (append every change, keep an index of where each key's latest value lives, compact old entries), the on-disk record format, and what crash safety means here.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W2.1a",
+      "t": "Decode with validation",
+      "p": "Write fn decode(buf: &[u8]) -> Result<Option<(Record, usize)>, String> that reads one record from the start of a buffer, returns how many bytes it used, returns Ok(None) when the buffer is too short (end of log or torn write), and Err on a checksum mismatch. Test a round trip, a truncated record and a corrupted byte."
+     },
+     {
+      "id": "W2.1b",
+      "t": "Write the design notes",
+      "p": "Write a DESIGN.md covering the record format, the in-memory index (key to file offset), what happens on startup, how compaction works, and the durability guarantee (when a write is safe from power loss)."
+     }
+    ]
+   },
+   {
+    "id": "W2.2",
+    "t": "Build the engine",
+    "min": 150,
+    "learn": "Implement open (replay and recover), set, get, remove and compaction on top of the record format, with tests that reopen the store to prove data persists.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W2.2a",
+      "t": "The full engine with offsets",
+      "p": "Build KvStore with open, set, get (reading the value from disk by offset), remove (writing a tombstone) and len, using your encode and decode functions. Test persistence across reopen, removal across reopen, and recovery from a torn final record."
+     },
+     {
+      "id": "W2.2b",
+      "t": "Compaction",
+      "p": "Add compact(&mut self, path: &Path) that writes only the latest value of every live key into a new file, syncs it, renames it over the original, and rebuilds the index. Test that the file shrinks and every key still reads correctly after reopening."
+     }
+    ]
+   },
+   {
+    "id": "W2.3",
+    "t": "Ship it",
+    "min": 90,
+    "learn": "Wrap the engine in a clap CLI (set, get, rm, compact, stats), benchmark writes and reads with criterion, document guarantees and limits, and publish the crate.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W2.3a",
+      "t": "Benchmark the engine",
+      "p": "Write criterion benchmarks for set and get with 10,000 keys of 16 bytes and values of 100 bytes, once with and once without sync_data after every write. Put the numbers in the README."
+     },
+     {
+      "id": "W2.3b",
+      "t": "Document guarantees and publish",
+      "p": "Write the README with usage, guarantees (what survives a crash, with and without sync), limits (single process, keys in memory), the benchmark table, and publish the library to crates.io under a unique name. Draft the CV bullets."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "w3",
+  "n": "W3",
+  "book": 0,
+  "t": "lifewasm: Game of Life in WebAssembly",
+  "goal": "Implement Conway's Game of Life in Rust, compile it to WebAssembly, render it in the browser with a canvas, and deploy it as a live demo on GitHub Pages.",
+  "res": [
+   [
+    "Rust and WebAssembly book (Game of Life tutorial)",
+    "https://rustwasm.github.io/docs/book/game-of-life/introduction.html"
+   ],
+   [
+    "wasm-bindgen",
+    "https://docs.rs/wasm-bindgen"
+   ],
+   [
+    "wasm-pack",
+    "https://rustwasm.github.io/wasm-pack/"
+   ]
+  ],
+  "items": [
+   {
+    "id": "W3.1",
+    "t": "Plan the simulation",
+    "min": 45,
+    "learn": "The rules of the Game of Life, representing the grid as a flat Vec with wrap-around edges, and splitting the work between Rust (simulation) and JavaScript (drawing and input).",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W3.1a",
+      "t": "Choose the boundary",
+      "p": "Decide between a wrapping (toroidal) grid and a fixed border where outside cells are dead, and write down the effect on a glider. Then write the neighbour-count function for your choice on a flat Vec with width and height."
+     },
+     {
+      "id": "W3.1b",
+      "t": "Plan the browser side",
+      "p": "List what Rust exports to JavaScript and what JavaScript does, aiming to copy as little data as possible across the boundary each frame."
+     }
+    ]
+   },
+   {
+    "id": "W3.2",
+    "t": "Build the universe",
+    "min": 120,
+    "learn": "Implement a Universe struct with tick, toggle and pattern insertion, test it natively with known patterns (blinker, glider), then add wasm-bindgen exports.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W3.2a",
+      "t": "Export it with wasm-bindgen",
+      "p": "Add #[wasm_bindgen] to Universe with a constructor that seeds a pseudo-random grid from a seed (no external RNG crate), plus tick, toggle, width, height and cells_ptr. Keep the native tests passing."
+     },
+     {
+      "id": "W3.2b",
+      "t": "Draw it in the browser",
+      "p": "Write index.html and a JavaScript module that loads the package, reads cells from WASM memory each frame, draws them on a canvas, toggles cells on click, and has play, pause and step buttons."
+     }
+    ]
+   },
+   {
+    "id": "W3.3",
+    "t": "Ship it",
+    "min": 75,
+    "learn": "Build with wasm-pack in release mode, measure and shrink the .wasm size, deploy to GitHub Pages with a workflow, and write a README with a live demo link and a GIF.",
+    "kind": "project",
+    "ex": [
+     {
+      "id": "W3.3a",
+      "t": "Shrink the binary",
+      "p": "Measure the .wasm size of a release build, then add opt-level = \"z\", lto = true and codegen-units = 1 to the release profile and run wasm-opt if available. Record before and after sizes."
+     },
+     {
+      "id": "W3.3b",
+      "t": "Write the README and CV bullets",
+      "p": "Write the README with a live demo link, a GIF of a glider gun, how it works (Rust simulation, JS canvas, zero-copy memory view), how to build locally, and the test strategy. Draft two CV bullets with the binary size and frame rate you measured."
+     }
+    ]
+   }
+  ]
+ }
+]

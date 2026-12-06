@@ -1,0 +1,84 @@
+{
+ "lang": "rs",
+ "pro_after": {
+  "pushloop": "13.2",
+  "strloop": "13.2",
+  "sumloop": "13.2",
+  "countloop": "13.2",
+  "anyloop": "13.2",
+  "maxloop": "13.2",
+  "enumcount": "13.2",
+  "unwrapq": "9.2",
+  "matchq": "9.2",
+  "stringnew": "4.1",
+  "foriter": "8.1",
+  "countany": "13.2"
+ },
+ "pro_skip": {
+  "10.1c": [
+   "maxloop"
+  ],
+  "10.3a": [
+   "stringnew"
+  ],
+  "10.4c": [
+   "pushloop"
+  ],
+  "10.4x": [
+   "maxloop"
+  ],
+  "12.2c": [
+   "pushloop"
+  ],
+  "12.3a": [
+   "pushloop"
+  ],
+  "12.3b": [
+   "pushloop"
+  ],
+  "12.3c": [
+   "pushloop"
+  ],
+  "12.4a": [
+   "pushloop"
+  ],
+  "12.4b": [
+   "pushloop"
+  ],
+  "13.3b": [
+   "pushloop"
+  ],
+  "17.1c": [
+   "sumloop"
+  ],
+  "19.1a": [
+   "sumloop"
+  ],
+  "3.3w": [
+   "maxloop"
+  ],
+  "4.3c": [
+   "countloop"
+  ],
+  "4.4b": [
+   "sumloop"
+  ],
+  "5.2b": [
+   "sumloop"
+  ],
+  "5.3c": [
+   "sumloop",
+   "maxloop"
+  ],
+  "7.4c": [
+   "sumloop"
+  ],
+  "8.1b": [
+   "pushloop"
+  ],
+  "8.2c": [
+   "strloop"
+  ]
+ },
+ "tests_after": "11.1"
+}

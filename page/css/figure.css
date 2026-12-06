@@ -1,0 +1,157 @@
+/* The Rust theme accent (--blue) is orange like --warn, so leftovers use the second gradient colour. */
+.fg {
+  --fg-left: var(--g2, var(--warn));
+}
+.fg {
+  margin: 6px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 12px);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+  max-width: 72ch;
+}
+.fg-cap {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fg-pack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.fg-box,
+.fg-left {
+  display: inline-flex;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 10px;
+}
+.fg-box {
+  border: 2px solid var(--blue);
+  background: var(--blue-soft);
+}
+.fg-left {
+  border: 2px dashed var(--fg-left);
+}
+.fg-pack i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--blue);
+  display: block;
+}
+.fg-left i {
+  background: var(--fg-left);
+}
+.fg-eq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  font-size: 0.95rem;
+}
+.fg-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.fg-tw {
+  overflow-x: auto;
+}
+.fg-table {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 100%;
+}
+.fg-table th,
+.fg-table td {
+  padding: 6px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.fg-table th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8rem;
+  vertical-align: bottom;
+}
+.fg-table td:nth-child(2) {
+  color: var(--blue);
+  font-weight: 700;
+}
+.fg-table td:nth-child(3) {
+  color: var(--fg-left);
+  font-weight: 700;
+}
+.fg-ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.fg-ladder li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+.fg-ladder li + li {
+  margin-left: clamp(12px, 5vw, 40px);
+  position: relative;
+}
+.fg-ladder li + li::before {
+  content: "\21B3";
+  position: absolute;
+  left: -22px;
+  top: 8px;
+  color: var(--fg-left);
+  font-weight: 800;
+}
+.fg-n {
+  grid-row: span 2;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 800;
+  font-size: 1.05rem;
+  min-width: 3.6em;
+}
+.fg-q {
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.fg-q b {
+  color: var(--blue);
+  white-space: nowrap;
+}
+.fg-q code {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .fg-table th:nth-child(4),
+  .fg-table td:nth-child(4) {
+    display: none;
+  }
+  .fg-table th,
+  .fg-table td {
+    padding: 6px 8px;
+  }
+  .fg-ladder li {
+    grid-template-columns: 1fr;
+  }
+  .fg-n {
+    grid-row: auto;
+  }
+}
+.fg-q + .fg-q b {
+  color: var(--fg-left);
+}

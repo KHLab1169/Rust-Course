@@ -1,0 +1,131 @@
+.eh-btn {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.eh-panel {
+  position: fixed;
+  z-index: 60;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 16px);
+  box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.35);
+  padding: 14px 16px 16px;
+  display: grid;
+  gap: 10px;
+}
+.eh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.05rem;
+}
+.eh-x {
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px 8px;
+}
+.eh-panel label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.eh-panel textarea {
+  font: inherit;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: inherit;
+  resize: vertical;
+}
+.eh-out {
+  display: grid;
+  gap: 10px;
+}
+.eh-note,
+.eh-none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.eh-card {
+  border-left: 4px solid var(--warn);
+  background: var(--raised);
+  border-radius: 0 10px 10px 0;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eh-card p {
+  margin: 0;
+}
+.eh-card .eh-t {
+  font-weight: 700;
+}
+.eh-card ul {
+  all: revert;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.eh-card li {
+  all: revert;
+  margin: 2px 0;
+}
+.eh-card li::before,
+.eh-card li::marker {
+  content: normal;
+}
+.eh-card code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+}
+.eh-go {
+  justify-self: start;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--blue);
+  background: none;
+  color: var(--blue);
+  cursor: pointer;
+}
+.eh-auto {
+  margin: 8px 0 2px;
+  display: grid;
+  gap: 8px;
+}
+.eh-auto summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--warn);
+}
+.eh-auto[open] summary {
+  margin-bottom: 6px;
+}

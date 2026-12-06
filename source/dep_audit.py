@@ -9,7 +9,14 @@ model answers, chapter quizzes and recaps.
 
 usage: python3 dep_audit.py page.html py|rs [--map] [--json out.json]
 """
-import json, os, re, subprocess, sys
+
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import coursepage  # noqa: E402
 
 PATH, COURSE = sys.argv[1], sys.argv[2]
 SHOW_MAP = "--map" in sys.argv
@@ -29,10 +36,18 @@ PY = {
     "import ... as": (r"^\s*import \w+ as \w+", r"import \w+ as\b|`as`", None),
     "list literal": (r"=\s*\[[^\]\n]*,[^\]\n]*\]|\(\s*\[[^\]\n]*,[^\]\n]*\]", r"\blists?\b", None),
     "slicing": (r"\w\[\s*-?\w*\s*:\s*-?\w*\s*(:\s*-?\w*\s*)?\]", r"slic", None),
-    "in (membership)": (r"^(?!\s*for\b)(?!.*\bfor\b.*\bin\b).*\S\s+(not\s+)?in\s+[\w\[\"'(]", r"`in`|\bmembership\b|`not in`", None),
+    "in (membership)": (
+        r"^(?!\s*for\b)(?!.*\bfor\b.*\bin\b).*\S\s+(not\s+)?in\s+[\w\[\"'(]",
+        r"`in`|\bmembership\b|`not in`",
+        None,
+    ),
     "min()/max()": (r"\b(min|max)\(", r"`(min|max)\(", None),
     "sum()": (r"\bsum\(", r"`sum\(", None),
-    "list methods": (r"\.(append|extend|insert|pop|remove|reverse)\(", r"\.(append|extend|insert|pop|remove)\(", None),
+    "list methods": (
+        r"\.(append|extend|insert|pop|remove|reverse)\(",
+        r"\.(append|extend|insert|pop|remove)\(",
+        None,
+    ),
     ".sort()": (r"\.sort\(", r"\.sort\(", None),
     "del": (r"^\s*del\s", r"`del\b|\bdel\b", None),
     "tuple unpacking": (r"^\s*\w+\s*,\s*[\w*]+\s*(,\s*\w+\s*)*=(?!=)", r"unpack", None),
@@ -47,7 +62,11 @@ PY = {
     "startswith/endswith": (r"\.(startswith|endswith)\(", r"\.(startswith|endswith)\(", None),
     "isdigit/isalpha": (r"\.(isdigit|isalpha|isalnum|isspace|isupper|islower)\(", r"isdigit|isalpha", None),
     "dict literal": (r"\{\s*[\"'][^\"'\n]+[\"']\s*:|\bdict\(", r"dictionar", "4.1"),
-    "dict methods": (r"\.(get|items|keys|values|setdefault|update|popitem)\(", r"\.(get|items|keys|values)\(", None),
+    "dict methods": (
+        r"\.(get|items|keys|values|setdefault|update|popitem)\(",
+        r"\.(get|items|keys|values)\(",
+        None,
+    ),
     "print sep/end": (r"print\([^\n]*\b(sep|end)=", r"\b(sep|end)=", None),
     "augmented assignment": (r"\w\]?\s*(\+|-|\*|/|//|%|\*\*)=(?!=)", r"\+=|augmented", "5.2"),
     "if": (r"^\s*if\b|\bif\b[^\n]*\belse\b", r"`if\b|\bif statement|\bif\b", "5.3"),
@@ -61,7 +80,11 @@ PY = {
     "break/continue": (r"^\s*(break|continue)\b", r"`(break|continue)`|\bbreak\b", None),
     "enumerate/zip": (r"\b(enumerate|zip)\(", r"(enumerate|zip)\(", None),
     "sorted()/reversed()": (r"\b(sorted|reversed)\(", r"(sorted|reversed)\(", None),
-    "comprehensions": (r"\[[^\]\n]*\bfor\b[^\]\n]*\bin\b|\{[^}\n]*\bfor\b[^}\n]*\bin\b", r"comprehension", None),
+    "comprehensions": (
+        r"\[[^\]\n]*\bfor\b[^\]\n]*\bin\b|\{[^}\n]*\bfor\b[^}\n]*\bin\b",
+        r"comprehension",
+        None,
+    ),
     "pass": (r"^\s*pass\b", r"`pass`", None),
     "def": (r"^\s*def\b", r"`def\b|\bdef\b", "6.1"),
     "return": (r"^\s*return\b", r"`return`|\breturn\b", "6.1"),
@@ -81,7 +104,11 @@ PY = {
     "try/except": (r"^\s*(try|except)\b", r"`try`|`except|\btry\b", "8.2"),
     "finally": (r"^\s*finally\b", r"finally", "8.3"),
     "dunder methods": (r"def __(?!init__)\w+__\(", r"__(len|getitem|str|repr|eq|iter|next)__", None),
-    "@property etc.": (r"@(property|staticmethod|classmethod)", r"@?(property|staticmethod|classmethod)", None),
+    "@property etc.": (
+        r"@(property|staticmethod|classmethod)",
+        r"@?(property|staticmethod|classmethod)",
+        None,
+    ),
     "iter()/next()": (r"\b(iter|next)\(", r"`(iter|next)\(|\biterator", "9.4"),
     "yield": (r"\byield\b", r"yield|generator", "9.5"),
     "sys": (r"\bsys\.\w", r"\bsys\b", "10.1"),
@@ -90,7 +117,11 @@ PY = {
     "random": (r"\brandom\.\w|from random", r"\brandom\b", "10.5"),
     "json": (r"\bjson\.\w", r"\bjson\b", None),
     "re": (r"\bre\.\w+\(", r"regular expression|\bre\.", "10.6"),
-    "collections": (r"\b(Counter|defaultdict|deque|namedtuple|OrderedDict)\(", r"Counter|defaultdict|deque|namedtuple", "10.4"),
+    "collections": (
+        r"\b(Counter|defaultdict|deque|namedtuple|OrderedDict)\(",
+        r"Counter|defaultdict|deque|namedtuple",
+        "10.4",
+    ),
     "datetime/time": (r"\b(datetime|time)\.\w", r"datetime|\btime\b module|`time\.", None),
     "open()/files": (r"(?<!\.)\bopen\(", r"open\(", "11.1"),
     "with": (r"^\s*with\b", r"`with`|\bwith statement|\bwith open", "11.2"),
@@ -127,7 +158,11 @@ RS = {
     "enum": (r"\benum\s+[A-Z]", r"`enum`|\benum\b", "6.1"),
     "mod/pub": (r"^\s*(pub\s+)?mod\s+\w+\s*\{|\bpub\s+(fn|struct|enum)", r"`mod`|\bmodule|`pub`", "7.2"),
     "Vec": (r"\bVec<|vec!\[|Vec::new", r"\bVec\b|vector", "8.1"),
-    "String methods": (r"\.(push_str|chars|bytes|to_uppercase|to_lowercase|split_whitespace|lines)\(", r"push_str|chars\(|\.chars", None),
+    "String methods": (
+        r"\.(push_str|chars|bytes|to_uppercase|to_lowercase|split_whitespace|lines)\(",
+        r"push_str|chars\(|\.chars",
+        None,
+    ),
     "HashMap": (r"\bHashMap\b", r"HashMap|hash map", "8.3"),
     "panic!": (r"\bpanic!", r"panic!", "9.1"),
     "Ok/Err patterns": (r"\bOk\(|\bErr\(", r"\bResult\b", None),
@@ -157,28 +192,50 @@ RS = {
     "macro_rules!": (r"macro_rules!", r"macro", "20.4"),
     "Option<T> type": (r"\bOption<", r"`[^`]*Option<[^`]*`|\bOption\b", "6.1"),
     "Some/None": (r"\bSome\(|\bNone\b", r"`[^`]*\b(Some|None)\b[^`]*`", "6.1"),
-    "if let/let else": (r"\bif let\b|^\s*let\s+(?!.*=\s*if\b)[^=\n]+=[^;\n]*\belse\s*\{\s*$", r"`if let|let\.\.\.else|`let [^`]*else", "6.3"),
+    "if let/let else": (
+        r"\bif let\b|^\s*let\s+(?!.*=\s*if\b)[^=\n]+=[^;\n]*\belse\s*\{\s*$",
+        r"`if let|let\.\.\.else|`let [^`]*else",
+        "6.3",
+    ),
     "closures": (r"(?:[(=,]\s*|\bmove\s*)\|[^|\n]*\|", r"\bclosure|`\|[^`]*\|", "13.1"),
     ".iter()": (r"\.(iter|into_iter|iter_mut)\(\)", r"`[^`]*\b(iter|into_iter|iter_mut)\(\)[^`]*`", "13.2"),
     ".map()": (r"\.map\(", r"`[^`]*\.map\([^`]*`", "13.2"),
     ".filter()": (r"\.(filter|filter_map|flat_map)\(", r"`[^`]*\.(filter|filter_map)\([^`]*`", "13.2"),
     ".collect()": (r"\.collect(::<[^>]*>)?\(", r"`[^`]*\.collect[^`]*`", "13.2"),
-    ".sum()/.count()": (r"\.(sum|count|product)(::<[^>]*>)?\(\)", r"`[^`]*\.(sum|count|product)[^`]*`", "13.2"),
-    ".max()/.min() on iterators": (r"\.(max|min)\(\)|\.(max_by_key|min_by_key|max_by|min_by)\(", r"`[^`]*\.(max|min)\(\)[^`]*`", "13.2"),
+    ".sum()/.count()": (
+        r"\.(sum|count|product)(::<[^>]*>)?\(\)",
+        r"`[^`]*\.(sum|count|product)[^`]*`",
+        "13.2",
+    ),
+    ".max()/.min() on iterators": (
+        r"\.(max|min)\(\)|\.(max_by_key|min_by_key|max_by|min_by)\(",
+        r"`[^`]*\.(max|min)\(\)[^`]*`",
+        "13.2",
+    ),
     ".rev()": (r"\.rev\(\)", r"`[^`]*\.rev\(\)[^`]*`", "13.2"),
     ".enumerate()": (r"\.enumerate\(\)", r"`[^`]*enumerate[^`]*`|\benumerate\b", "13.2"),
     ".zip()": (r"\.zip\(", r"`[^`]*\.zip\([^`]*`", "13.2"),
     ".fold()": (r"\.fold\(", r"`[^`]*\.fold\([^`]*`", "13.2"),
-    ".any()/.all()/.position()/.find()": (r"\.(any|all|position)\(|\.find\(\s*\|", r"`[^`]*\.(any|all|position|find)\([^`]*`", "13.2"),  # str::find(' ') is not the iterator method
-    ".take()/.skip()": (r"\.(take|skip|step_by|chain|peekable|windows|chunks)\(", r"`[^`]*\.(take|skip|step_by|windows|chunks)\([^`]*`", "13.2"),
+    ".any()/.all()/.position()/.find()": (
+        r"\.(any|all|position)\(|\.find\(\s*\|",
+        r"`[^`]*\.(any|all|position|find)\([^`]*`",
+        "13.2",
+    ),  # str::find(' ') is not the iterator method
+    ".take()/.skip()": (
+        r"\.(take|skip|step_by|chain|peekable|windows|chunks)\(",
+        r"`[^`]*\.(take|skip|step_by|windows|chunks)\([^`]*`",
+        "13.2",
+    ),
 }
 
 # Early uses that are deliberate and explained right where they appear (lesson, item prefix, concept, why).
 ALLOW = {
-    "py": [("1.1", "1.1c", "input()", "starter hands you the line, with a note that lesson 1.3 explains it"),
-           ("1.1", "1.1c", "int()/float()", "same starter line"),
-           ("1.2", "1.2c", "input()", "starter hands you the lines, with a note that lesson 1.3 explains them"),
-           ("1.2", "1.2c", "int()/float()", "same starter lines")],
+    "py": [
+        ("1.1", "1.1c", "input()", "starter hands you the line, with a note that lesson 1.3 explains it"),
+        ("1.1", "1.1c", "int()/float()", "same starter line"),
+        ("1.2", "1.2c", "input()", "starter hands you the lines, with a note that lesson 1.3 explains them"),
+        ("1.2", "1.2c", "int()/float()", "same starter lines"),
+    ],
     "rs": [],
 }
 TABLE = PY if COURSE == "py" else RS
@@ -187,22 +244,35 @@ LANG = "python" if COURSE == "py" else "rust"
 s = open(PATH, encoding="utf-8").read()
 t = '<script type="application/json" id="pycc-content">'
 a = s.index(t) + len(t)
-C = json.loads(s[a:s.index("</script>", a)])
-m = s.index("\nvar M=")
-pre = s.rfind("\nvar PRACTICE=", 0, m)
-end = s.index("\n", s.index("\nvar MPF=") + 1)
-js = s[pre if pre != -1 else m:end] + """
-process.stdout.write(JSON.stringify([].concat(M,MA,MPF).map(function(m){return {n:m.n,id:m.id||m.n,items:m.items.map(function(i){return [i.id,i.t,i.ex.map(function(e,k){return [e.id||(i.id+'abcd'[k]),e.p||''];})];})};})));"""
-MODS = json.loads(subprocess.run(["node"], input=js, capture_output=True, text=True, check=True).stdout)
+C = json.loads(s[a : s.index("</script>", a)])
+MODS = [
+    {
+        "n": m.get("n"),
+        "id": m.get("id") or m.get("n"),
+        "items": [
+            [
+                i["id"],
+                i["t"],
+                [[e.get("id") or i["id"] + "abcd"[k], e.get("p") or ""] for k, e in enumerate(i["ex"])],
+            ]
+            for i in m["items"]
+        ],
+    }
+    for m in coursepage.read(PATH)[2]
+]
 ORDER, POS, PROMPT, CHAP_END = [], {}, {}, {}
 for mod in MODS:
     for lid, title, exs in mod["items"]:
-        POS[lid] = len(ORDER); ORDER.append((lid, title))
+        POS[lid] = len(ORDER)
+        ORDER.append((lid, title))
         for eid, p in exs:
             PROMPT[eid] = (lid, p)
     CHAP_END[mod["id"]] = len(ORDER) - 1
 
-AHEAD = re.compile(r"(chapter|lesson|module|track)\s+[A-Z]?\d|\blater\b|\bcomes? (in|later)|\bwill (cover|meet|see|learn)|\bfor now\b|\bnext (lesson|chapter)", re.I)
+AHEAD = re.compile(
+    r"(chapter|lesson|module|track)\s+[A-Z]?\d|\blater\b|\bcomes? (in|later)|\bwill (cover|meet|see|learn)|\bfor now\b|\bnext (lesson|chapter)",
+    re.I,
+)
 
 
 def prose(lid):
@@ -233,10 +303,13 @@ def fstring_keep(code):
 INTRO = {}
 for name, (_, prx, pin) in TABLE.items():
     if pin:
-        INTRO[name] = POS[pin]; continue
+        INTRO[name] = POS[pin]
+        continue
     for k, (lid, _) in enumerate(ORDER):
         if re.search(prx, prose(lid)):
-            INTRO[name] = k; break
+            INTRO[name] = k
+            break
+
 
 # Rust follows the Book: a sentence that shows code and explains it introduces it, even when it adds
 # "chapter 4 covers this properly". For Rust, keep sentences with code in backticks; drop only
@@ -272,7 +345,16 @@ if os.environ.get("DUMP_INTRO"):
 
 # Practice starters whose signature is explained in a comment ("written for you") may use the
 # signature's pieces before their own lesson: fn parameters, ->, pub, &str, Option, Result.
-SIG = {"fn with parameters", "return types ->", "mod/pub", "&str/slices", "references &", "Option<T> type", "Result in a signature", "generics <T>"}
+SIG = {
+    "fn with parameters",
+    "return types ->",
+    "mod/pub",
+    "&str/slices",
+    "references &",
+    "Option<T> type",
+    "Result in a signature",
+    "generics <T>",
+}
 EXPLAINED_SIG = set()
 for eid, g in C["grade"].items():
     if "written for you" in (g.get("starter") or "").lower():
@@ -281,12 +363,14 @@ for eid, g in C["grade"].items():
 if SHOW_MAP:
     for name in TABLE:
         k = INTRO.get(name)
-        print(f"{name:24} introduced in {ORDER[k][0] + ' ' + ORDER[k][1] if k is not None else 'NEVER (no lesson explains it)'}")
+        print(
+            f"{name:24} introduced in {ORDER[k][0] + ' ' + ORDER[k][1] if k is not None else 'NEVER (no lesson explains it)'}"
+        )
     sys.exit(0)
 
 
 def items():
-    for k, (lid, title) in enumerate(ORDER):
+    for k, (lid, _title) in enumerate(ORDER):
         L = C["lessons"].get(lid) or {}
         d = C["deep"].get(lid) or {}
         e = L.get("example")
@@ -317,8 +401,14 @@ def items():
             if ps:
                 yield k, lid, f"{eid} prompt", ps
     for cid, qs in C.get("quiz", {}).items():
-        mod = cid if cid in CHAP_END else None
-        key = next((mid for mid in CHAP_END if mid.lower().lstrip("c0") == cid.lower().lstrip("c0") or mid.lower() == cid.lower()), None)
+        key = next(
+            (
+                mid
+                for mid in CHAP_END
+                if mid.lower().lstrip("c0") == cid.lower().lstrip("c0") or mid.lower() == cid.lower()
+            ),
+            None,
+        )
         if key is None:
             continue
         k = CHAP_END[key]
@@ -335,7 +425,7 @@ for k0 in range(len(ORDER)):
 def sig_only(code, name):
     """True when the concept appears only in fn signature lines (which the starter hands over)."""
     crx = TABLE[name][0]
-    body = "\n".join(l for l in strip_code(code).split("\n") if not re.match(r"\s*(pub\s+)?fn\s", l))
+    body = "\n".join(ln for ln in strip_code(code).split("\n") if not re.match(r"\s*(pub\s+)?fn\s", ln))
     return not re.search(crx, body, re.M)
 
 
@@ -356,10 +446,17 @@ for k, lid, kind, code in items():
             if name in KW and kw_explained(src, k):
                 continue
             eid0 = kind.split(" ")[0]
-            if name in SIG and eid0 in EXPLAINED_SIG and (kind.endswith("starter") or (kind.endswith("model answer") and sig_only(code, name))):
+            if (
+                name in SIG
+                and eid0 in EXPLAINED_SIG
+                and (kind.endswith("starter") or (kind.endswith("model answer") and sig_only(code, name)))
+            ):
                 continue
             where = ORDER[INTRO[name]][0] if name in INTRO else "never"
-            why = next((w for (al, ai, ac, w) in ALLOW[COURSE] if al == lid and kind.startswith(ai) and ac == name), None)
+            why = next(
+                (w for (al, ai, ac, w) in ALLOW[COURSE] if al == lid and kind.startswith(ai) and ac == name),
+                None,
+            )
             rows.append({"lesson": lid, "item": kind, "concept": name, "introduced": where, "allowed": why})
 
 seen = set()
@@ -368,7 +465,8 @@ for r in rows:
     key = (r["lesson"], r["item"], r["concept"])
     if key in seen:
         continue
-    seen.add(key); out.append(r)
+    seen.add(key)
+    out.append(r)
 if "--json" in sys.argv:
     json.dump(out, open(sys.argv[sys.argv.index("--json") + 1], "w"), indent=1)
 allowed = [r for r in out if r.get("allowed")]
