@@ -1,6 +1,6 @@
 """Recompute page/data/derived.json: facts the page needs that are worked out from the course itself.
 
-    uv run tools/derive.py      (then uv run tools/build.py)
+    uv run python -m tools.derive      (then uv run python -m tools.build)
 
 - pro_after: for each "How a pro would write it" rule, the lesson that teaches what it suggests
   (from dep_audit.py's table of where each concept is introduced).
@@ -8,13 +8,12 @@
 - tests_after: the first lesson where "Write the tests" makes sense.
 """
 
-import importlib.util
 import json
 import os
 import subprocess
 import sys
 
-import coursepage
+from . import coursepage
 
 ROOT = coursepage.ROOT
 PAGE = ROOT / "page"
@@ -43,7 +42,8 @@ def main() -> None:
     lang = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))["language"]
     page = ROOT / "build" / "page.html"
     audit = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "dep_audit.py"), str(page), lang],
+        [sys.executable, "-m", "tools.dep_audit", str(page), lang],
+        cwd=ROOT,
         env=dict(os.environ, DUMP_INTRO="1"),
         capture_output=True,
         text=True,
@@ -59,9 +59,7 @@ def main() -> None:
         if e.get("lang") == want and e.get("solution")
     }
     if lang == "py":
-        spec = importlib.util.spec_from_file_location("pro_notes", PAGE / "py" / "pro_notes.py")
-        pro = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(pro)
+        pro = coursepage.load_module(PAGE / "py" / "pro_notes.py")
         after = {rid: intro.get(concept) for rid, concept, *_ in pro.R}
         skip = {eid: sorted({n["rule"] for n in pro.pro_notes(sol)}) for eid, sol in sols.items()}
         tests_after = max(intro.get("def", "6.1"), intro.get("assert", "6.1"), key=lesson_key)

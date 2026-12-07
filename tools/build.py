@@ -1,6 +1,6 @@
 """Build the course page from page/ with Jinja2.
 
-    uv run tools/build.py
+    uv run python -m tools.build
 
 Renders page/template.html.j2 (settings in page/course.json) to build/page.html, the page that is
 published online, then writes index.html, the offline copy with fonts and highlight.js stored locally.
@@ -9,10 +9,10 @@ For the Python course it also writes py-worker.js, with the grader from page/py/
 
 import json
 import pathlib
-import subprocess
-import sys
 
 import jinja2
+
+from .vendorize import vendorize
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "page"
@@ -60,10 +60,7 @@ def main() -> None:
     out.parent.mkdir(exist_ok=True)
     out.write_text(render(), encoding="utf-8")
     print(f"built {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
-    subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "vendorize.py"), str(out), str(ROOT / "index.html")],
-        check=True,
-    )
+    vendorize(out, ROOT / "index.html")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Practice sets, Track 1 chapters 17 to 21."""
 
-from rspec import ASYNC_PRELUDE, ex
+from ..rspec import ASYNC_PRELUDE, ex
 
 ASYNC_NOTE = (
     "\n\nThe tests run your futures with a tiny block_on executor (no Tokio needed), so you can test async code "

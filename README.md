@@ -149,22 +149,22 @@ uses to compile and test your code with your Rust toolchain.
 The tools use [uv](https://docs.astral.sh/uv/) (Python version and packages from `pyproject.toml`)
 and npm (Prettier and Playwright from `package.json`); grading needs Rust with Clippy:
 
-    uv sync && npm ci                        # once: the right Python, Jinja2, Ruff, Prettier, Playwright
-    uv run tools/build.py                   # page/ -> index.html
-    uv run tools/check_all.py               # every model answer passes, every planted wrong answer fails
-    uv run tools/dep_audit.py index.html rs # nothing is used before the lesson that teaches it
-    node tools/smoke.js 8766 3.2,13.2       # open the app in a browser and play animations
-    uv run ruff format . && npx prettier --write .   # formatting (CI checks it)
+    uv sync && npm ci                                 # once: the right Python, Jinja2, Ruff, Prettier, Playwright
+    uv run python -m tools.build                      # page/ -> index.html
+    uv run python -m tools.check_all                  # every model answer passes, every planted wrong answer fails
+    uv run python -m tools.dep_audit index.html rs    # nothing is used before the lesson that teaches it
+    node tools/smoke.js 8766 3.2,13.2                 # open the app in a browser and play animations
+    uv run ruff format . && npx prettier --write .    # formatting (CI checks it)
 
 Exercise specs live in `tools/specs/`: each has a model solution, starter code, tests and wrong answers
-that must fail (`uv run tools/rs_harness.py tools/specs/<file>.py` checks the solution passes, each
+that must fail (`uv run python -m tools.rs_harness tools/specs/<file>.py` checks the solution passes, each
 wrong answer fails, the starter compiles and Clippy has nothing to say). After changing specs or
 content, refresh the data built from them, then rebuild:
 
-    uv run tools/content/practice.py add      # weekly challenges and refactoring exercises
-    uv run tools/content/practice.py bugs     # Find the bug
-    uv run tools/content/practice.py mutants  # Write the tests
-    uv run tools/derive.py                    # which lesson unlocks each idiom note
+    uv run python -m tools.content.practice add      # weekly challenges and refactoring exercises
+    uv run python -m tools.content.practice bugs     # Find the bug
+    uv run python -m tools.content.practice mutants  # Write the tests
+    uv run python -m tools.derive                    # which lesson unlocks each idiom note
 
 GitHub runs the formatting checks, the build check, `check_all`, `dep_audit` and the smoke test on every push.
 

@@ -1,6 +1,6 @@
 """Autograded exercises for module A14, The wider ecosystem (roadmap.sh topics the other modules only mention)."""
 
-from rspec import ex
+from ..rspec import ex
 
 ex(
     "A14.1",

@@ -7,7 +7,7 @@ lesson the table pins it to. Every piece of content is then checked in course or
 worked examples and their quick checks, transfer checks, practice prompts, starter code, hints,
 model answers, chapter quizzes and recaps.
 
-usage: python3 dep_audit.py page.html py|rs [--map] [--json out.json]
+usage: uv run python -m tools.dep_audit page.html py|rs [--map] [--json out.json]
 """
 
 import json
@@ -15,8 +15,7 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import coursepage  # noqa: E402
+from . import coursepage
 
 PATH, COURSE = sys.argv[1], sys.argv[2]
 SHOW_MAP = "--map" in sys.argv

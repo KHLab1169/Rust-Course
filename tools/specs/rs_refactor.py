@@ -1,7 +1,7 @@
 """Refactoring exercises: the starter works but is written the long way. Keep the tests passing and
 clean it up; a static check (rsgrade "forbid" cases) confirms the clean-up."""
 
-from rspec import EXERCISES, ex
+from ..rspec import EXERCISES, ex
 
 
 def rf(lid, title, prompt, messy, clean, cases, forbid, hints, explain, bad=()):

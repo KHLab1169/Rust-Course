@@ -1,6 +1,6 @@
 """Autograded exercises for module A15, Software engineering practice."""
 
-from rspec import ex
+from ..rspec import ex
 
 ex(
     "A15.1",

@@ -1,26 +1,23 @@
 """Check autograded Rust exercises: the solution passes, every wrong answer fails,
 the starter compiles against the tests, and the solution has no style notes.
 
-usage: uv run tools/rs_harness.py tools/specs/rs_practice1.py [more spec files]
+usage: uv run python -m tools.rs_harness tools/specs/rs_practice1.py [more spec files]
 """
 
-import importlib.util
+import importlib
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.dirname(HERE))  # rsgrade.py lives at the top of the repo
-import rspec  # noqa: E402
+from . import coursepage, rspec
 
-import rsgrade  # noqa: E402
+# rsgrade.py sits at the repository root because the local server (start.py) uses it too.
+rsgrade = coursepage.load_module(coursepage.ROOT / "rsgrade.py")
 
 
-def load(path):
-    spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+def load(name):
+    """Import tools/specs/<name>.py; each spec adds its exercises to rspec.EXERCISES as it runs."""
+    importlib.import_module(f"tools.specs.{name}")
 
 
 def check(e):
@@ -51,8 +48,8 @@ def check(e):
 
 
 def main():
-    for p in sys.argv[1:]:
-        load(p)
+    for path in sys.argv[1:]:
+        load(os.path.splitext(os.path.basename(path))[0])
     ok = True
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         for eid, n, msgs in pool.map(check, rspec.EXERCISES):
