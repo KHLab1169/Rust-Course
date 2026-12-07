@@ -1,8 +1,8 @@
-"""Practice data built from the exercise specs, written into page/data/ (then run source/build.py).
+"""Practice data built from the exercise specs, written into page/data/ (then run `python -m tools.build`).
 
-    uv run source/content/practice.py add       # weekly challenges and refactoring exercises from the specs
-    uv run source/content/practice.py bugs      # "Find the bug": one planted bug per graded exercise
-    uv run source/content/practice.py mutants   # "Write the tests": up to 3 buggy versions per exercise
+    uv run python -m tools.content.practice add       # weekly challenges and refactoring exercises from the specs
+    uv run python -m tools.content.practice bugs      # "Find the bug": one planted bug per graded exercise
+    uv run python -m tools.content.practice mutants   # "Write the tests": up to 3 buggy versions per exercise
 
 Every bug comes from a wrong answer the spec checkers already prove fails, or from a small change to the
 model answer that the exercise's own tests catch.
@@ -10,7 +10,7 @@ model answer that the exercise's own tests catch.
 
 import argparse
 import difflib
-import importlib.util
+import importlib
 import json
 import os
 import re
@@ -18,11 +18,11 @@ import signal
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import coursepage  # noqa: E402
+from .. import coursepage
+from .. import specs as specs_package
 
 ROOT = coursepage.ROOT
-SPECS = ROOT / "source" / "specs"
+SPECS = ROOT / "tools" / "specs"
 LANG = json.loads((ROOT / "page" / "course.json").read_text(encoding="utf-8"))["language"]
 # Spec files that add exercises of their own (the rest refine existing ones).
 ADDS = {"py": ["b8_challenges", "b9_refactor"], "rs": ["rs_challenges", "rs_refactor"]}
@@ -66,22 +66,31 @@ MUTATIONS = [
 ]
 
 
-def load_module(path):
-    spec = importlib.util.spec_from_file_location(path.stem, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def spec_names():
+    """The spec modules in tools/specs/, in file-name order."""
+    return sorted(path.stem for path in SPECS.glob("*.py") if path.stem != "__init__")
+
+
+def load_spec(name):
+    """Import tools/specs/<name>.py.
+
+    A spec that was already imported is imported again: the Rust specs add their exercises to
+    rspec.EXERCISES as they run, and rust_exercises() empties that list before loading them.
+    """
+    module_name = f"{specs_package.__name__}.{name}"
+    if module_name in sys.modules:
+        return importlib.reload(sys.modules[module_name])
+    return importlib.import_module(module_name)
 
 
 def rust_exercises(names=None):
     """rspec's exercise list after loading the Rust spec files (all of them, or the named ones)."""
-    sys.path[:0] = [str(ROOT / "source"), str(ROOT)]
-    import rspec
+    from .. import rspec  # Rust course only
 
     rspec.EXERCISES.clear()
-    for path in sorted(SPECS.glob("rs_*.py")):
-        if names is None or path.stem in names:
-            load_module(path)
+    for name in spec_names():
+        if name.startswith("rs_") and (names is None or name in names):
+            load_spec(name)
     return list(rspec.EXERCISES)
 
 
@@ -121,8 +130,7 @@ def planted(sol, bads):
 
 
 def python_grader():
-    g = {}
-    exec(compile((ROOT / "page" / "py" / "grader.py").read_text(encoding="utf-8"), "grader.py", "exec"), g)
+    grader = coursepage.load_module(ROOT / "page" / "py" / "grader.py")
 
     def timeout(*_):
         raise TimeoutError()
@@ -133,7 +141,7 @@ def python_grader():
         """Test results, or None if the code hangs or crashes the grader."""
         try:
             signal.setitimer(signal.ITIMER_REAL, 4, 0.3)  # keep interrupting until grading gives up
-            return json.loads(g["grade"](code, json.dumps(spec)))
+            return json.loads(grader.grade(code, json.dumps(spec)))
         except BaseException:  # noqa: BLE001 - a hang or crash just means "not a usable bug"
             return None
         finally:
@@ -174,7 +182,7 @@ def cmd_add(content, track1):
     if LANG == "py":
         added = []
         for name in ADDS["py"]:
-            m = load_module(SPECS / f"{name}.py")
+            m = load_spec(name)
             for eid, meta in m.META.items():
                 lesson = content["lessons"][meta["lesson"]]
                 lesson["exercises"][eid] = {
@@ -190,8 +198,8 @@ def cmd_add(content, track1):
                 put_row(track1, meta["lesson"], {"id": eid, "t": meta["title"], "p": meta["prompt"]})
                 added.append(eid)
     else:
-        sys.path[:0] = [str(ROOT / "source"), str(ROOT)]
-        import rsgrade
+        # rsgrade.py sits at the repository root because the local server (start.py) uses it too.
+        rsgrade = coursepage.load_module(ROOT / "rsgrade.py")
 
         added = []
         for e in rust_exercises(ADDS["rs"]):
@@ -233,8 +241,8 @@ def put_row(track1, lesson_id, row):
 def cmd_bugs(content):
     grade, sols, out = content["grade"], solutions(content), {}
     if LANG == "py":
-        for path in sorted(SPECS.glob("*.py")):
-            m = load_module(path)
+        for name in spec_names():
+            m = load_spec(name)
             for eid, bads in getattr(m, "BAD", {}).items():
                 g = grade.get(eid)
                 if g and not g.get("partial") and g.get("cases") and not is_refactor(g):
@@ -293,8 +301,8 @@ def cmd_mutants(content):
             and sols.get(eid)
             and not is_refactor(g)
         }
-        for path in sorted(SPECS.glob("*.py")):
-            for eid, bads in getattr(load_module(path), "BAD", {}).items():
+        for name in spec_names():
+            for eid, bads in getattr(load_spec(name), "BAD", {}).items():
                 if eid in usable:
                     for bad in bads or []:
                         if isinstance(bad, str):

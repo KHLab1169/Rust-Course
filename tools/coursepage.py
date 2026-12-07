@@ -1,7 +1,9 @@
 """Read a built course page: its content block and its lesson lists (Track 1, 2 and 3)."""
 
+import importlib.util
 import json
 import pathlib
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -33,3 +35,18 @@ def save_data(name: str, obj) -> None:
     (ROOT / "page" / "data" / f"{name}.json").write_text(
         json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )
+
+
+def load_module(path: pathlib.Path):
+    """Import a Python file that lives outside the tools package, such as page/py/grader.py.
+
+    Those files stay where they are because something else uses them there: the page runs grader.py
+    in the browser, and the Rust course's server imports rsgrade.py from the repository root. This is
+    Python's normal import machinery pointed at a file, so the module behaves like any other import.
+    """
+    path = pathlib.Path(path)
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[path.stem] = module  # so dataclasses and pickling inside the module can find it
+    spec.loader.exec_module(module)
+    return module

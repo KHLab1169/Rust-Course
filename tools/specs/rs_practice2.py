@@ -1,6 +1,6 @@
 """Practice sets, Track 1 chapters 6 to 11."""
 
-from rspec import ex
+from ..rspec import ex
 
 
 def mut_ex(lid, title, prompt, impl, mutants, starter, solution, bad, hints, explain):

@@ -1,6 +1,6 @@
 """Autograded exercises for module A13, Career toolkit: Rust in QA, CI and Python."""
 
-from rspec import ex
+from ..rspec import ex
 
 # ---------------------------------------------------------------- A13.1 CI
 ex(

@@ -7,7 +7,10 @@ lesson the table pins it to. Every piece of content is then checked in course or
 worked examples and their quick checks, transfer checks, practice prompts, starter code, hints,
 model answers, chapter quizzes and recaps.
 
-usage: python3 dep_audit.py page.html py|rs [--map] [--json out.json]
+usage: uv run python -m tools.dep_audit page.html py|rs [--map] [--show] [--json out.json]
+
+  --map   print where each concept is introduced
+  --show  under each finding, print the code lines that use the concept
 """
 
 import json
@@ -15,11 +18,11 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import coursepage  # noqa: E402
+from . import coursepage
 
 PATH, COURSE = sys.argv[1], sys.argv[2]
 SHOW_MAP = "--map" in sys.argv
+SHOW_LINES = "--show" in sys.argv
 
 # name: (code pattern, prose pattern, pinned intro lesson or None)
 PY = {
@@ -435,9 +438,11 @@ def kw_explained(code, k):
 
 
 rows = []
+code_of = {}  # (lesson, item) -> its code, for --show
 for k, lid, kind, code in items():
     if not code.strip():
         continue
+    code_of[(lid, kind)] = code
     plain = strip_code(code)
     keepf = fstring_keep(code)
     for name, (crx, _, _) in TABLE.items():
@@ -479,7 +484,24 @@ if allowed:
 by = {}
 for r in out:
     by.setdefault((r["lesson"], r["item"]), []).append(f"{r['concept']} (introduced {r['introduced']})")
+
+
+def using_lines(code, concepts):
+    """The lines of `code` that match each concept's pattern, as '[concept] line'."""
+    found = []
+    for name in concepts:
+        pattern = TABLE[name][0]
+        searched = fstring_keep(code) if name in ("f-strings", "format specs") else strip_code(code)
+        for raw, line in zip(code.split("\n"), searched.split("\n"), strict=False):
+            if re.search(pattern, line):
+                found.append(f"      [{name}] {raw.strip()[:110]}")
+    return list(dict.fromkeys(found))
+
+
 for (lid, item), cs in by.items():
     print(f"{lid:6} {item:32} | " + "; ".join(cs))
+    if SHOW_LINES:
+        concepts = [r["concept"] for r in out if (r["lesson"], r["item"]) == (lid, item)]
+        print("\n".join(using_lines(code_of[(lid, item)], concepts)))
 print(f"\n{len(out)} early uses in {len(by)} items")
 sys.exit(1 if out else 0)

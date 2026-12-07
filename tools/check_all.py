@@ -1,6 +1,6 @@
 """One-command check of the Rust course, run locally or by GitHub Actions.
 
-  python3 source/check_all.py
+  uv run python -m tools.check_all
 
 1. Every autograded exercise in specs/: the model answer passes, every planted wrong answer
    fails, the starter compiles, and Clippy has nothing to say about the model answer
@@ -16,15 +16,13 @@ import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HERE = os.path.join(ROOT, "source")
-sys.path.insert(0, HERE)
-sys.path.insert(0, ROOT)  # rsgrade.py, the grader start.py also uses
-import coursepage  # noqa: E402
-import rs_harness  # noqa: E402
-import rspec  # noqa: E402
+from . import coursepage, rs_harness, rspec
 
-import rsgrade  # noqa: E402
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.join(ROOT, "tools")
+
+# rsgrade.py sits at the repository root because the local server (start.py) uses it too.
+rsgrade = coursepage.load_module(os.path.join(ROOT, "rsgrade.py"))
 
 problems = []
 
@@ -50,7 +48,7 @@ def main():
         print("rustc is not installed: install Rust from https://rustup.rs first.")
         sys.exit(2)
     for p in sorted(glob.glob(os.path.join(HERE, "specs", "rs_*.py"))):
-        rs_harness.load(p)
+        rs_harness.load(os.path.basename(p)[:-3])
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         for eid, _n, msgs in pool.map(rs_harness.check, rspec.EXERCISES):
             problems.extend(f"{eid}: {m}" for m in msgs)

@@ -9,117 +9,111 @@ python3 start.py --stop.
 Your progress is also saved in my-progress.json in this folder (see courseapp.py), and the
 Run buttons on examples compile and run them here through api/run.
 
-If Rust is installed (rustc on the PATH or in ~/.cargo/bin), the course can also
-compile your answers and run the exercise tests here, through api/grade, and show
-Clippy's style notes through api/style. Only the course page itself may call them.
-
-The port stays the same every time on purpose: your browser keeps your
-progress per address, so a different port would look like a fresh start.
+If Rust is installed (rustc on the PATH or in ~/.cargo/bin), the course can also compile your
+answers and run the exercise tests here, through api/grade, and show Clippy's style notes through
+api/style. Only the course page itself may call them.
 """
 
-import http.server
+import argparse
 import os
 import sys
 import threading
 import webbrowser
 
+import courseapp  # next to this file; Python looks in the script's own folder first
+import rsgrade
+
+NAME = "Rust Course"
+# The port stays the same every time on purpose: the browser keeps progress per address, so a
+# different port would look like a fresh start.
 PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import courseapp  # noqa: E402
-import rsgrade  # noqa: E402
-
-GRADING = threading.Semaphore(2)  # at most two compilations at once
-MAX_BODY = 512 * 1024
+MAX_CODE_REQUEST_BYTES = 512 * 1024
+# Compiling is heavy; at most two at once keeps the computer responsive if many requests arrive.
+COMPILING = threading.Semaphore(2)
 
 
-class Handler(http.server.SimpleHTTPRequestHandler):
-    extensions_map = {
-        **http.server.SimpleHTTPRequestHandler.extensions_map,
-        ".wasm": "application/wasm",
-        ".js": "text/javascript",
-        ".json": "application/json",
-    }
+class RustCourseHandler(courseapp.CourseHandler):
+    """The shared course endpoints, plus compiling and running Rust code with rustc."""
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=HERE, **kwargs)
-
-    def log_message(self, *args):  # keep the window quiet
-        pass
-
-    # The JSON endpoints the page uses; every other GET serves a file from this folder.
     ROUTES = {
-        ("GET", "/api/rust"): lambda h: (200, rsgrade.status()),
-        ("GET", "/api/progress"): lambda h: courseapp.progress_get(h, HERE),
-        ("POST", "/api/progress"): lambda h: courseapp.progress_post(h, HERE, PORT),
-        ("GET", "/api/ta"): lambda h: courseapp.ta_get(h),
-        ("POST", "/api/ta"): lambda h: courseapp.ta_post(h, PORT),
-        ("POST", "/api/grade"): lambda h: compile_request(h, "grade"),
-        ("POST", "/api/style"): lambda h: compile_request(h, "style"),
-        ("POST", "/api/run"): lambda h: compile_request(h, "run"),
+        **courseapp.CourseHandler.ROUTES,
+        ("GET", "/api/rust"): "get_rust",
+        ("POST", "/api/grade"): "post_grade",
+        ("POST", "/api/style"): "post_style",
+        ("POST", "/api/run"): "post_run",
     }
 
-    def route(self, method):
-        fn = self.ROUTES.get((method, self.path.split("?")[0]))
-        if fn:
-            courseapp.serve(self, lambda: fn(self))
-        return fn is not None
+    def get_rust(self):
+        """Whether Rust is installed, and its version."""
+        return 200, rsgrade.status()
 
-    def do_GET(self):
-        if not self.route("GET"):
-            super().do_GET()
-
-    def do_POST(self):
-        if not self.route("POST"):
-            courseapp.send_json(self, 404, {"error": "not found"})
-
-
-def compile_request(handler, action):
-    """Grade, style-check or run code with rustc. Only the course page may ask this computer to
-    compile code: read_json checks the Origin, which other websites can't send."""
-    req = courseapp.read_json(handler, PORT, MAX_BODY)
-    code = req.get("code") or "" if isinstance(req, dict) else None
-    spec = req.get("spec") or {} if isinstance(req, dict) else None
-    if not isinstance(code, str):
-        raise courseapp.BadRequest(400, "bad request")
-    if action != "run" and (not isinstance(spec, dict) or not isinstance(spec.get("cases"), list)):
-        raise courseapp.BadRequest(400, "bad request")
-    with GRADING:
-        if action == "run":
-            return 200, rsgrade.run(code)
-        if action == "grade":
+    def post_grade(self):
+        code, spec = self.read_code(needs_spec=True)
+        with COMPILING:
             return 200, rsgrade.grade(code, spec)
-        return 200, {"notes": rsgrade.style_for(code, spec)}
+
+    def post_style(self):
+        code, spec = self.read_code(needs_spec=True)
+        with COMPILING:
+            return 200, {"notes": rsgrade.style_for(code, spec)}
+
+    def post_run(self):
+        code, _ = self.read_code(needs_spec=False)
+        with COMPILING:
+            return 200, rsgrade.run(code)
+
+    def read_code(self, needs_spec):
+        """(code, spec) from the request. Only the course page may ask this computer to compile:
+        read_json() refuses requests from other websites."""
+        request = self.read_json(MAX_CODE_REQUEST_BYTES)
+        if not isinstance(request, dict):
+            raise courseapp.BadRequest(400, "bad request")
+        code, spec = request.get("code") or "", request.get("spec") or {}
+        if not isinstance(code, str):
+            raise courseapp.BadRequest(400, "bad request")
+        if needs_spec and (not isinstance(spec, dict) or not isinstance(spec.get("cases"), list)):
+            raise courseapp.BadRequest(400, "bad request")
+        return code, spec
 
 
-def main():
-    if "--stop" in sys.argv:
-        courseapp.stop(HERE, "The Rust Course")
-    url = f"http://127.0.0.1:{PORT}/"
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=f"Start the {NAME} at http://127.0.0.1:{PORT}/")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--stop", action="store_true", help="stop a course started from the app menu")
+    action.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="don't open the browser (the automatic checks start it this way)",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if args.stop:
+        stopped = courseapp.PidFile(HERE).stop_server()
+        print(f"The {NAME} {'stopped' if stopped else 'does not seem to be running'}.")
+        return 0
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        server = courseapp.CourseServer(HERE, PORT, RustCourseHandler)
     except OSError:
+        url = f"http://127.0.0.1:{PORT}/"
         print(f"Port {PORT} is busy. The course may already be running: {url}")
         webbrowser.open(url)
-        sys.exit(0)
-    courseapp.write_pid(HERE)
-    st = rsgrade.status()
-    print(f"Rust Course is running at {url}")
-    print(
-        f"Autograding: on ({st['version']})"
-        if st.get("rust")
-        else "Autograding: off (Rust isn't installed; see https://rustup.rs). Test in Playground still works."
-    )
+        return 0
+    rust = rsgrade.status()
+    print(f"{NAME} is running at {server.url}")
+    if rust.get("rust"):
+        print(f"Autograding: on ({rust['version']})")
+    else:
+        print(
+            "Autograding: off (Rust isn't installed; see https://rustup.rs). Test in Playground still works."
+        )
     print("Leave this window open while you study. Press Ctrl+C to stop.")
-    if "--no-browser" not in sys.argv:  # the automatic checks start it without a browser
-        threading.Timer(0.8, webbrowser.open, args=(url,)).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nStopped.")
-    finally:
-        courseapp.clear_pid(HERE)
+    server.run(open_browser=not args.no_browser)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

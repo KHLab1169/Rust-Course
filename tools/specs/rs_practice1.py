@@ -1,6 +1,6 @@
 """Practice sets, Track 1 chapters 1 to 5."""
 
-from rspec import ex
+from ..rspec import ex
 
 # ---------------------------------------------------------------- chapter 1
 ex(

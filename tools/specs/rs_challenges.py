@@ -1,7 +1,7 @@
 """Weekly chapter challenges for Track 1: one bigger exercise per chapter that mixes its lessons.
 Each one uses only what that chapter and the ones before it teach."""
 
-from rspec import EXERCISES, ex
+from ..rspec import EXERCISES, ex
 
 
 def ch(lid, title, *a, **k):

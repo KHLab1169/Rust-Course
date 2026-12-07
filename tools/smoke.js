@@ -1,5 +1,5 @@
 // Browser smoke test: start the app, open lessons with animations, play each briefly, and fail
-// on any page error.  usage: node source/smoke.js PORT lesson,lesson,...   (from the repo folder)
+// on any page error.  usage: node tools/smoke.js PORT lesson,lesson,...   (from the repo folder)
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 (async () => {

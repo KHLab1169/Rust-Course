@@ -1,0 +1,17 @@
+name: Lesson feedback
+description: Something unclear, wrong or missing in a lesson's text or an exercise
+labels: [content]
+body:
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson or exercise
+      placeholder: "3.2, or 3.2b"
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What's unclear or wrong
+    validations:
+      required: true

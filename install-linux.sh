@@ -9,6 +9,7 @@ FILE="$APPS/rust-course.desktop"
 if [ "$1" = "--remove" ]; then
   rm -f "$FILE"; echo "Removed the Rust Course from the app menu."; exit 0
 fi
+[ -f "$DIR/start.py" ] || { echo "start.py isn't next to this script in $DIR. Keep the course folder together."; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "python3 is needed. Install it with your package manager first."; exit 1; }
 mkdir -p "$APPS"
 cat > "$FILE" <<DESK
