@@ -47,7 +47,8 @@ class RustRoutesTest(ServerTest):
 
     @unittest.skipUnless(rsgrade.status().get("rust"), "Rust isn't installed")
     def test_run(self):
-        status, _, reply = self.request("POST", "/api/run", {"code": HELLO})
+        # The first compile on a fresh machine can take a while; rsgrade itself allows 120 seconds.
+        status, _, reply = self.request("POST", "/api/run", {"code": HELLO}, timeout=150)
         self.assertEqual(status, 200)
         self.assertIn("hello", str(reply))
 

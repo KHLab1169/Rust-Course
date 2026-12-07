@@ -32,7 +32,7 @@ class ServerTest(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
 
-    def request(self, method, path, body=None, origin="same", content_type="application/json"):
+    def request(self, method, path, body=None, origin="same", content_type="application/json", timeout=10):
         """(status, headers, parsed JSON or raw bytes)"""
         headers = {}
         if content_type:
@@ -44,10 +44,11 @@ class ServerTest(unittest.TestCase):
         data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=10) as reply:
+            with urllib.request.urlopen(req, timeout=timeout) as reply:
                 status, head, raw = reply.status, reply.headers, reply.read()
         except urllib.error.HTTPError as e:
-            status, head, raw = e.code, e.headers, e.read()
+            with e:  # an error reply is still an open response; close it
+                status, head, raw = e.code, e.headers, e.read()
         if head.get("Content-Type") == "application/json":
             return status, head, json.loads(raw)
         return status, head, raw
