@@ -22,12 +22,12 @@ jobs:
       - name: Formatting (Ruff for Python, Prettier for JS and CSS)
         run: uv run ruff format --check . && uv run ruff check . && npx prettier --check .
       - name: index.html is built from page/
-        run: uv run source/build.py && git diff --exit-code -- index.html
+        run: uv run tools/build.py && git diff --exit-code -- index.html
       - name: Autograded exercises and page structure
-        run: uv run source/check_all.py
+        run: uv run tools/check_all.py
       - name: Every lesson uses only what earlier lessons taught
-        run: uv run source/dep_audit.py index.html rs
+        run: uv run tools/dep_audit.py index.html rs
       - name: Install a browser for the smoke test
         run: npx playwright install --with-deps chromium
       - name: Browser smoke test
-        run: node source/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
+        run: node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2

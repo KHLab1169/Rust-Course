@@ -1,6 +1,6 @@
 """Recompute page/data/derived.json: facts the page needs that are worked out from the course itself.
 
-    uv run source/derive.py      (then uv run source/build.py)
+    uv run tools/derive.py      (then uv run tools/build.py)
 
 - pro_after: for each "How a pro would write it" rule, the lesson that teaches what it suggests
   (from dep_audit.py's table of where each concept is introduced).
@@ -43,7 +43,7 @@ def main() -> None:
     lang = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))["language"]
     page = ROOT / "build" / "page.html"
     audit = subprocess.run(
-        [sys.executable, str(ROOT / "source" / "dep_audit.py"), str(page), lang],
+        [sys.executable, str(ROOT / "tools" / "dep_audit.py"), str(page), lang],
         env=dict(os.environ, DUMP_INTRO="1"),
         capture_output=True,
         text=True,

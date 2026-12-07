@@ -1,6 +1,6 @@
 """Build the course page from page/ with Jinja2.
 
-    uv run source/build.py
+    uv run tools/build.py
 
 Renders page/template.html.j2 (settings in page/course.json) to build/page.html, the page that is
 published online, then writes index.html, the offline copy with fonts and highlight.js stored locally.
@@ -61,7 +61,7 @@ def main() -> None:
     out.write_text(render(), encoding="utf-8")
     print(f"built {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
     subprocess.run(
-        [sys.executable, str(ROOT / "source" / "vendorize.py"), str(out), str(ROOT / "index.html")],
+        [sys.executable, str(ROOT / "tools" / "vendorize.py"), str(out), str(ROOT / "index.html")],
         check=True,
     )
 

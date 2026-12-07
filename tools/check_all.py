@@ -1,6 +1,6 @@
 """One-command check of the Rust course, run locally or by GitHub Actions.
 
-  python3 source/check_all.py
+  python3 tools/check_all.py
 
 1. Every autograded exercise in specs/: the model answer passes, every planted wrong answer
    fails, the starter compiles, and Clippy has nothing to say about the model answer
@@ -17,7 +17,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HERE = os.path.join(ROOT, "source")
+HERE = os.path.join(ROOT, "tools")
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)  # rsgrade.py, the grader start.py also uses
 import coursepage  # noqa: E402

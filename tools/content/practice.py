@@ -1,8 +1,8 @@
-"""Practice data built from the exercise specs, written into page/data/ (then run source/build.py).
+"""Practice data built from the exercise specs, written into page/data/ (then run tools/build.py).
 
-    uv run source/content/practice.py add       # weekly challenges and refactoring exercises from the specs
-    uv run source/content/practice.py bugs      # "Find the bug": one planted bug per graded exercise
-    uv run source/content/practice.py mutants   # "Write the tests": up to 3 buggy versions per exercise
+    uv run tools/content/practice.py add       # weekly challenges and refactoring exercises from the specs
+    uv run tools/content/practice.py bugs      # "Find the bug": one planted bug per graded exercise
+    uv run tools/content/practice.py mutants   # "Write the tests": up to 3 buggy versions per exercise
 
 Every bug comes from a wrong answer the spec checkers already prove fails, or from a small change to the
 model answer that the exercise's own tests catch.
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import coursepage  # noqa: E402
 
 ROOT = coursepage.ROOT
-SPECS = ROOT / "source" / "specs"
+SPECS = ROOT / "tools" / "specs"
 LANG = json.loads((ROOT / "page" / "course.json").read_text(encoding="utf-8"))["language"]
 # Spec files that add exercises of their own (the rest refine existing ones).
 ADDS = {"py": ["b8_challenges", "b9_refactor"], "rs": ["rs_challenges", "rs_refactor"]}
@@ -75,7 +75,7 @@ def load_module(path):
 
 def rust_exercises(names=None):
     """rspec's exercise list after loading the Rust spec files (all of them, or the named ones)."""
-    sys.path[:0] = [str(ROOT / "source"), str(ROOT)]
+    sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
     import rspec
 
     rspec.EXERCISES.clear()
@@ -190,7 +190,7 @@ def cmd_add(content, track1):
                 put_row(track1, meta["lesson"], {"id": eid, "t": meta["title"], "p": meta["prompt"]})
                 added.append(eid)
     else:
-        sys.path[:0] = [str(ROOT / "source"), str(ROOT)]
+        sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
         import rsgrade
 
         added = []

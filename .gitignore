@@ -1,6 +1,6 @@
 __pycache__/
 .DS_Store
-source/_verify/
+tools/_verify/
 my-progress.json
 my-progress.bak.json
 my-progress.json.tmp

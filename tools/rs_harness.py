@@ -1,7 +1,7 @@
 """Check autograded Rust exercises: the solution passes, every wrong answer fails,
 the starter compiles against the tests, and the solution has no style notes.
 
-usage: uv run source/rs_harness.py source/specs/rs_practice1.py [more spec files]
+usage: uv run tools/rs_harness.py tools/specs/rs_practice1.py [more spec files]
 """
 
 import importlib.util
