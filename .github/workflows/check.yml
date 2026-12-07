@@ -8,12 +8,12 @@ jobs:
     runs-on: ubuntu-24.04 # a release Playwright supports
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - uses: astral-sh/setup-uv@v6 # installs the Python version in .python-version
-      - uses: actions/setup-node@v4
+      - uses: astral-sh/setup-uv@v7 # installs the Python version in .python-version
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
