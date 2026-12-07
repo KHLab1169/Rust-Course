@@ -1,209 +1,333 @@
-"""Shared pieces of the offline course apps: progress saved in the course folder, and stopping
-a server that was started from the app menu (no window to close).
+"""The local server behind the offline course apps (start.py uses it).
 
-start.py imports this. Progress lives in my-progress.json next to start.py; the previous copy is
-kept as my-progress.bak.json. Only the course page itself may write it.
+Pieces, each a small class:
+
+- ProgressStore  the learner's progress in my-progress.json, with the previous copy kept as a backup
+- PidFile        remembers the server's process id, so "Stop the course" works without a window
+- LocalTA        the offline teaching assistant: a model on this computer, reached through Ollama
+- CourseHandler  answers the page's few JSON requests (/api/...) and serves every other file
+- CourseServer   ties them together for one course folder and port
+
+Only the standard library is used on purpose: learners start the course by double-clicking a file,
+so there is nothing to install first. The same file is used by the Python and Rust courses; the Rust
+course's start.py adds its compile endpoints by subclassing CourseHandler.
 """
 
+from __future__ import annotations
+
+import http.server
 import json
 import os
 import signal
-import sys
+import threading
 import urllib.error
 import urllib.request
+import webbrowser
 
-MAX_PROGRESS = 8 * 1024 * 1024
+MAX_PROGRESS_BYTES = 8 * 1024 * 1024
+MAX_TA_REQUEST_BYTES = 2 * 1024 * 1024
 
 
 class BadRequest(Exception):
-    """The request can't be served; carries the HTTP status and a short message."""
+    """A request the server refuses; carries the HTTP status to send back."""
 
-    def __init__(self, status, message):
+    def __init__(self, status: int, message: str):
         super().__init__(message)
         self.status = status
 
 
-def _paths(here):
-    return (
-        os.path.join(here, "my-progress.json"),
-        os.path.join(here, "my-progress.bak.json"),
-        os.path.join(here, ".server.pid"),
-    )
+class ProgressStore:
+    """my-progress.json in the course folder. The page sends the whole state each time it saves."""
 
+    def __init__(self, folder: str):
+        self.path = os.path.join(folder, "my-progress.json")
+        self.backup_path = os.path.join(folder, "my-progress.bak.json")
 
-def send_json(handler, code, obj):
-    body = json.dumps(obj).encode("utf-8")
-    handler.send_response(code)
-    handler.send_header("Content-Type", "application/json")
-    handler.send_header("Content-Length", str(len(body)))
-    handler.send_header("Cache-Control", "no-store")
-    handler.end_headers()
-    handler.wfile.write(body)
-
-
-def same_origin(handler, port):
-    return handler.headers.get("Origin") in (f"http://127.0.0.1:{port}", f"http://localhost:{port}") and (
-        handler.headers.get("Content-Type") or ""
-    ).startswith("application/json")
-
-
-def read_json(handler, port, limit):
-    """The JSON body of a POST from the course page itself, or BadRequest."""
-    if not same_origin(handler, port):
-        raise BadRequest(403, "forbidden")
-    try:
-        n = int(handler.headers.get("Content-Length") or 0)
-    except ValueError:
-        raise BadRequest(400, "bad request") from None
-    if n > limit:
-        raise BadRequest(413, "too large")
-    try:
-        return json.loads(handler.rfile.read(n) or b"{}")
-    except (ValueError, OSError):
-        raise BadRequest(400, "bad request") from None
-
-
-def serve(handler, route):
-    """Run a route function; it returns (status, object) or raises BadRequest. Sends the JSON reply."""
-    try:
-        status, obj = route()
-    except BadRequest as e:
-        status, obj = e.status, {"error": str(e)}
-    send_json(handler, status, obj)
-
-
-def progress_get(handler, here):
-    path = _paths(here)[0]
-    try:
-        with open(path, encoding="utf-8") as f:
-            return 200, {"data": json.load(f)}
-    except FileNotFoundError:
-        return 200, {"data": None}
-    except (ValueError, OSError):
-        return 200, {"data": None, "warning": "my-progress.json could not be read"}
-
-
-def progress_post(handler, here, port):
-    data = read_json(handler, port, MAX_PROGRESS)
-    if not isinstance(data, dict) or not isinstance(data.get("state"), dict):
-        raise BadRequest(400, "bad request")
-    path, bak, _ = _paths(here)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-    if os.path.exists(path):
+    def load(self) -> dict:
+        """{"data": saved state or None}, plus a warning if the file exists but can't be read."""
         try:
-            os.replace(path, bak)
+            with open(self.path, encoding="utf-8") as f:
+                return {"data": json.load(f)}
+        except FileNotFoundError:
+            return {"data": None}
+        except (ValueError, OSError):
+            return {"data": None, "warning": "my-progress.json could not be read"}
+
+    def save(self, data: dict) -> None:
+        # Write to a temporary file first and swap it in, so a crash mid-write never leaves a
+        # half-written progress file. The old copy becomes the backup.
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        if os.path.exists(self.path):
+            try:
+                os.replace(self.path, self.backup_path)
+            except OSError:
+                pass  # no backup this time; the new progress still gets saved
+        os.replace(tmp, self.path)
+
+
+class PidFile:
+    """.server.pid in the course folder. Started from the app menu, the server has no window to
+    close, so "Stop the course" (start.py --stop) reads the process id from here."""
+
+    def __init__(self, folder: str):
+        self.path = os.path.join(folder, ".server.pid")
+
+    def write(self) -> None:
+        try:
+            with open(self.path, "w") as f:
+                f.write(str(os.getpid()))
+        except OSError:
+            pass  # a read-only folder only means --stop won't work; the course still runs
+
+    def clear(self) -> None:
+        try:
+            os.remove(self.path)
         except OSError:
             pass
-    os.replace(tmp, path)
-    return 200, {"ok": True}
+
+    def stop_server(self) -> bool:
+        """Stop the server this file names. True if there was one to stop."""
+        try:
+            with open(self.path) as f:
+                pid = int(f.read().strip())
+            os.kill(pid, signal.SIGTERM)
+            stopped = True
+        except (OSError, ValueError):
+            stopped = False
+        self.clear()
+        return stopped
 
 
-def write_pid(here):
-    try:
-        with open(_paths(here)[2], "w") as f:
-            f.write(str(os.getpid()))
-    except OSError:
-        pass
+class LocalTA:
+    """The teaching assistant for the offline app.
 
+    The online course asks Claude; the offline app can't reach Claude, so it asks a model running on
+    this computer (or on your network) through Ollama instead. Settings, both optional:
+      OLLAMA_HOST      where Ollama listens (default http://127.0.0.1:11434)
+      COURSE_TA_MODEL  which model to use (default: the first model in PREFERRED that you have)
+    """
 
-def clear_pid(here):
-    try:
-        os.remove(_paths(here)[2])
-    except OSError:
-        pass
+    PREFERRED = [
+        "qwen2.5-coder:14b",
+        "qwen2.5-coder:32b",
+        "qwen3:14b",
+        "qwen2.5-coder:7b",
+        "qwen3:8b",
+        "llama3.1:8b",
+        "gemma3:12b",
+        "mistral-nemo",
+    ]
 
+    def __init__(self, environ=os.environ):
+        host = environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
+        self.ollama_url = host if host.startswith("http") else "http://" + host
+        self.wanted_model = environ.get("COURSE_TA_MODEL")
 
-def stop(here, name):
-    """python3 start.py --stop: end a server started from the app menu."""
-    pidfile = _paths(here)[2]
-    try:
-        pid = int(open(pidfile).read().strip())
-        os.kill(pid, signal.SIGTERM)
-        print(f"{name} stopped.")
-    except (OSError, ValueError):
-        print(f"{name} doesn't seem to be running.")
-    clear_pid(here)
-    sys.exit(0)
+    def status(self) -> dict:
+        """Whether a model is ready: {"ok", "model", "models"} or {"ok": False, "reason"}."""
+        try:
+            with urllib.request.urlopen(self.ollama_url + "/api/tags", timeout=3) as reply:
+                models = [m.get("name", "") for m in json.load(reply).get("models", [])]
+        except (OSError, ValueError):
+            return {"ok": False, "reason": "no_ollama"}
+        if not models:
+            return {"ok": False, "reason": "no_models"}
+        if self.wanted_model:
+            found = self.wanted_model in models
+            return {
+                "ok": found or any(m.split(":")[0] == self.wanted_model for m in models),
+                "model": self.wanted_model,
+                "models": models,
+                "reason": "" if found else "model_missing",
+            }
+        # Ollama names variants like "qwen3:8b-q4_K_M"; count those as the model they vary.
+        pick = next((p for p in self.PREFERRED for m in models if m == p or m.startswith(p + "-")), None)
+        return {"ok": True, "model": pick or models[0], "models": models}
 
-
-# ---------- the TA, offline: a local model through Ollama ----------
-# The online course asks Claude; the offline app can't reach Claude, so it asks a model running on
-# this computer (or on your network) through Ollama instead. Settings, all optional:
-#   OLLAMA_HOST      where Ollama listens (default http://127.0.0.1:11434)
-#   COURSE_TA_MODEL  which model to use (default: the first good coding model you have pulled)
-PREFERRED = [
-    "qwen2.5-coder:14b",
-    "qwen2.5-coder:32b",
-    "qwen3:14b",
-    "qwen2.5-coder:7b",
-    "qwen3:8b",
-    "llama3.1:8b",
-    "gemma3:12b",
-    "mistral-nemo",
-]
-
-
-def _ollama():
-    h = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
-    return h if h.startswith("http") else "http://" + h
-
-
-def ta_status():
-    try:
-        with urllib.request.urlopen(_ollama() + "/api/tags", timeout=3) as r:
-            models = [m.get("name", "") for m in json.load(r).get("models", [])]
-    except (OSError, ValueError):
-        return {"ok": False, "reason": "no_ollama"}
-    if not models:
-        return {"ok": False, "reason": "no_models"}
-    want = os.environ.get("COURSE_TA_MODEL")
-    if want:
-        return {
-            "ok": want in models or any(m.split(":")[0] == want for m in models),
-            "model": want,
-            "models": models,
-            "reason": "" if want in models else "model_missing",
+    def chat(self, messages: list, want_json: bool = False) -> dict:
+        """Ask the model; {"text", "model"}. Raises BadRequest if Ollama isn't usable."""
+        status = self.status()
+        if not status.get("ok"):
+            raise BadRequest(503, status.get("reason", "unavailable"))
+        body = {
+            "model": status["model"],
+            "messages": messages,
+            "stream": False,
+            "options": {"temperature": 0.3},
         }
-    pick = next((p for p in PREFERRED for m in models if m == p or m.startswith(p + "-")), None)
-    return {"ok": True, "model": pick or models[0], "models": models}
+        if want_json:
+            body["format"] = "json"
+        request = urllib.request.Request(
+            self.ollama_url + "/api/chat",
+            data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            # Local models can be slow on long answers, hence the generous timeout.
+            with urllib.request.urlopen(request, timeout=600) as reply:
+                answer = json.load(reply)
+        except urllib.error.HTTPError as e:
+            raise BadRequest(502, "ollama said: " + e.read().decode("utf-8", "replace")[:300]) from None
+        except (OSError, ValueError) as e:
+            raise BadRequest(502, "couldn't reach Ollama: " + str(e)[:200]) from None
+        return {"text": (answer.get("message") or {}).get("content", ""), "model": status["model"]}
 
 
-def ta_get(handler):
-    return 200, ta_status()
-
-
-def ta_post(handler, port):
-    req = read_json(handler, port, 2 * 1024 * 1024)
-    msgs = req.get("messages") if isinstance(req, dict) else None
-    if isinstance(msgs, str):
-        msgs = [{"role": "user", "content": msgs}]
-    if not isinstance(msgs, list) or not msgs:
+def chat_messages(request) -> list:
+    """The messages of a TA request, as [{"role", "content"}]; a plain string counts as one message."""
+    messages = request.get("messages") if isinstance(request, dict) else None
+    if isinstance(messages, str):
+        messages = [{"role": "user", "content": messages}]
+    if not isinstance(messages, list) or not messages:
         raise BadRequest(400, "bad request")
-    msgs = [
+    return [
         {"role": m.get("role", "user"), "content": str(m.get("content", ""))}
-        for m in msgs
+        for m in messages
         if isinstance(m, dict)
     ]
-    st = ta_status()
-    if not st.get("ok"):
-        raise BadRequest(503, st.get("reason", "unavailable"))
-    body = {"model": st["model"], "messages": msgs, "stream": False, "options": {"temperature": 0.3}}
-    if req.get("json"):
-        body["format"] = "json"
-    try:
-        r = urllib.request.urlopen(
-            urllib.request.Request(
-                _ollama() + "/api/chat",
-                data=json.dumps(body).encode(),
-                headers={"Content-Type": "application/json"},
-            ),
-            timeout=600,
-        )
-        out = json.load(r)
-    except urllib.error.HTTPError as e:
-        raise BadRequest(502, "ollama said: " + e.read().decode("utf-8", "replace")[:300]) from None
-    except (OSError, ValueError) as e:
-        raise BadRequest(502, "couldn't reach Ollama: " + str(e)[:200]) from None
-    return 200, {"text": (out.get("message") or {}).get("content", ""), "model": st["model"]}
+
+
+class CourseHandler(http.server.SimpleHTTPRequestHandler):
+    """Serves the course folder, plus the JSON endpoints in ROUTES.
+
+    A route names a method that returns (status, object) or raises BadRequest; route() sends the
+    JSON reply. Subclasses add routes with ROUTES = {**CourseHandler.ROUTES, ...}.
+    """
+
+    server: CourseServer
+
+    ROUTES = {
+        ("GET", "/api/progress"): "get_progress",
+        ("POST", "/api/progress"): "post_progress",
+        ("GET", "/api/ta"): "get_ta",
+        ("POST", "/api/ta"): "post_ta",
+    }
+
+    # Python's defaults miss or vary on these depending on the system, and browsers refuse to run
+    # WebAssembly or JavaScript modules served with the wrong type.
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".wasm": "application/wasm",
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+        ".json": "application/json",
+    }
+
+    def __init__(self, request, client_address, server):
+        super().__init__(request, client_address, server, directory=server.folder)
+
+    def log_message(self, *args):
+        pass  # keep the learner's terminal window quiet
+
+    def do_GET(self):
+        if not self.route("GET"):
+            super().do_GET()  # a file from the course folder
+
+    def do_POST(self):
+        if not self.route("POST"):
+            self.send_json(404, {"error": "not found"})
+
+    def route(self, method: str) -> bool:
+        """Answer the request if ROUTES has it; False if it doesn't."""
+        name = self.ROUTES.get((method, self.path.split("?")[0]))
+        if name is None:
+            return False
+        try:
+            status, reply = getattr(self, name)()
+        except BadRequest as e:
+            status, reply = e.status, {"error": str(e)}
+        self.send_json(status, reply)
+        return True
+
+    def send_json(self, status: int, reply) -> None:
+        body = json.dumps(reply).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def from_course_page(self) -> bool:
+        """True if this request comes from the course page itself.
+
+        Any website the learner visits could try to send requests to 127.0.0.1. Browsers always set
+        the Origin header on such requests and pages can't fake it, and a JSON content type forces
+        the browser to ask first (a CORS preflight), which this server never approves.
+        """
+        port = self.server.port
+        origin_ok = self.headers.get("Origin") in (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
+        return origin_ok and (self.headers.get("Content-Type") or "").startswith("application/json")
+
+    def read_json(self, limit: int):
+        """The JSON body of a POST from the course page, or BadRequest."""
+        if not self.from_course_page():
+            raise BadRequest(403, "forbidden")
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise BadRequest(400, "bad request") from None
+        if length > limit:
+            raise BadRequest(413, "too large")
+        try:
+            return json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, OSError):
+            raise BadRequest(400, "bad request") from None
+
+    # ---- routes
+    def get_progress(self):
+        return 200, self.server.progress.load()
+
+    def post_progress(self):
+        data = self.read_json(MAX_PROGRESS_BYTES)
+        if not isinstance(data, dict) or not isinstance(data.get("state"), dict):
+            raise BadRequest(400, "bad request")
+        self.server.progress.save(data)
+        return 200, {"ok": True}
+
+    def get_ta(self):
+        return 200, self.server.ta.status()
+
+    def post_ta(self):
+        request = self.read_json(MAX_TA_REQUEST_BYTES)
+        return 200, self.server.ta.chat(chat_messages(request), want_json=bool(request.get("json")))
+
+
+def _raise_keyboard_interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
+class CourseServer(http.server.ThreadingHTTPServer):
+    """One course folder served at http://127.0.0.1:<port>/ (this computer only)."""
+
+    def __init__(self, folder: str, port: int, handler=CourseHandler):
+        self.folder = folder
+        self.port = port
+        self.progress = ProgressStore(folder)
+        self.pidfile = PidFile(folder)
+        self.ta = LocalTA()
+        super().__init__(("127.0.0.1", port), handler)  # raises OSError if the port is taken
+        self.port = self.server_address[1]  # the real port when 0 asked for any free one (tests)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/"
+
+    def run(self, open_browser: bool = True) -> None:
+        """Serve until Ctrl+C or --stop, opening the course in the browser first if asked."""
+        self.pidfile.write()
+        # "Stop the course" (start.py --stop) sends SIGTERM; treat it like Ctrl+C, so the pid file is
+        # cleaned up and the start script sees a normal exit rather than an error.
+        signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
+        if open_browser:
+            # A short delay so the server is answering by the time the browser asks.
+            threading.Timer(0.8, webbrowser.open, args=(self.url,)).start()
+        try:
+            self.serve_forever()
+        except KeyboardInterrupt:
+            print("\nStopped.")
+        finally:
+            self.pidfile.clear()
+            self.server_close()

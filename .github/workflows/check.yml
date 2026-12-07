@@ -23,6 +23,8 @@ jobs:
         run: uv run ruff format --check . && uv run ruff check . && npx prettier --check .
       - name: index.html is built from page/
         run: uv run python -m tools.build && git diff --exit-code -- index.html
+      - name: Local server and start.py
+        run: uv run python -m unittest discover -s tests
       - name: Autograded exercises and page structure
         run: uv run python -m tools.check_all
       - name: Every lesson uses only what earlier lessons taught

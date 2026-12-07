@@ -154,6 +154,7 @@ and npm (Prettier and Playwright from `package.json`); grading needs Rust with C
     uv run python -m tools.check_all                  # every model answer passes, every planted wrong answer fails
     uv run python -m tools.dep_audit index.html rs    # nothing is used before the lesson that teaches it
     node tools/smoke.js 8766 3.2,13.2                 # open the app in a browser and play animations
+    uv run python -m unittest discover -s tests       # the local server (courseapp.py) and start.py
     uv run ruff format . && npx prettier --write .    # formatting (CI checks it)
 
 Exercise specs live in `tools/specs/`: each has a model solution, starter code, tests and wrong answers
