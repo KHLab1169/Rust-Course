@@ -180,3 +180,8 @@ GitHub runs the formatting checks, the build check, `check_all`, `dep_audit` and
 **RS206 Software engineering practice** (module A15): choosing collections by cost, linked structures and ownership,
 databases with parameters and transactions, configuration and tracing, shipping with Docker and code review, and a
 system design primer.
+
+## Copyright
+
+© 2026 Kevon Romain. All rights reserved. The repository is public so the course and its code can be
+read and reviewed; no license is granted to copy, modify or redistribute them.
