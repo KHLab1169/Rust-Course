@@ -10,7 +10,7 @@ import threading
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from test_courseapp import ServerTest  # noqa: E402
+from test_courseapp import ServerTest, fake_voice  # noqa: E402
 
 import courseapp  # noqa: E402
 import rsgrade  # noqa: E402
@@ -26,6 +26,7 @@ class RustRoutesTest(ServerTest):
         self.folder = tempfile.mkdtemp()
         self.server = courseapp.CourseServer(self.folder, 0, start.RustCourseHandler)
         self.server.ta = courseapp.LocalTA({"OLLAMA_HOST": "http://127.0.0.1:9"})
+        self.server.voice = fake_voice(self.folder)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.base = self.server.url.rstrip("/")
 

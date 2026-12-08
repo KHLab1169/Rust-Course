@@ -124,6 +124,23 @@ model running on your own computer through [Ollama](https://ollama.com). When `s
 
 A local model's feedback is useful but less sharp than Claude's; the online course still has the Claude TA.
 
+### A natural voice for Listen, offline
+
+Online, **Listen** reads with Claude's voice. Offline, it uses your browser's voices, which on Linux
+come from espeak-ng and sound robotic. If [Piper](https://github.com/OHF-Voice/piper1-gpl) is installed,
+the offline app reads with it instead: a neural voice that runs on your own computer and sounds close
+to a person. `start.py` says which voice it found when it starts.
+
+- **Arch-based Linux (CachyOS, Manjaro...):** install `piper-tts` and `piper-voices-en-us` from the
+  AUR, for example `paru -S piper-tts piper-voices-en-us`.
+- **Anywhere with Python:** `pipx install piper-tts`, then download a voice (for example
+  `en_US-lessac-medium.onnx` and its `.onnx.json` from the
+  [Piper voices page](https://huggingface.co/rhasspy/piper-voices)) into a `voices` folder inside the
+  course folder.
+
+To use a particular program or voice, set `COURSE_TTS_PIPER` and `COURSE_TTS_VOICE` before starting,
+for example `COURSE_TTS_VOICE=~/voices/en_US-ryan-high.onnx python3 start.py`.
+
 
 
 ## How the course is built

@@ -627,6 +627,66 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         function () {},
       );
   } catch (e) {}
+  // The offline app's server can read aloud with Piper, a natural voice, when it's installed
+  // (see LocalVoice in courseapp.py). Ask once; the file:// page and the online page have no server.
+  var PIPER = false;
+  if (!(window.claude && claude.use) && /^https?:$/.test(location.protocol)) {
+    fetch("api/speak")
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (st) {
+        PIPER = !!(st && st.ok);
+      })
+      .catch(function () {});
+  }
+  // Audio for paragraph k from the local server; kept so the next paragraph is ready in time.
+  function piperAudio(k) {
+    if (!LS) return Promise.reject();
+    if (!LS.audio[k])
+      LS.audio[k] = fetch("api/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: LS.texts[k] }),
+      }).then(function (r) {
+        if (!r.ok)
+          return r.json().then(function (j) {
+            throw new Error(j.error || "error " + r.status);
+          });
+        return r.blob();
+      });
+    return LS.audio[k];
+  }
+  function piperPlay(k) {
+    if (!LS || k >= LS.texts.length) return lsStop();
+    lsMark(k);
+    if (LS.player) LS.player.pause(); // Skip: stop the current paragraph straight away
+    var gen = (LS.call = (LS.call || 0) + 1);
+    piperAudio(k).then(
+      function (blob) {
+        if (!LS || LS.call !== gen) return;
+        var a = new Audio(URL.createObjectURL(blob));
+        a.playbackRate = LS.rate; // keeps the pitch, only the pace changes
+        a.onended = function () {
+          URL.revokeObjectURL(a.src);
+          if (LS && LS.call === gen) piperPlay(k + 1);
+        };
+        LS.player = a;
+        a.play().catch(function () {});
+        if (k + 1 < LS.texts.length) piperAudio(k + 1).catch(function () {}); // fetch the next one now
+      },
+      function (err) {
+        if (!LS || LS.call !== gen) return;
+        // Piper failed: carry on with the browser's voices rather than going silent.
+        LS.eng = "web";
+        lsSpeakFrom(k);
+        lsNotice(
+          "The Piper voice failed (" + ((err && err.message) || "error") + "); using your browser's voices.",
+        );
+        lsCheckVoices();
+      },
+    );
+  }
   function decorateListen(root) {
     (root || document).querySelectorAll("details.item .ibody").forEach(function (body) {
       var row = body.querySelector(":scope > .row");
@@ -683,7 +743,10 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     if (!LS) return;
     try {
       if (LS.eng === "tts") TTS.stop();
-      else speechSynthesis.cancel();
+      else if (LS.eng === "piper") {
+        LS.call = -1;
+        if (LS.player) LS.player.pause();
+      } else speechSynthesis.cancel();
     } catch (e) {}
     LS.parts.forEach(function (x) {
       x.classList.remove("ls-reading");
@@ -699,6 +762,10 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     var texts = LS.parts.map(function (x) {
       return x.innerText.replace(/\s+/g, " ").trim().slice(0, 1900);
     });
+    if (LS.eng === "piper") {
+      LS.texts = texts;
+      return piperPlay(i);
+    }
     if (LS.eng === "tts") {
       TTS.stop();
       var lines = texts.slice(i).map(function (t, k) {
@@ -776,11 +843,13 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     if (!parts.length) return toast("Nothing to read in this lesson.");
     var eng = TTS
       ? "tts"
-      : window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined"
-        ? "web"
-        : "";
+      : PIPER
+        ? "piper"
+        : window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined"
+          ? "web"
+          : "";
     if (!eng) return toast("This browser can't read aloud.");
-    LS = { parts: parts, i: 0, eng: eng, rate: 1 };
+    LS = { parts: parts, i: 0, eng: eng, rate: 1, audio: {} };
     lsBar();
     if (eng === "web") lsCheckVoices();
     if (eng === "tts")
@@ -809,6 +878,8 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
           if (LS.eng === "tts") {
             if (paused) TTS.resume();
             else TTS.pause();
+          } else if (LS.eng === "piper") {
+            if (LS.player) paused ? LS.player.play() : LS.player.pause();
           } else {
             if (paused) speechSynthesis.resume();
             else speechSynthesis.pause();
@@ -823,6 +894,8 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
           try {
             TTS.setRate(r);
           } catch (x) {}
+        } else if (LS.eng === "piper") {
+          if (LS.player) LS.player.playbackRate = r;
         } else {
           LS.skipping = true;
           lsSpeakFrom(LS.i);
