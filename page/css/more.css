@@ -265,6 +265,11 @@
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   max-width: calc(100vw - 24px);
 }
+#lsbar .lsw {
+  flex-basis: 100%;
+  max-width: 60ch;
+  color: var(--warn);
+}
 #ivbar {
   left: max(12px, env(safe-area-inset-left, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));

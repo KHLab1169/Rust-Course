@@ -1576,6 +1576,11 @@ if (!document.documentElement.lang) document.documentElement.lang = "en";
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   max-width: calc(100vw - 24px);
 }
+#lsbar .lsw {
+  flex-basis: 100%;
+  max-width: 60ch;
+  color: var(--warn);
+}
 #ivbar {
   left: max(12px, env(safe-area-inset-left, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));
@@ -24190,10 +24195,19 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         '<button type="button" class="btn small" data-act="lspause">Pause</button>' +
         '<button type="button" class="btn small" data-act="lsskip">Skip ▶</button>' +
         '<button type="button" class="btn small" data-act="lsrate">1×</button>' +
-        '<button type="button" class="btn small" data-act="lsstop">Stop</button></div>',
+        '<button type="button" class="btn small" data-act="lsstop">Stop</button>' +
+        '<span class="lsw" role="status" hidden></span></div>',
     );
     document.body.appendChild(b);
     return b;
+  }
+  // Show a message in the listening bar, where it stays until the bar closes (a toast vanishes
+  // too fast to read an install instruction).
+  function lsNotice(msg) {
+    var w = document.querySelector("#lsbar .lsw");
+    if (!w) return toast(msg);
+    w.textContent = msg;
+    w.hidden = false;
   }
   function lsMark(i) {
     if (!LS) return;
@@ -24230,11 +24244,26 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       var lines = texts.slice(i).map(function (t, k) {
         return { text: t, id: String(i + k) };
       });
+      var call = (LS.call = (LS.call || 0) + 1); // a newer speak() replaces this one
       TTS.speak(lines, { rate: LS.rate }).then(
         function () {
-          if (LS && LS.i >= LS.parts.length - 1) lsStop();
+          if (LS && LS.call === call && LS.i >= LS.parts.length - 1) lsStop();
         },
-        function () {},
+        function (err) {
+          if (!LS || LS.call !== call) return; // stopped, skipped or replaced: not a failure
+          var code = (err && err.code) || "";
+          if (code === "viewer_stopped") return lsStop();
+          if (code === "busy") return lsNotice("Stop dictating first, then press Listen again.");
+          // Claude's voice isn't available (turned off, rate limited, unavailable): use the browser's.
+          if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
+            LS.eng = "web";
+            lsSpeakFrom(LS.i);
+            lsNotice(
+              "Claude's voice isn't available here (" + (code || "error") + "); using your browser's voices.",
+            );
+            lsCheckVoices();
+          } else lsNotice("Reading aloud isn't available here (" + (code || "error") + ").");
+        },
       );
     } else {
       speechSynthesis.cancel();
@@ -24267,6 +24296,20 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       return null;
     }
   }
+  // The browser's own voices come from the system. Some browsers list them a moment late, so check
+  // again after a pause; if there are still none, nothing will be heard, so say how to get some.
+  function lsCheckVoices() {
+    if (speechSynthesis.getVoices().length) return;
+    setTimeout(function () {
+      if (!LS || LS.eng !== "web" || speechSynthesis.getVoices().length) return;
+      speechSynthesis.cancel();
+      lsNotice(
+        /Linux/.test(navigator.userAgent)
+          ? "No speech voices found. Install speech-dispatcher and espeak-ng (Arch/CachyOS: sudo pacman -S speech-dispatcher espeak-ng), then restart the browser."
+          : "No speech voices found. Add a voice in your system's speech or accessibility settings, then restart the browser.",
+      );
+    }, 1500);
+  }
   function lsStart(body) {
     lsStop();
     var parts = lsParts(body);
@@ -24277,17 +24320,9 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         ? "web"
         : "";
     if (!eng) return toast("This browser can't read aloud.");
-    if (eng === "web" && speechSynthesis.getVoices().length === 0) {
-      // Voices load late in some browsers; on Linux they need speech-dispatcher.
-      setTimeout(function () {
-        if (speechSynthesis.getVoices().length === 0)
-          toast(
-            "No speech voices are installed for this browser. On Linux, install speech-dispatcher with a voice such as espeak-ng.",
-          );
-      }, 1500);
-    }
     LS = { parts: parts, i: 0, eng: eng, rate: 1 };
     lsBar();
+    if (eng === "web") lsCheckVoices();
     if (eng === "tts")
       TTS.onLine(function (o) {
         if (LS && o && o.id != null) lsMark(+o.id);
