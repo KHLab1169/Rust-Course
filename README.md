@@ -129,14 +129,20 @@ A local model's feedback is useful but less sharp than Claude's; the online cour
 Online, **Listen** reads with Claude's voice. Offline, it uses your browser's voices, which on Linux
 come from espeak-ng and sound robotic. If [Piper](https://github.com/OHF-Voice/piper1-gpl) is installed,
 the offline app reads with it instead: a neural voice that runs on your own computer and sounds close
-to a person. `start.py` says which voice it found when it starts.
+to a person. Piper is made by the Open Home Foundation, the nonprofit behind Home Assistant.
+`start.py` says which voice it found when it starts.
 
-- **Arch-based Linux (CachyOS, Manjaro...):** install `piper-tts` and `piper-voices-en-us` from the
-  AUR, for example `paru -S piper-tts piper-voices-en-us`.
-- **Anywhere with Python:** `pipx install piper-tts`, then download a voice (for example
-  `en_US-lessac-medium.onnx` and its `.onnx.json` from the
-  [Piper voices page](https://huggingface.co/rhasspy/piper-voices)) into a `voices` folder inside the
-  course folder.
+1. Install Piper from the project's own release on PyPI, with pipx (on Arch-based systems pipx comes
+   from the official repositories: `sudo pacman -S python-pipx`):
+
+       pipx install piper-tts
+
+2. Download a voice from the project's voice collection,
+   [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices): both the `.onnx` and the
+   `.onnx.json` file, for example `en/en_US/lessac/medium/en_US-lessac-medium.onnx` and its `.json`.
+   The site has samples to compare voices.
+3. Put both files in `~/.local/share/piper-voices/` (it survives replacing the course folder), or in
+   a `voices` folder inside the course folder.
 
 To use a particular program or voice, set `COURSE_TTS_PIPER` and `COURSE_TTS_VOICE` before starting,
 for example `COURSE_TTS_VOICE=~/voices/en_US-ryan-high.onnx python3 start.py`.
