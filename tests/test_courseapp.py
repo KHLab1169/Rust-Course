@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 
@@ -25,6 +26,7 @@ class ServerTest(unittest.TestCase):
         self.folder = tempfile.mkdtemp()
         self.server = courseapp.CourseServer(self.folder, 0)
         self.server.ta = courseapp.LocalTA({"OLLAMA_HOST": "http://127.0.0.1:9"})  # nothing listens there
+        self.server.voice = fake_voice(self.folder)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.base = self.server.url.rstrip("/")
 
@@ -108,6 +110,73 @@ class ServerTest(unittest.TestCase):
         status, _, reply = self.request("POST", "/api/ta", {"messages": "hello"})
         self.assertEqual((status, reply), (503, {"error": "no_ollama"}))
         self.assertEqual(self.request("POST", "/api/ta", {"messages": []})[0], 400)
+
+    def test_speak(self):
+        self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": True, "voice": "en_US-test-medium"})
+        status, head, audio = self.request("POST", "/api/speak", {"text": "Hello there."})
+        self.assertEqual((status, head.get("Content-Type")), (200, "audio/wav"))
+        self.assertTrue(audio.startswith(b"RIFF"))
+        with open(os.path.join(self.folder, "spoken.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "Hello there.")  # the text reached Piper on stdin
+
+    def test_speak_refuses(self):
+        self.assertEqual(
+            self.request("POST", "/api/speak", {"text": "hi"}, origin="https://evil.example")[0], 403
+        )
+        self.assertEqual(self.request("POST", "/api/speak", {"text": "  "})[0], 400)
+        self.assertEqual(self.request("POST", "/api/speak", {"words": "hi"})[0], 400)
+        too_long = "a" * (courseapp.MAX_SPEAK_CHARS + 1)
+        self.assertEqual(self.request("POST", "/api/speak", {"text": too_long})[0], 413)
+
+    def test_speak_without_piper(self):
+        self.server.voice.program = None
+        self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": False, "reason": "no_piper"})
+        self.assertEqual(
+            self.request("POST", "/api/speak", {"text": "hi"})[0:3:2], (503, {"error": "no_piper"})
+        )
+
+
+def fake_voice(folder):
+    """A LocalVoice whose "piper" is a small script: it saves the text it was given and writes a
+    tiny WAV file where -f says, the way the real program does."""
+    script = os.path.join(folder, "fake-piper")
+    with open(script, "w") as f:
+        f.write(
+            "#!/bin/sh\n"
+            'while [ $# -gt 0 ]; do [ "$1" = -f ] && out="$2"; shift; done\n'
+            f'cat > "{folder}/spoken.txt"\n'
+            "printf 'RIFF....WAVEfmt ' > \"$out\"\n"
+        )
+    os.chmod(script, 0o755)
+    model = os.path.join(folder, "voices", "en_US-test-medium.onnx")
+    os.makedirs(os.path.dirname(model))
+    open(model, "wb").close()
+    return courseapp.LocalVoice(folder, {"COURSE_TTS_PIPER": script})
+
+
+class VoiceSearchTest(unittest.TestCase):
+    def test_prefers_known_english_voices(self):
+        folder = tempfile.mkdtemp()
+        for name in ("de_DE-thorsten-medium", "en_GB-alan-low", "en_US-amy-medium"):
+            path = os.path.join(folder, "voices", name.split("-")[0], name + ".onnx")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "wb").close()
+        # Look only in the test folder, not in voices installed on this computer.
+        with unittest.mock.patch.object(courseapp.LocalVoice, "VOICE_DIRS", ["{folder}/voices"]):
+            voice = courseapp.LocalVoice(folder, {"COURSE_TTS_PIPER": "/bin/true"})
+        self.assertTrue(voice.voice.endswith("en_US-amy-medium.onnx"))
+
+    def test_finds_piper_installed_by_pipx(self):
+        # Started from the app menu, the course doesn't get a terminal's PATH; ~/.local/bin is
+        # where pipx puts piper, so it's checked directly.
+        home = tempfile.mkdtemp()
+        program = os.path.join(home, ".local", "bin", "piper")
+        os.makedirs(os.path.dirname(program))
+        with open(program, "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(program, 0o755)
+        with unittest.mock.patch.dict(os.environ, {"HOME": home, "PATH": "/nonexistent"}):
+            self.assertEqual(courseapp.LocalVoice(home, {}).program, program)
 
 
 class PidFileTest(unittest.TestCase):
