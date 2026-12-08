@@ -332,3 +332,16 @@
 .iv-card h2 {
   margin: 4px 0 6px;
 }
+.resetbox {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+}
+.resetbox p {
+  margin: 0 0 10px;
+}
+.resetgo {
+  border-color: var(--warn);
+  color: var(--warn);
+}
