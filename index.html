@@ -24219,6 +24219,8 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
   } catch (e) {}
   // The offline app's server can read aloud with Piper, a natural voice, when it's installed
   // (see LocalVoice in courseapp.py). Ask once; the file:// page and the online page have no server.
+  // Why the server can't use Piper ("no_piper", "no_voice"); empty when it can, or has no Piper support.
+  var PIPER_WHY = "";
   var PIPER = false,
     SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   if (!(window.claude && claude.use) && /^https?:$/.test(location.protocol)) {
@@ -24228,6 +24230,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       })
       .then(function (st) {
         PIPER = !!(st && st.ok);
+        if (st && !st.ok) PIPER_WHY = st.reason || "";
       })
       .catch(function () {});
   }
@@ -24430,6 +24433,14 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     setTimeout(function () {
       if (!LS || LS.eng !== "web" || speechSynthesis.getVoices().length) return;
       speechSynthesis.cancel();
+      if (PIPER_WHY)
+        return lsNotice(
+          "No speech voices found, and the course couldn't use Piper: " +
+            (PIPER_WHY === "no_voice"
+              ? "no voice found in ~/.local/share/piper-voices (both the .onnx and .onnx.json files)."
+              : "the piper program wasn't found (pipx install piper-tts).") +
+            ' See "A natural voice for Listen" in the README, then restart the course.',
+        );
       lsNotice(
         /Linux/.test(navigator.userAgent)
           ? "No speech voices found. Install speech-dispatcher and espeak-ng (Arch/CachyOS: sudo pacman -S speech-dispatcher espeak-ng), then restart the browser."

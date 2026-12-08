@@ -129,6 +129,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/speak", {"text": too_long})[0], 413)
 
     def test_speak_without_piper(self):
+        self.server.voice.program = "/nonexistent/piper"
+        self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": False, "reason": "no_piper"})
         self.server.voice.program = None
         self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": False, "reason": "no_piper"})
         self.assertEqual(
@@ -150,8 +152,13 @@ def fake_voice(folder):
     os.chmod(script, 0o755)
     model = os.path.join(folder, "voices", "en_US-test-medium.onnx")
     os.makedirs(os.path.dirname(model))
-    open(model, "wb").close()
+    for path in (model, model + ".json"):  # a voice is the model and its settings file
+        open(path, "wb").close()
     return courseapp.LocalVoice(folder, {"COURSE_TTS_PIPER": script})
+
+    def test_voice_needs_its_settings_file(self):
+        os.remove(self.server.voice.voice + ".json")
+        self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": False, "reason": "no_voice"})
 
 
 class VoiceSearchTest(unittest.TestCase):

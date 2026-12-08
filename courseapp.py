@@ -226,9 +226,10 @@ class LocalVoice:
         )
 
     def status(self) -> dict:
-        if not self.program:
+        if not self.program or not shutil.which(self.program):
             return {"ok": False, "reason": "no_piper"}
-        if not self.voice or not os.path.isfile(self.voice):
+        # Piper needs the voice's settings file next to the model; without it, it stops at once.
+        if not self.voice or not os.path.isfile(self.voice) or not os.path.isfile(self.voice + ".json"):
             return {"ok": False, "reason": "no_voice"}
         return {"ok": True, "voice": os.path.basename(self.voice)[: -len(".onnx")]}
 
