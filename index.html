@@ -1643,6 +1643,19 @@ if (!document.documentElement.lang) document.documentElement.lang = "en";
 .iv-card h2 {
   margin: 4px 0 6px;
 }
+.resetbox {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+}
+.resetbox p {
+  margin: 0 0 10px;
+}
+.resetgo {
+  border-color: var(--warn);
+  color: var(--warn);
+}
 </style>
 <style>
 /* Layout concept: a two-tab workbench. Overview (today, session plan, progress),
@@ -16996,8 +17009,9 @@ function codeLoadRemote(eid, ta) {
     .doc("code_" + eid)
     .get()
     .then(function (s) {
-      if (s.exists && CODE[eid] == null) {
-        var d = s.data();
+      var d = s.exists ? s.data() : null;
+      if (d && S.codeResetAt && (d.ts || 0) < S.codeResetAt) return; // from before a reset
+      if (d && CODE[eid] == null) {
         CODE[eid] = d.c || "";
         if (ta && !ta.dataset.touched) {
           ta.value = CODE[eid];
@@ -18488,7 +18502,8 @@ function viewGrades() {
     '<p class="note" style="margin:-8px 0 16px">Lecture courses: exercises 30%, chapter quizzes 20%, midterm 20%, final 30%. Studio courses: project work 70% (tests and TA reviews), completion 30%. Letter grades on a 4.0 scale; 60% passes. Exercises score 100 when solved unaided, 70 when you used the solution, or your TA score if higher.</p>' +
     years +
     '<p class="note" style="margin-top:16px">Grades here track your own progress. Rust has no widely recognised certification, so employers judge Rust skills by your code: the Track 3 projects and the minigrep and web server repositories are what to show.</p>' +
-    '<section class="panel" style="margin-top:20px"><h2>Back up your progress</h2><p class="note" style="margin:6px 0 10px">Save a copy of your progress and code drafts as a file, or load one back in. Use it to move between the online page and the app on your computer.</p><div class="row"><button class="btn primary small" data-act="export">Export progress</button><button class="btn small" data-act="zipcode">Download my answers (.zip)</button><label class="btn small" style="display:inline-flex;align-items:center">Import progress<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>'
+    '<section class="panel" style="margin-top:20px"><h2>Back up your progress</h2><p class="note" style="margin:6px 0 10px">Save a copy of your progress and code drafts as a file, or load one back in. Use it to move between the online page and the app on your computer.</p><div class="row"><button class="btn primary small" data-act="export">Export progress</button><button class="btn small" data-act="zipcode">Download my answers (.zip)</button><label class="btn small" style="display:inline-flex;align-items:center">Import progress<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>' +
+    '<section class="panel" id="resetp" style="margin-top:20px"><h2>Start over</h2><p class="note" style="margin:6px 0 10px">Erase your progress and begin again at the first lesson. Your study schedule and display settings stay.</p><div class="row"><button class="btn small" data-act="resetask">Reset progress</button></div><div id="resetbox" class="resetbox" hidden><p><strong>This erases everything you have done in this course:</strong> lessons marked done, exercise results, notes, code drafts and the review schedule, on this device and wherever it is saved (your account online, or my-progress.json in the offline app). It can\'t be undone, except from a backup.</p><div class="row"><button class="btn small" data-act="export">Download a backup first</button><button class="btn small resetgo" data-act="resetgo">Erase my progress</button><button class="btn small" data-act="resetcancel">Cancel</button></div></div></section>'
   );
 }
 
@@ -19504,6 +19519,11 @@ document.addEventListener("click", function (e) {
       var ic = exInfo(id);
       if (ic) refreshItem(ic.it.id);
     }
+  } else if (a === "resetask" || a === "resetcancel") {
+    var rb = document.getElementById("resetbox");
+    if (rb) rb.hidden = a === "resetcancel";
+  } else if (a === "resetgo") {
+    resetProgress();
   } else if (a === "export") {
     if (DL)
       dl(
@@ -19753,6 +19773,36 @@ function applyBackup(b) {
   });
   save();
   render();
+}
+// Erase this course's progress everywhere it is kept, then reload so every view starts clean.
+// Kept: the study schedule (days, time, minutes) and display settings (stored separately).
+async function resetProgress() {
+  var fresh = defaults();
+  ["days", "time", "minutes"].forEach(function (k) {
+    if (S[k] != null) fresh[k] = S[k];
+  });
+  // Code drafts saved to the account before this moment are ignored from now on (see codeLoadRemote).
+  fresh.codeResetAt = Date.now();
+  S = fresh;
+  CODE = {};
+  REVIEW = {};
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.removeItem(CODEKEY);
+    localStorage.removeItem("rscc.review");
+  } catch (e) {}
+  toast("Erasing your progress...");
+  // Wait for the saved copies to be overwritten before reloading, or the old progress would come back.
+  try {
+    if (typeof DISK !== "undefined" && DISK)
+      await fetch("api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: diskBody(),
+      });
+    if (ref) await push();
+  } catch (e) {}
+  location.reload();
 }
 var browserDL = {
   save: async function (o) {
