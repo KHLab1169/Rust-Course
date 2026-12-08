@@ -24169,7 +24169,8 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
   } catch (e) {}
   // The offline app's server can read aloud with Piper, a natural voice, when it's installed
   // (see LocalVoice in courseapp.py). Ask once; the file:// page and the online page have no server.
-  var PIPER = false;
+  var PIPER = false,
+    SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   if (!(window.claude && claude.use) && /^https?:$/.test(location.protocol)) {
     fetch("api/speak")
       .then(function (r) {
@@ -24205,14 +24206,23 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     piperAudio(k).then(
       function (blob) {
         if (!LS || LS.call !== gen) return;
-        var a = new Audio(URL.createObjectURL(blob));
-        a.playbackRate = LS.rate; // keeps the pitch, only the pace changes
+        // Reuse the element unlocked by the Listen click (see lsStart): the audio arrives a moment
+        // after the click, and browsers may refuse to start sound on a new element by then.
+        var a = LS.player;
+        if (a.src.indexOf("blob:") === 0) URL.revokeObjectURL(a.src);
+        a.src = URL.createObjectURL(blob);
+        a.defaultPlaybackRate = a.playbackRate = LS.rate; // keeps the pitch, only the pace changes
         a.onended = function () {
-          URL.revokeObjectURL(a.src);
           if (LS && LS.call === gen) piperPlay(k + 1);
         };
-        LS.player = a;
-        a.play().catch(function () {});
+        a.play().catch(function (err) {
+          if (LS && LS.call === gen)
+            lsNotice(
+              "The browser didn't play the sound (" +
+                ((err && err.name) || "blocked") +
+                "). Press Listen again, or allow sound for this page in the address bar.",
+            );
+        });
         if (k + 1 < LS.texts.length) piperAudio(k + 1).catch(function () {}); // fetch the next one now
       },
       function (err) {
@@ -24390,6 +24400,12 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
           : "";
     if (!eng) return toast("This browser can't read aloud.");
     LS = { parts: parts, i: 0, eng: eng, rate: 1, audio: {} };
+    if (eng === "piper") {
+      // Start a silent sound now, while the click still counts as permission to play; the same
+      // element then plays Piper's audio when it arrives.
+      LS.player = new Audio(SILENCE);
+      LS.player.play().catch(function () {});
+    }
     lsBar();
     if (eng === "web") lsCheckVoices();
     if (eng === "tts")
