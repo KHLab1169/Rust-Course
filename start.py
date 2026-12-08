@@ -104,11 +104,12 @@ def main(argv=None):
         return 0
     rust = rsgrade.status()
     print(f"{NAME} is running at {server.url}")
-    voice = server.voice.status()
-    if voice["ok"]:
-        print(f"Reading voice for Listen: Piper ({voice['voice']})")
+    if server.voicepack.installed():
+        print(f"Reading voice for Listen: natural ({server.voicepack.VOICE})")
     else:
-        print("Reading voice for Listen: your browser's (install Piper for a natural voice; see the README)")
+        print(
+            'Reading voice for Listen: your browser\'s (press "Get the natural voice" in the course for a better one)'
+        )
     if rust.get("rust"):
         print(f"Autograding: on ({rust['version']})")
     else:

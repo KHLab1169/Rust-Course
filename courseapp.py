@@ -5,7 +5,7 @@ Pieces, each a small class:
 - ProgressStore  the learner's progress in my-progress.json, with the previous copy kept as a backup
 - PidFile        remembers the server's process id, so "Stop the course" works without a window
 - LocalTA        the offline teaching assistant: a model on this computer, reached through Ollama
-- LocalVoice     a natural reading voice for Listen, if Piper is installed on this computer
+- VoicePack      the natural reading voice for Listen, downloaded on request and run in the page
 - CourseHandler  answers the page's few JSON requests (/api/...) and serves every other file
 - CourseServer   ties them together for one course folder and port
 
@@ -16,14 +16,12 @@ course's start.py adds its compile endpoints by subclassing CourseHandler.
 
 from __future__ import annotations
 
-import glob
+import hashlib
 import http.server
 import json
 import os
-import shutil
 import signal
-import subprocess
-import tempfile
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -31,7 +29,6 @@ import webbrowser
 
 MAX_PROGRESS_BYTES = 8 * 1024 * 1024
 MAX_TA_REQUEST_BYTES = 2 * 1024 * 1024
-MAX_SPEAK_CHARS = 2000
 
 
 class BadRequest(Exception):
@@ -181,79 +178,171 @@ class LocalTA:
         return {"text": (answer.get("message") or {}).get("content", ""), "model": status["model"]}
 
 
-class LocalVoice:
-    """Reads lesson text aloud with Piper, a neural voice that runs offline on this computer.
+class VoicePack:
+    """The natural reading voice for Listen, downloaded on request and run inside the page.
 
-    Browsers' own voices on Linux come from espeak-ng and sound robotic; Piper sounds close to a
-    person. It's optional: without it, Listen uses the browser's voices as before.
+    Browsers' own voices on Linux come from espeak-ng and sound robotic. Piper, a neural voice,
+    sounds close to a person, and it can run in the browser through WebAssembly. Its files are about
+    100 MB, so they aren't shipped with the course: the learner presses "Get the natural voice" once,
+    this class downloads them from the addresses below, checks each against the SHA-256 fingerprint
+    written here (a changed or damaged file is refused), and serves them to the page afterwards.
 
-    Where things are looked for (settings are environment variables, both optional):
-      COURSE_TTS_PIPER   the piper program; otherwise piper-tts or piper on the PATH
-      COURSE_TTS_VOICE   a voice model (.onnx); otherwise the first found in VOICE_DIRS,
-                         preferring the voices in PREFERRED
+    The files are kept outside the course folder, so they survive replacing the course with a newer
+    download, and both courses share them.
     """
 
-    # ~/.local/bin is where pipx installs it; it's listed explicitly because a course started from
-    # the desktop's app menu doesn't get the PATH that a terminal's shell sets up.
-    PROGRAMS = ["piper-tts", "piper", "~/.local/bin/piper", "/opt/piper-tts/piper"]
-    VOICE_DIRS = [
-        "{folder}/voices",
-        "~/.local/share/piper-voices",
-        "~/.local/share/piper/voices",
-        "/usr/share/piper-voices",
-        "/opt/piper-tts/voices",
+    # (file name, address, SHA-256, size in bytes). The engine files come from their official npm
+    # packages, served by jsDelivr; the voice from the Piper project's voice collection.
+    NPM = "https://cdn.jsdelivr.net/npm/"
+    VOICES = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
+    VOICE = "en_US-kathleen-medium"
+    FILES = [
+        (
+            "ort.wasm.min.js",
+            NPM + "onnxruntime-web@1.31.1/dist/ort.wasm.min.js",
+            "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443",
+            53796,
+        ),
+        (
+            "ort-wasm-simd-threaded.mjs",
+            NPM + "onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs",
+            "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+            24738,
+        ),
+        (
+            "ort-wasm-simd-threaded.wasm",
+            NPM + "onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm",
+            "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+            14848852,
+        ),
+        (
+            "piper_phonemize.js",
+            NPM + "@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js",
+            "fef0c2fc442d24fdef5c7c7cc37d5da2314407640fe11ab1bfe347c723dff19b",
+            120714,
+        ),
+        (
+            "piper_phonemize.wasm",
+            NPM + "@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm",
+            "b777cd107a91d2bcc6a1ea46f2c26a662a7407394fe84589198aeaa83dd7a9d6",
+            635212,
+        ),
+        (
+            "piper_phonemize.data",
+            NPM + "@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data",
+            "29f1025eb23a5b5c192cd14a6efbce4509402ff265405072ee6f7d1a09b78f8c",
+            18077249,
+        ),
+        (
+            VOICE + ".onnx",
+            VOICES + "en/en_US/kathleen/medium/" + VOICE + ".onnx",
+            "173115e17ff8efb7aa895a4957fb0bccf7c6d9048d82f8c5821902a68f959cc3",
+            None,  # size not known in advance; the fingerprint still decides
+        ),
+        (
+            VOICE + ".onnx.json",
+            VOICES + "en/en_US/kathleen/medium/" + VOICE + ".onnx.json",
+            "9cb87b28715abfe6d73a70df52283fe29849950ecce74d2c36556db91d93c124",
+            None,
+        ),
     ]
-    PREFERRED = ["en_US-lessac-high", "en_US-ryan-high", "en_US-amy-medium", "en_US-lessac-medium"]
+    TYPES = {
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+        ".wasm": "application/wasm",
+        ".json": "application/json",
+    }
 
-    def __init__(self, folder: str, environ=os.environ):
-        self.program = environ.get("COURSE_TTS_PIPER") or next(
-            (found for name in self.PROGRAMS if (found := shutil.which(os.path.expanduser(name)))), None
-        )
-        self.voice = environ.get("COURSE_TTS_VOICE") or self._find_voice(folder)
-        # Synthesis keeps a CPU core busy; one at a time is enough for one learner.
-        self.busy = threading.Lock()
+    def __init__(self, folder: str = None, files=None):
+        self.folder = folder or default_voice_folder()
+        self.files = files if files is not None else self.FILES
+        self.lock = threading.Lock()
+        self.progress = None  # while downloading: {"done": bytes, "file": name}
+        self.error = ""
 
-    def _find_voice(self, folder):
-        models = []
-        for d in self.VOICE_DIRS:
-            d = os.path.expanduser(d.format(folder=folder))
-            models += sorted(glob.glob(os.path.join(d, "**", "*.onnx"), recursive=True))
-        by_name = {os.path.basename(m)[: -len(".onnx")]: m for m in models}
-        english = [m for m in models if os.path.basename(m).startswith("en_")]
-        return (
-            next((by_name[n] for n in self.PREFERRED if n in by_name), None)
-            or (english or models or [None])[0]
-        )
+    def installed(self) -> bool:
+        return all(os.path.isfile(os.path.join(self.folder, name)) for name, *_ in self.files)
 
     def status(self) -> dict:
-        if not self.program:
-            return {"ok": False, "reason": "no_piper"}
-        if not self.voice or not os.path.isfile(self.voice):
-            return {"ok": False, "reason": "no_voice"}
-        return {"ok": True, "voice": os.path.basename(self.voice)[: -len(".onnx")]}
+        reply = {"installed": self.installed(), "voice": self.VOICE, "downloading": self.progress is not None}
+        if self.progress:
+            reply["progress"] = dict(self.progress)
+        if self.error:
+            reply["error"] = self.error
+        return reply
 
-    def speak(self, text: str) -> bytes:
-        """The text read aloud, as WAV audio. Raises BadRequest if Piper isn't usable."""
-        status = self.status()
-        if not status["ok"]:
-            raise BadRequest(503, status["reason"])
-        with self.busy, tempfile.TemporaryDirectory(prefix="course-voice-") as tmp:
-            wav = os.path.join(tmp, "speech.wav")
-            # The text goes in on stdin, never on the command line, and no shell is involved.
-            # Only -m and -f are used: both Piper versions (the original and piper1) accept them.
+    def start_download(self) -> None:
+        """Download the missing files in the background; status() reports progress."""
+        with self.lock:
+            if self.progress is not None:
+                return
+            self.progress, self.error = {"done": 0, "file": ""}, ""
+        threading.Thread(target=self._download_all, daemon=True).start()
+
+    def _download_all(self):
+        try:
+            os.makedirs(self.folder, exist_ok=True)
+            for name, url, sha256, _size in self.files:
+                path = os.path.join(self.folder, name)
+                if not os.path.isfile(path):
+                    self.progress["file"] = name
+                    self._download(url, path, sha256)
+        except Exception as e:  # report any failure to the page instead of dying silently
+            self.error = str(e)[:300]
+        finally:
+            self.progress = None
+
+    def _download(self, url, path, sha256):
+        digest = hashlib.sha256()
+        tmp = path + ".part"
+        try:
+            with urllib.request.urlopen(url, timeout=60) as reply, open(tmp, "wb") as out:
+                while chunk := reply.read(256 * 1024):
+                    digest.update(chunk)
+                    out.write(chunk)
+                    self.progress["done"] += len(chunk)
+            if digest.hexdigest() != sha256:
+                raise ValueError(f"{os.path.basename(path)} didn't match its fingerprint, so it was not used")
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+
+    def remove(self) -> None:
+        if self.progress is not None:
+            raise BadRequest(409, "still downloading")
+        for name, *_ in self.files:
             try:
-                done = subprocess.run(
-                    [self.program, "-m", self.voice, "-f", wav],
-                    input=text.encode("utf-8"),
-                    capture_output=True,
-                    timeout=60,
-                )
-            except (OSError, subprocess.TimeoutExpired) as e:
-                raise BadRequest(502, "piper didn't run: " + str(e)[:200]) from None
-            if done.returncode != 0 or not os.path.isfile(wav):
-                raise BadRequest(502, "piper failed: " + done.stderr.decode("utf-8", "replace")[-300:])
-            with open(wav, "rb") as f:
-                return f.read()
+                os.remove(os.path.join(self.folder, name))
+            except FileNotFoundError:
+                pass
+        self.error = ""
+
+    def file(self, name: str):
+        """(bytes, content type) of one downloaded file, or BadRequest. Only listed names are served."""
+        if name not in {n for n, *_ in self.files}:
+            raise BadRequest(404, "not found")
+        try:
+            with open(os.path.join(self.folder, name), "rb") as f:
+                data = f.read()
+        except OSError:
+            raise BadRequest(404, "not downloaded") from None
+        return data, self.TYPES.get(os.path.splitext(name)[1], "application/octet-stream")
+
+    @property
+    def total_bytes(self) -> int:
+        return sum(size or 0 for *_, size in self.files) + 64 * 1024 * 1024  # the voice is about 63 MB
+
+
+def default_voice_folder() -> str:
+    """Where the voice is kept: the usual per-user data folder on each system."""
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local")
+    elif sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(base, "course-voice")
 
 
 def chat_messages(request) -> list:
@@ -284,8 +373,8 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         ("POST", "/api/progress"): "post_progress",
         ("GET", "/api/ta"): "get_ta",
         ("POST", "/api/ta"): "post_ta",
-        ("GET", "/api/speak"): "get_speak",
-        ("POST", "/api/speak"): "post_speak",
+        ("GET", "/api/voicepack"): "get_voicepack",
+        ("POST", "/api/voicepack"): "post_voicepack",
     }
 
     # Python's defaults miss or vary on these depending on the system, and browsers refuse to run
@@ -314,15 +403,18 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
 
     def route(self, method: str) -> bool:
         """Answer the request if ROUTES has it; False if it doesn't."""
-        name = self.ROUTES.get((method, self.path.split("?")[0]))
+        path = self.path.split("?")[0]
+        name = self.ROUTES.get((method, path))
+        if name is None and method == "GET" and path.startswith("/voicepack/"):
+            name = "get_voicepack_file"
         if name is None:
             return False
         try:
             status, reply = getattr(self, name)()
         except BadRequest as e:
             status, reply = e.status, {"error": str(e)}
-        if isinstance(reply, bytes):
-            self.send_bytes(status, reply, "audio/wav")  # the only binary reply so far: speech
+        if isinstance(reply, tuple):
+            self.send_bytes(status, *reply)  # (bytes, content type): a voice file
         else:
             self.send_json(status, reply)
         return True
@@ -382,17 +474,22 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         request = self.read_json(MAX_TA_REQUEST_BYTES)
         return 200, self.server.ta.chat(chat_messages(request), want_json=bool(request.get("json")))
 
-    def get_speak(self):
-        return 200, self.server.voice.status()
+    def get_voicepack(self):
+        return 200, {**self.server.voicepack.status(), "size": self.server.voicepack.total_bytes}
 
-    def post_speak(self):
-        request = self.read_json(64 * 1024)
-        text = request.get("text") if isinstance(request, dict) else None
-        if not isinstance(text, str) or not text.strip():
+    def post_voicepack(self):
+        request = self.read_json(1024)
+        action = request.get("action") if isinstance(request, dict) else None
+        if action == "download":
+            self.server.voicepack.start_download()
+        elif action == "remove":
+            self.server.voicepack.remove()
+        else:
             raise BadRequest(400, "bad request")
-        if len(text) > MAX_SPEAK_CHARS:
-            raise BadRequest(413, "too long")
-        return 200, self.server.voice.speak(text)
+        return 200, self.server.voicepack.status()
+
+    def get_voicepack_file(self):
+        return 200, self.server.voicepack.file(self.path.split("?")[0].rsplit("/", 1)[-1])
 
 
 def _raise_keyboard_interrupt(signum, frame):
@@ -408,7 +505,7 @@ class CourseServer(http.server.ThreadingHTTPServer):
         self.progress = ProgressStore(folder)
         self.pidfile = PidFile(folder)
         self.ta = LocalTA()
-        self.voice = LocalVoice(folder)
+        self.voicepack = VoicePack()
         super().__init__(("127.0.0.1", port), handler)  # raises OSError if the port is taken
         self.port = self.server_address[1]  # the real port when 0 asked for any free one (tests)
 

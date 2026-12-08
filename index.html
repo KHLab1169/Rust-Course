@@ -24217,37 +24217,148 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         function () {},
       );
   } catch (e) {}
-  // The offline app's server can read aloud with Piper, a natural voice, when it's installed
-  // (see LocalVoice in courseapp.py). Ask once; the file:// page and the online page have no server.
-  var PIPER = false,
+  // The natural voice (Piper, run in a web worker; see voice-worker.js and VoicePack in courseapp.py).
+  // Only the offline app has it: its server downloads the voice on request and serves the files.
+  // VP is the server's answer about it (null: no server, such as the online page or file://).
+  var VP = null,
+    PIPER = false,
     SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-  if (!(window.claude && claude.use) && /^https?:$/.test(location.protocol)) {
-    fetch("api/speak")
+  function vpRefresh() {
+    return fetch("api/voicepack", { cache: "no-store" })
       .then(function (r) {
         return r.ok ? r.json() : null;
       })
       .then(function (st) {
-        PIPER = !!(st && st.ok);
+        VP = st;
+        PIPER = !!(st && st.installed);
+        vpPanel();
+        return st;
       })
       .catch(function () {});
   }
-  // Audio for paragraph k from the local server; kept so the next paragraph is ready in time.
+  if (!(window.claude && claude.use) && /^https?:$/.test(location.protocol)) vpRefresh();
+
+  // The worker loads the voice once, then turns each paragraph into a WAV file on request.
+  var VW = null,
+    vwReady = null,
+    vwNext = 1,
+    vwWait = {};
+  function voiceWorker() {
+    if (vwReady) return vwReady;
+    vwReady = new Promise(function (resolve, reject) {
+      VW = new Worker("voice-worker.js");
+      VW.onmessage = function (e) {
+        var m = e.data;
+        if (m.type === "ready") return resolve();
+        var w = m.id != null ? vwWait[m.id] : null;
+        if (m.type === "error" && !w) {
+          vwReady = null; // let a later Listen try again
+          return reject(new Error(m.message));
+        }
+        if (!w) return;
+        delete vwWait[m.id];
+        if (m.type === "audio") w.resolve(new Blob([m.wav], { type: "audio/wav" }));
+        else w.reject(new Error(m.message));
+      };
+      VW.postMessage({ type: "init", voice: VP.voice });
+    });
+    return vwReady;
+  }
+  // Audio for paragraph k; kept so the next paragraph is ready by the time the current one ends.
   function piperAudio(k) {
     if (!LS) return Promise.reject();
-    if (!LS.audio[k])
-      LS.audio[k] = fetch("api/speak", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: LS.texts[k] }),
-      }).then(function (r) {
-        if (!r.ok)
-          return r.json().then(function (j) {
-            throw new Error(j.error || "error " + r.status);
-          });
-        return r.blob();
+    if (!LS.audio[k]) {
+      var text = LS.texts[k];
+      LS.audio[k] = voiceWorker().then(function () {
+        return new Promise(function (resolve, reject) {
+          var id = vwNext++;
+          vwWait[id] = { resolve: resolve, reject: reject };
+          VW.postMessage({ type: "speak", id: id, text: text });
+        });
       });
+    }
     return LS.audio[k];
   }
+
+  // The "Natural voice" panel in the Grades view: get it, watch the download, or remove it.
+  function vpPanel() {
+    var host = document.getElementById("vpanel");
+    if (!host && VP && typeof currentView === "function" && currentView() === "grades") {
+      var anchor = document.getElementById("resetp");
+      if (!anchor) return;
+      anchor.insertAdjacentHTML(
+        "beforebegin",
+        '<section class="panel" id="vpanel" style="margin-top:20px"></section>',
+      );
+      host = document.getElementById("vpanel");
+    }
+    if (!host || !VP) return;
+    var mb = function (n) {
+      return Math.round(n / 1048576);
+    };
+    var body;
+    if (VP.downloading) {
+      var done = (VP.progress && VP.progress.done) || 0;
+      body =
+        '<p class="note">Downloading the natural voice: ' +
+        mb(done) +
+        " of about " +
+        mb(VP.size) +
+        ' MB.</p><progress max="' +
+        VP.size +
+        '" value="' +
+        done +
+        '" style="width:100%"></progress>';
+    } else if (VP.installed) {
+      body =
+        '<p class="note">On. <strong>Listen</strong> reads with a natural voice (' +
+        esc(VP.voice) +
+        "), entirely on this computer.</p>" +
+        '<div class="row"><button class="btn small" data-act="vpremove">Remove the natural voice</button></div>';
+    } else {
+      body =
+        '<p class="note">Your browser\'s own voices can sound robotic. Get a natural voice for <strong>Listen</strong>: one download of about ' +
+        mb(VP.size) +
+        " MB, kept on this computer for both courses. Each file is checked against its fingerprint before it is used.</p>" +
+        (VP.error
+          ? '<p class="note" style="color:var(--warn)">The last download failed: ' + esc(VP.error) + "</p>"
+          : "") +
+        '<div class="row"><button class="btn primary small" data-act="vpget">Get the natural voice</button></div>';
+    }
+    host.innerHTML = "<h2>Natural voice</h2>" + body;
+  }
+  function vpAction(action) {
+    return fetch("api/voicepack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: action }),
+    })
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (st) {
+        VP = Object.assign(VP || {}, st);
+        PIPER = !!st.installed;
+        vpPanel();
+        if (st.downloading) vpWatch();
+      })
+      .catch(function () {
+        toast("The course server didn't answer.");
+      });
+  }
+  function vpWatch() {
+    setTimeout(function () {
+      vpRefresh().then(function (st) {
+        if (st && st.downloading) vpWatch();
+        else if (st && st.installed) toast("The natural voice is ready. Press Listen on any lesson.");
+      });
+    }, 1000);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest('[data-act="vpget"],[data-act="vpremove"]');
+    if (b) vpAction(b.dataset.act === "vpget" ? "download" : "remove");
+  });
+
   function piperPlay(k) {
     if (!LS || k >= LS.texts.length) return lsStop();
     lsMark(k);
@@ -24281,7 +24392,9 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         LS.eng = "web";
         lsSpeakFrom(k);
         lsNotice(
-          "The Piper voice failed (" + ((err && err.message) || "error") + "); using your browser's voices.",
+          "The natural voice failed (" +
+            ((err && err.message) || "error") +
+            "); using your browser's voices.",
         );
         lsCheckVoices();
       },
@@ -24430,6 +24543,10 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     setTimeout(function () {
       if (!LS || LS.eng !== "web" || speechSynthesis.getVoices().length) return;
       speechSynthesis.cancel();
+      if (VP && !VP.installed)
+        return lsNotice(
+          'No speech voices found in this browser. Get the natural voice instead: in the Grades view, press "Get the natural voice" (one download, kept on this computer).',
+        );
       lsNotice(
         /Linux/.test(navigator.userAgent)
           ? "No speech voices found. Install speech-dispatcher and espeak-ng (Arch/CachyOS: sudo pacman -S speech-dispatcher espeak-ng), then restart the browser."
@@ -24576,6 +24693,9 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
   var _render = render;
   render = function () {
     var r = _render.apply(this, arguments);
+    try {
+      vpPanel();
+    } catch (e) {}
     try {
       if (typeof currentView === "function" && currentView() === "review" && !IV) {
         var host = document.querySelector(".rv") || document.querySelector("main");

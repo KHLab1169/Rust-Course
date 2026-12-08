@@ -33,3 +33,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke test
         run: node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
+      - name: Natural voice (downloads the real files, checks fingerprints, reads a lesson)
+        run: uv run python -m tools.voice_check
+        env:
+          VOICE_CHECK_LESSON: "3.2"
