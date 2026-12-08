@@ -127,25 +127,20 @@ A local model's feedback is useful but less sharp than Claude's; the online cour
 ### A natural voice for Listen, offline
 
 Online, **Listen** reads with Claude's voice. Offline, it uses your browser's voices, which on Linux
-come from espeak-ng and sound robotic. If [Piper](https://github.com/OHF-Voice/piper1-gpl) is installed,
-the offline app reads with it instead: a neural voice that runs on your own computer and sounds close
-to a person. Piper is made by the Open Home Foundation, the nonprofit behind Home Assistant.
-`start.py` says which voice it found when it starts.
+come from espeak-ng and sound robotic, or may be missing altogether. For a better one, open the
+**Grades** view and press **Get the natural voice**: the course downloads a natural voice once (about
+100 MB) and from then on reads with it, entirely on your computer, with nothing to install.
 
-1. Install Piper from the project's own release on PyPI, with pipx (on Arch-based systems pipx comes
-   from the official repositories: `sudo pacman -S python-pipx`):
-
-       pipx install piper-tts
-
-2. Download a voice from the project's voice collection,
-   [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices): both the `.onnx` and the
-   `.onnx.json` file, for example `en/en_US/lessac/medium/en_US-lessac-medium.onnx` and its `.json`.
-   The site has samples to compare voices.
-3. Put both files in `~/.local/share/piper-voices/` (it survives replacing the course folder), or in
-   a `voices` folder inside the course folder.
-
-To use a particular program or voice, set `COURSE_TTS_PIPER` and `COURSE_TTS_VOICE` before starting,
-for example `COURSE_TTS_VOICE=~/voices/en_US-ryan-high.onnx python3 start.py`.
+- The voice is Kathleen, from the [Piper](https://github.com/OHF-Voice/piper1-gpl) project's voice
+  collection; Piper is made by the Open Home Foundation, the nonprofit behind Home Assistant. It runs
+  inside the page through WebAssembly ([ONNX Runtime Web](https://onnxruntime.ai/) and
+  [piper-wasm](https://www.npmjs.com/package/@diffusionstudio/piper-wasm)).
+- Every downloaded file is checked against a SHA-256 fingerprint written into the course
+  (`VoicePack` in `courseapp.py`); a file that doesn't match is refused.
+- The files are kept outside the course folder, so they survive installing a newer course, and the
+  Python and Rust courses share them: `~/.local/share/course-voice` on Linux,
+  `~/Library/Application Support/course-voice` on macOS, `%LOCALAPPDATA%\course-voice` on Windows.
+- **Remove the natural voice** in the same panel deletes them again.
 
 
 

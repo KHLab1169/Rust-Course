@@ -5,12 +5,16 @@
 Each test starts a real server on a free port in a temporary folder, and talks to it over HTTP.
 """
 
+import functools
+import hashlib
 import http.client
+import http.server
 import json
 import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import unittest.mock
 import urllib.error
@@ -26,7 +30,7 @@ class ServerTest(unittest.TestCase):
         self.folder = tempfile.mkdtemp()
         self.server = courseapp.CourseServer(self.folder, 0)
         self.server.ta = courseapp.LocalTA({"OLLAMA_HOST": "http://127.0.0.1:9"})  # nothing listens there
-        self.server.voice = fake_voice(self.folder)
+        self.server.voicepack = courseapp.VoicePack(os.path.join(self.folder, "voice"), [])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.base = self.server.url.rstrip("/")
 
@@ -111,72 +115,78 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((status, reply), (503, {"error": "no_ollama"}))
         self.assertEqual(self.request("POST", "/api/ta", {"messages": []})[0], 400)
 
-    def test_speak(self):
-        self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": True, "voice": "en_US-test-medium"})
-        status, head, audio = self.request("POST", "/api/speak", {"text": "Hello there."})
-        self.assertEqual((status, head.get("Content-Type")), (200, "audio/wav"))
-        self.assertTrue(audio.startswith(b"RIFF"))
-        with open(os.path.join(self.folder, "spoken.txt"), encoding="utf-8") as f:
-            self.assertEqual(f.read(), "Hello there.")  # the text reached Piper on stdin
-
-    def test_speak_refuses(self):
+    def test_voicepack_status_and_files(self):
+        pack = self.server.voicepack = voice_pack(self.folder)
+        status, _, reply = self.request("GET", "/api/voicepack")
+        self.assertEqual((status, reply["installed"], reply["downloading"]), (200, False, False))
+        self.assertEqual(self.request("GET", "/voicepack/a.js")[0], 404)  # not downloaded yet
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(self.request("GET", "/api/voicepack")[2]["installed"])
+        status, head, body = self.request("GET", "/voicepack/a.js", content_type=None)
         self.assertEqual(
-            self.request("POST", "/api/speak", {"text": "hi"}, origin="https://evil.example")[0], 403
+            (status, head.get("Content-Type"), body), (200, "text/javascript", b"console.log(1)")
         )
-        self.assertEqual(self.request("POST", "/api/speak", {"text": "  "})[0], 400)
-        self.assertEqual(self.request("POST", "/api/speak", {"words": "hi"})[0], 400)
-        too_long = "a" * (courseapp.MAX_SPEAK_CHARS + 1)
-        self.assertEqual(self.request("POST", "/api/speak", {"text": too_long})[0], 413)
+        self.assertEqual(self.request("GET", "/voicepack/../courseapp.py")[0], 404)  # only listed files
+        self.assertEqual(self.request("GET", "/voicepack/other.js")[0], 404)
 
-    def test_speak_without_piper(self):
-        self.server.voice.program = None
-        self.assertEqual(self.request("GET", "/api/speak")[2], {"ok": False, "reason": "no_piper"})
+    def test_voicepack_actions(self):
+        self.server.voicepack = voice_pack(self.folder)
+        self.assertEqual(self.request("POST", "/api/voicepack", {"action": "download"})[0], 200)
+        wait_for(lambda: self.server.voicepack.installed())
+        self.assertEqual(self.request("POST", "/api/voicepack", {"action": "remove"})[2]["installed"], False)
+        self.assertEqual(self.request("POST", "/api/voicepack", {"action": "fly"})[0], 400)
         self.assertEqual(
-            self.request("POST", "/api/speak", {"text": "hi"})[0:3:2], (503, {"error": "no_piper"})
+            self.request("POST", "/api/voicepack", {"action": "download"}, origin="https://evil.example")[0],
+            403,
         )
 
 
-def fake_voice(folder):
-    """A LocalVoice whose "piper" is a small script: it saves the text it was given and writes a
-    tiny WAV file where -f says, the way the real program does."""
-    script = os.path.join(folder, "fake-piper")
-    with open(script, "w") as f:
-        f.write(
-            "#!/bin/sh\n"
-            'while [ $# -gt 0 ]; do [ "$1" = -f ] && out="$2"; shift; done\n'
-            f'cat > "{folder}/spoken.txt"\n'
-            "printf 'RIFF....WAVEfmt ' > \"$out\"\n"
-        )
-    os.chmod(script, 0o755)
-    model = os.path.join(folder, "voices", "en_US-test-medium.onnx")
-    os.makedirs(os.path.dirname(model))
-    open(model, "wb").close()
-    return courseapp.LocalVoice(folder, {"COURSE_TTS_PIPER": script})
+def wait_for(condition, seconds=10):
+    deadline = time.time() + seconds
+    while not condition():
+        if time.time() > deadline:
+            raise AssertionError("timed out")
+        time.sleep(0.05)
 
 
-class VoiceSearchTest(unittest.TestCase):
-    def test_prefers_known_english_voices(self):
+def voice_pack(folder, files=None):
+    """A VoicePack whose files come from a small local server, like the real one from the internet."""
+    src = os.path.join(folder, "upstream")
+    os.makedirs(src, exist_ok=True)
+    files = files or {"a.js": b"console.log(1)", "b.onnx": b"\0model"}
+    for name, data in files.items():
+        with open(os.path.join(src, name), "wb") as f:
+            f.write(data)
+    upstream = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietFiles, directory=src))
+    threading.Thread(target=upstream.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{upstream.server_address[1]}/"
+    listed = [(n, base + n, hashlib.sha256(d).hexdigest(), len(d)) for n, d in files.items()]
+    return courseapp.VoicePack(os.path.join(folder, "voice"), listed)
+
+
+class QuietFiles(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class VoicePackTest(unittest.TestCase):
+    def test_refuses_a_file_that_does_not_match_its_fingerprint(self):
         folder = tempfile.mkdtemp()
-        for name in ("de_DE-thorsten-medium", "en_GB-alan-low", "en_US-amy-medium"):
-            path = os.path.join(folder, "voices", name.split("-")[0], name + ".onnx")
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            open(path, "wb").close()
-        # Look only in the test folder, not in voices installed on this computer.
-        with unittest.mock.patch.object(courseapp.LocalVoice, "VOICE_DIRS", ["{folder}/voices"]):
-            voice = courseapp.LocalVoice(folder, {"COURSE_TTS_PIPER": "/bin/true"})
-        self.assertTrue(voice.voice.endswith("en_US-amy-medium.onnx"))
+        pack = voice_pack(folder)
+        name, url, _, size = pack.files[1]
+        pack.files[1] = (name, url, "0" * 64, size)  # as if the file had been changed on the way
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertFalse(pack.installed())
+        self.assertIn("fingerprint", pack.status()["error"])
+        self.assertFalse(os.path.exists(os.path.join(pack.folder, "b.onnx")))
+        self.assertFalse(os.path.exists(os.path.join(pack.folder, "b.onnx.part")))
 
-    def test_finds_piper_installed_by_pipx(self):
-        # Started from the app menu, the course doesn't get a terminal's PATH; ~/.local/bin is
-        # where pipx puts piper, so it's checked directly.
-        home = tempfile.mkdtemp()
-        program = os.path.join(home, ".local", "bin", "piper")
-        os.makedirs(os.path.dirname(program))
-        with open(program, "w") as f:
-            f.write("#!/bin/sh\n")
-        os.chmod(program, 0o755)
-        with unittest.mock.patch.dict(os.environ, {"HOME": home, "PATH": "/nonexistent"}):
-            self.assertEqual(courseapp.LocalVoice(home, {}).program, program)
+    def test_default_folder_is_outside_the_course(self):
+        with unittest.mock.patch.dict(os.environ, {"XDG_DATA_HOME": "/data"}):
+            if os.name != "nt" and sys.platform != "darwin":
+                self.assertEqual(courseapp.default_voice_folder(), "/data/course-voice")
 
 
 class PidFileTest(unittest.TestCase):
