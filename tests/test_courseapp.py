@@ -166,6 +166,18 @@ class VoiceSearchTest(unittest.TestCase):
             voice = courseapp.LocalVoice(folder, {"COURSE_TTS_PIPER": "/bin/true"})
         self.assertTrue(voice.voice.endswith("en_US-amy-medium.onnx"))
 
+    def test_finds_piper_installed_by_pipx(self):
+        # Started from the app menu, the course doesn't get a terminal's PATH; ~/.local/bin is
+        # where pipx puts piper, so it's checked directly.
+        home = tempfile.mkdtemp()
+        program = os.path.join(home, ".local", "bin", "piper")
+        os.makedirs(os.path.dirname(program))
+        with open(program, "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(program, 0o755)
+        with unittest.mock.patch.dict(os.environ, {"HOME": home, "PATH": "/nonexistent"}):
+            self.assertEqual(courseapp.LocalVoice(home, {}).program, program)
+
 
 class PidFileTest(unittest.TestCase):
     def test_stop_with_nothing_running(self):

@@ -193,7 +193,9 @@ class LocalVoice:
                          preferring the voices in PREFERRED
     """
 
-    PROGRAMS = ["piper-tts", "piper", "/opt/piper-tts/piper"]
+    # ~/.local/bin is where pipx installs it; it's listed explicitly because a course started from
+    # the desktop's app menu doesn't get the PATH that a terminal's shell sets up.
+    PROGRAMS = ["piper-tts", "piper", "~/.local/bin/piper", "/opt/piper-tts/piper"]
     VOICE_DIRS = [
         "{folder}/voices",
         "~/.local/share/piper-voices",
@@ -205,7 +207,7 @@ class LocalVoice:
 
     def __init__(self, folder: str, environ=os.environ):
         self.program = environ.get("COURSE_TTS_PIPER") or next(
-            (found for name in self.PROGRAMS if (found := shutil.which(name))), None
+            (found for name in self.PROGRAMS if (found := shutil.which(os.path.expanduser(name)))), None
         )
         self.voice = environ.get("COURSE_TTS_VOICE") or self._find_voice(folder)
         # Synthesis keeps a CPU core busy; one at a time is enough for one learner.
