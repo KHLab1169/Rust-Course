@@ -13,9 +13,51 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 
 EDITION = "2024"
 RUN_SECONDS = 10
+# The most output kept from one run. A program stuck in a loop around println! can print gigabytes in
+# RUN_SECONDS; it is stopped once it passes this, so the server never holds more than this in memory.
+MAX_OUTPUT_BYTES = 1024 * 1024
+TOO_MUCH = "[stopped: the program printed over 1 MB (an endless loop around println!?)]"
+
+
+def _run_capped(cmd, cwd, env=None):
+    """Run a compiled program for at most RUN_SECONDS, keeping at most MAX_OUTPUT_BYTES of its output.
+    Returns (stdout, stderr, returncode, why) where why is "", "timeout" or "too_much"."""
+    proc = subprocess.Popen(
+        cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    )
+    kept = {"stdout": bytearray(), "stderr": bytearray()}
+    too_much = threading.Event()
+
+    def drain(name, pipe):
+        buf = kept[name]
+        while chunk := pipe.read1(64 * 1024):
+            buf += chunk
+            if len(kept["stdout"]) + len(kept["stderr"]) > MAX_OUTPUT_BYTES:
+                too_much.set()
+                proc.kill()
+                break
+        pipe.close()
+
+    readers = [threading.Thread(target=drain, args=(n, getattr(proc, n)), daemon=True) for n in kept]
+    for r in readers:
+        r.start()
+    why = ""
+    try:
+        proc.wait(timeout=RUN_SECONDS)
+    except subprocess.TimeoutExpired:
+        why = "timeout"
+        proc.kill()
+        proc.wait()
+    for r in readers:
+        r.join(timeout=5)
+    if too_much.is_set():
+        why = "too_much"
+    text = {n: bytes(b[:MAX_OUTPUT_BYTES]).decode("utf-8", "replace") for n, b in kept.items()}
+    return text["stdout"], text["stderr"], proc.returncode, why
 
 
 def tool(name):
@@ -149,6 +191,11 @@ def _parse_run(stdout, spec, n_learner=0):
         re.M | re.S,
     ):
         blocks[m.group(1)] = m.group(2)
+    unfinished = (
+        "Did not finish: the program printed over 1 MB (an endless loop around println!?)"
+        if TOO_MUCH in stdout
+        else "Did not finish: the program stopped or took too long (an endless loop?)"
+    )
     tests = []
     for fn, human in names.items():
         if fn not in status_of:
@@ -156,7 +203,7 @@ def _parse_run(stdout, spec, n_learner=0):
                 {
                     "name": human,
                     "ok": False,
-                    "msg": "Did not finish: the program stopped or took too long (an endless loop?)",
+                    "msg": unfinished,
                     "detail": [],
                 }
             )
@@ -230,19 +277,14 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
         text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in pick[:3]) or cp.stderr[-2000:]
         line = _primary_line(mine[0]) - n_learner_from if mine else 0
         return {"error": text, "errline": line, "tests": None, "compile": True, "yours": bool(mine)}, ""
-    try:
-        rp = subprocess.run(
-            [exe, "--test-threads=1", "--color", "never"],
-            capture_output=True,
-            text=True,
-            timeout=RUN_SECONDS,
-            cwd=tmp,
-            env=dict(os.environ, RUST_BACKTRACE="0"),
-        )
-        return None, rp.stdout
-    except subprocess.TimeoutExpired as e:
-        out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-        return None, out + f"\n[stopped after {RUN_SECONDS} seconds]"
+    out, _, _, why = _run_capped(
+        [exe, "--test-threads=1", "--color", "never"], tmp, dict(os.environ, RUST_BACKTRACE="0")
+    )
+    if why == "timeout":
+        out += f"\n[stopped after {RUN_SECONDS} seconds]"
+    elif why == "too_much":
+        out += "\n" + TOO_MUCH
+    return None, out
 
 
 def _learner_results(stdout):
@@ -281,7 +323,7 @@ def grade_mutation(code, spec, rustc, tmp):
     for k, mut in enumerate(spec["mutation"]["mutants"]):
         merr, mout = _build_and_run(rustc, tmp, mut["code"].rstrip("\n") + "\n\n" + code, 10**9, 10**9)
         mres = _learner_results(mout) if not merr else {}
-        killed = bool(merr) or any(v == "FAILED" for v in mres.values()) or "[stopped after" in mout
+        killed = bool(merr) or any(v == "FAILED" for v in mres.values()) or "\n[stopped" in mout
         tests.append(
             {
                 "name": spec["cases"][k + 1]["name"],
@@ -387,20 +429,11 @@ def run(code, workdir=None):
                 return {"error": CRATE_HINT.format(crates=", ".join(crates))}
             text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in errs[:3]) or cp.stderr[-2000:]
             return {"error": "It doesn't compile:\n\n" + text}
-        try:
-            rp = subprocess.run(
-                [exe],
-                capture_output=True,
-                text=True,
-                timeout=RUN_SECONDS,
-                cwd=tmp,
-                stdin=subprocess.DEVNULL,
-                env=dict(os.environ, RUST_BACKTRACE="0"),
-            )
-            out, err, code_ = rp.stdout, rp.stderr, rp.returncode
-        except subprocess.TimeoutExpired as e:
-            out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        out, err, code_, why = _run_capped([exe], tmp, dict(os.environ, RUST_BACKTRACE="0"))
+        if why == "timeout":
             err, code_ = f"[stopped after {RUN_SECONDS} seconds]", -1
+        elif why == "too_much":
+            err, code_ = TOO_MUCH, -1
         return {"stdout": out[:20000], "stderr": err[:20000], "code": code_, "error": ""}
     finally:
         if not workdir:

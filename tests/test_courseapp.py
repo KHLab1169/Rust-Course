@@ -9,8 +9,11 @@ import functools
 import hashlib
 import http.client
 import http.server
+import io
 import json
 import os
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -76,6 +79,63 @@ class ServerTest(unittest.TestCase):
         reply = self.request("GET", "/api/progress")[2]
         self.assertIsNone(reply["data"])
         self.assertIn("warning", reply)
+
+    def test_missing_or_damaged_progress_falls_back_to_the_backup(self):
+        first, second = {"state": {"done": ["1.1"]}}, {"state": {"done": ["1.1", "1.2"]}}
+        self.request("POST", "/api/progress", first)
+        self.request("POST", "/api/progress", second)
+        main = os.path.join(self.folder, "my-progress.json")
+        with open(main, "w") as f:
+            f.write("{not json")
+        reply = self.request("GET", "/api/progress")[2]
+        self.assertEqual(reply["data"], first)
+        self.assertIn("backup", reply["warning"])
+        os.remove(main)
+        self.assertEqual(self.request("GET", "/api/progress")[2]["data"], first)
+
+    def test_saves_at_the_same_time_all_succeed(self):
+        # Two tabs, or the save on closing a tab, can arrive together; none may fail, and the
+        # progress file must exist and be whole afterwards.
+        statuses = []
+
+        def save(i):
+            statuses.append(
+                self.request("POST", "/api/progress", {"state": {"i": i, "pad": "x" * 200_000}})[0]
+            )
+
+        threads = [threading.Thread(target=save, args=(i,)) for i in range(12)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(statuses, [200] * 12)
+        for name in ("my-progress.json", "my-progress.bak.json"):
+            with open(os.path.join(self.folder, name), encoding="utf-8") as f:
+                self.assertIn(json.load(f)["state"]["i"], range(12))
+        self.assertEqual([n for n in os.listdir(self.folder) if n.endswith(".tmp")], [])
+
+    def test_other_host_names_are_refused(self):
+        # DNS rebinding: a website points its own name at 127.0.0.1, and its page could then read
+        # the replies. Such requests carry the website's name in the Host header.
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.port, timeout=10)
+        for path in ("/api/progress", "/my-progress.json", "/"):
+            conn.request("GET", path, headers={"Host": f"evil.example:{self.server.port}"})
+            reply = conn.getresponse()
+            reply.read()
+            self.assertEqual(reply.status, 403, path)
+        conn.request("GET", "/api/progress", headers={"Host": f"localhost:{self.server.port}"})
+        reply = conn.getresponse()
+        reply.read()
+        self.assertEqual(reply.status, 200)
+        conn.close()
+
+    def test_stop_checks_the_server_before_stopping_it(self):
+        pidfile = courseapp.PidFile(self.folder)
+        pidfile.write(self.server.port)
+        with unittest.mock.patch.object(courseapp.os, "kill") as kill:
+            self.assertTrue(pidfile.stop_server())
+        kill.assert_called_once_with(os.getpid(), courseapp.signal.SIGTERM)
+        self.assertFalse(os.path.exists(pidfile.path))
 
     def test_other_websites_cannot_write(self):
         body = {"state": {}}
@@ -196,11 +256,76 @@ class PidFileTest(unittest.TestCase):
 
     def test_write_and_clear(self):
         pidfile = courseapp.PidFile(tempfile.mkdtemp())
-        pidfile.write()
+        pidfile.write(8765)
         with open(pidfile.path) as f:
-            self.assertEqual(int(f.read()), os.getpid())
+            self.assertEqual(f.read().split(), [str(os.getpid()), "8765"])
         pidfile.clear()
         self.assertFalse(os.path.exists(pidfile.path))
+
+    def test_a_left_over_file_does_not_stop_another_program(self):
+        # The course crashed and left its file; the system has since given the process id to
+        # another program. Nothing answers on the course's port, so nothing may be stopped.
+        other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            pidfile = courseapp.PidFile(tempfile.mkdtemp())
+            with open(pidfile.path, "w") as f:
+                f.write(f"{other.pid} {free_port()}")
+            self.assertFalse(pidfile.stop_server())
+            self.assertIsNone(other.poll())
+            self.assertFalse(os.path.exists(pidfile.path))
+        finally:
+            other.kill()
+            other.wait()
+
+    def test_an_old_file_without_a_port_stops_nothing(self):
+        pidfile = courseapp.PidFile(tempfile.mkdtemp())
+        with open(pidfile.path, "w") as f:
+            f.write(str(os.getpid()))
+        with unittest.mock.patch.object(courseapp.os, "kill") as kill:
+            self.assertFalse(pidfile.stop_server())
+        kill.assert_not_called()
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class LocalTATest(unittest.TestCase):
+    def test_ollama_address(self):
+        for given, wanted in [
+            ("", "http://127.0.0.1:11434"),
+            ("0.0.0.0", "http://127.0.0.1:11434"),
+            ("0.0.0.0:11434", "http://127.0.0.1:11434"),
+            ("localhost:9999", "http://localhost:9999"),
+            ("gpu-box", "http://gpu-box:11434"),
+            ("http://gpu-box", "http://gpu-box:80"),
+            ("https://ollama.example/api/", "https://ollama.example:443/api"),
+            ("[::1]:11434", "http://[::1]:11434"),
+        ]:
+            self.assertEqual(courseapp.ollama_url(given), wanted, given)
+
+    def status_with(self, environ, models):
+        reply = unittest.mock.MagicMock()
+        reply.__enter__.return_value = io.BytesIO(
+            json.dumps({"models": [{"name": m} for m in models]}).encode()
+        )
+        with unittest.mock.patch.object(courseapp.urllib.request, "urlopen", return_value=reply):
+            return courseapp.LocalTA(environ).status()
+
+    def test_model_choice(self):
+        installed = ["qwen2.5-coder:14b", "llama3.1:8b"]
+        # A name without a tag picks the installed variant, not ":latest" (which isn't installed).
+        self.assertEqual(
+            self.status_with({"COURSE_TA_MODEL": "qwen2.5-coder"}, installed)["model"], "qwen2.5-coder:14b"
+        )
+        self.assertEqual(
+            self.status_with({"COURSE_TA_MODEL": "llama3.1:8b"}, installed)["model"], "llama3.1:8b"
+        )
+        missing = self.status_with({"COURSE_TA_MODEL": "gemma3"}, installed)
+        self.assertEqual((missing["ok"], missing["reason"]), (False, "model_missing"))
+        self.assertEqual(self.status_with({}, installed)["model"], "qwen2.5-coder:14b")
 
 
 class ChatMessagesTest(unittest.TestCase):
