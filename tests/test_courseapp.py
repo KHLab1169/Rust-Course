@@ -286,6 +286,96 @@ class PidFileTest(unittest.TestCase):
         kill.assert_not_called()
 
 
+class OlderCourseHandler(courseapp.CourseHandler):
+    """A course server as versions before December 2026 ran it: no /api/pid."""
+
+    ROUTES = {key: name for key, name in courseapp.CourseHandler.ROUTES.items() if name != "get_pid"}
+
+
+class StopOlderVersionsTest(unittest.TestCase):
+    """Learners install a new version while the old one still runs; "Stop the course" must still work,
+    and must never stop a program that isn't the course."""
+
+    def serve(self, handler):
+        """A server on a free port, running until the test ends; returns its port."""
+        if handler is QuietFiles:
+            server = http.server.ThreadingHTTPServer(
+                ("127.0.0.1", 0), functools.partial(QuietFiles, directory=tempfile.mkdtemp())
+            )
+        else:
+            server = courseapp.CourseServer(tempfile.mkdtemp(), 0, handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server.server_address[1]
+
+    def stop(self, contents, port):
+        """stop_server(port) with .server.pid holding contents; (result, pids it tried to stop)."""
+        pidfile = courseapp.PidFile(tempfile.mkdtemp())
+        with open(pidfile.path, "w") as f:
+            f.write(contents)
+        with unittest.mock.patch.object(courseapp.os, "kill") as kill:
+            result = pidfile.stop_server(port)
+        self.assertFalse(os.path.exists(pidfile.path))
+        return result, [c.args[0] for c in kill.call_args_list]
+
+    def test_what_answers_on_a_port(self):
+        self.assertEqual(courseapp.course_at(self.serve(courseapp.CourseHandler)), "current")
+        self.assertEqual(courseapp.course_at(self.serve(OlderCourseHandler)), "older")
+        self.assertEqual(courseapp.course_at(self.serve(QuietFiles)), "")
+        self.assertEqual(courseapp.course_at(free_port()), "")
+
+    def test_old_file_and_older_server_on_the_course_port(self):
+        self.assertEqual(self.stop("424242", self.serve(OlderCourseHandler)), (True, [424242]))
+
+    def test_old_file_with_nothing_on_the_port(self):
+        self.assertEqual(self.stop("424242", free_port()), (False, []))
+
+    def test_old_file_with_another_program_on_the_port(self):
+        self.assertEqual(self.stop("424242", self.serve(QuietFiles)), (False, []))
+
+    def test_new_file_with_another_program_on_the_port(self):
+        self.assertEqual(self.stop(f"424242 {self.serve(QuietFiles)}", None), (False, []))
+
+    def test_new_file_and_current_server_with_another_pid(self):
+        # The file is left over from a crash; a newer server now runs there with its own pid.
+        self.assertEqual(self.stop(f"424242 {self.serve(courseapp.CourseHandler)}", None), (False, []))
+
+    def test_new_file_and_current_server(self):
+        port = self.serve(courseapp.CourseHandler)
+        self.assertEqual(self.stop(f"{os.getpid()} {port}", None), (True, [os.getpid()]))
+
+    def run_start(self, port, argv):
+        """start.main(argv) with this test's port and an empty course folder; (exit code, printed)."""
+        printed = io.StringIO()
+        with (
+            unittest.mock.patch.object(start, "PORT", port),
+            unittest.mock.patch.object(start, "HERE", tempfile.mkdtemp()),
+            unittest.mock.patch.object(start.webbrowser, "open") as browser,
+            unittest.mock.patch.object(sys, "stdout", printed),
+        ):
+            code = start.main(argv)
+        return code, printed.getvalue(), browser.called
+
+    def test_busy_port_held_by_an_older_course(self):
+        port = self.serve(OlderCourseHandler)
+        code, printed, opened = self.run_start(port, [])
+        self.assertEqual((code, opened), (0, True))  # opens the running course
+        self.assertIn("older version", printed)
+        self.assertIn("start.py --stop", printed)
+        self.assertEqual(self.run_start(port, ["--no-browser"])[2], False)
+
+    def test_busy_port_held_by_another_program(self):
+        code, printed, opened = self.run_start(self.serve(QuietFiles), ["--no-browser"])
+        self.assertEqual((code, opened), (1, False))
+        self.assertIn("another program", printed)
+
+    def test_stop_points_to_a_copy_started_elsewhere(self):
+        code, printed, _ = self.run_start(self.serve(OlderCourseHandler), ["--stop"])
+        self.assertEqual(code, 0)
+        self.assertIn("another folder", printed)
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
