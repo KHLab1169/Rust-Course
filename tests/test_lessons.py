@@ -63,6 +63,96 @@ class TestsFileTest(unittest.TestCase):
                 lessons.parse_tests(path)
 
 
+class ChapterRoundTripTest(unittest.TestCase):
+    def test_every_field_reads_back(self):
+        """A chapter using each optional field: written to a folder, it reads back the same."""
+        chapter = {
+            "id": "z1",
+            "n": "Z1",
+            "t": "Odd corners",
+            "repo": "corner-shop",  # Track 3 chapters have a repository, and Track 2 ones no book
+            "goal": "Cover every field.",
+            "res": [],
+            "items": [
+                {
+                    "id": "Z1.1",
+                    "t": "Corners",
+                    "min": 20,
+                    "learn": "What this is about.",
+                    "kind": "lesson",
+                    "ex": [{"id": "Z1.1a", "t": "Count", "p": "Print 1."}],
+                }
+            ],
+        }
+        output = 'name,total\r\n"Tea, green",7.5\r\n'  # what csv.writer prints
+        content = {
+            "lessons": {
+                "Z1.1": {
+                    # no "lang": the page takes it as Python
+                    "example": {"title": "One", "code": "print(1)\n", "output": "1\n", "note": "A note."},
+                    "exercises": {
+                        "Z1.1a": {
+                            "lang": "python",
+                            "hints": ["Use print."],
+                            "explain": "Prints.",
+                            "solution": "print(1)\n",
+                        }
+                    },
+                }
+            },
+            "deep": {
+                "Z1.1": {
+                    "idea": ["An idea."],
+                    "how": ["A step."],
+                    "examples": [
+                        {"lang": "python", "title": "CSV", "code": "...\n", "note": "N.", "output": output},
+                        {
+                            "lang": "xml",
+                            "title": "Timing",
+                            "code": "<a/>\n",
+                            "note": "N.",
+                            "output": "0.2 s\n",
+                            "sample": True,
+                        },
+                    ],
+                    "mistakes": ["A mistake."],
+                    "keys": ["A key point."],
+                }
+            },
+            "checks": {},
+            "grade": {
+                "Z1.1a": {
+                    "main": True,
+                    "starter": "",
+                    "partial": True,
+                    "cases": [{"name": "Prints", "check": "assert out\n"}],
+                }
+            },
+            "chk": {"Z1.1a": ["It prints 1", "It has a test"]},
+            "quiz": {},
+            "recaps": {
+                "z1": {
+                    "summary": ["Done."],
+                    "functions": [["a | b", "Either a or b"]],
+                    "next": "Onwards.",
+                    "explore": ["Try more."],
+                    "repo": "corner-shop",
+                    "cv": ["Built corner-shop."],
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp) / "z1-odd-corners"
+            lessons.write_chapter(folder, chapter, content, {"Z1.1a": ["print(2)\n"]})
+            back = lessons.read_chapter(folder)
+        self.assertEqual(back["entry"], chapter)
+        self.assertEqual(back["wrong"], {"Z1.1a": ["print(2)\n"]})
+        want = lessons.normalized(content)
+        got = lessons.normalized(back["content"])
+        for section in lessons.CONTENT_SECTIONS:
+            self.assertEqual(lessons.differences(want[section], got[section], section), [], section)
+
+
 class CourseDataTest(unittest.TestCase):
     def test_converted_chapters_split_back_to_what_is_committed(self):
         """Loading then saving the course data changes nothing, so the tools can't drift."""
