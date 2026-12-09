@@ -4,14 +4,14 @@ My self-study Rust course, as a standalone app that runs on my own computer.
 
 - **Track 1** follows [The Rust Programming Language](https://doc.rust-lang.org/book/), all 21 chapters (the online book;
   printed as the 3rd edition by No Starch Press, covering the Rust 2024 edition)
-- **Track 2** follows [roadmap.sh/rust](https://roadmap.sh/rust), 12 modules, plus **RS295 Career toolkit**: CI for Rust,
+- **Track 2** follows [roadmap.sh/rust](https://roadmap.sh/rust), 12 modules (concurrency and async go down to how futures and executors work, with a link-checker mini-project), plus **RS295 Career toolkit**: CI for Rust,
   Rust inside Python with PyO3 and maturin, the testing toolbox (proptest, insta, cargo-fuzz, coverage, cargo-mutants),
   flaky tests, and interview drills; and **RS205 The wider ecosystem**: the roadmap.sh topics the other
   modules only mention (cryptography, actix-web and Rocket, CLI and terminal crates, QUIC, other runtimes and
   Wasmer, games with Bevy, embedded with embedded-hal and rppal, desktop apps with Tauri and gtk-rs)
 - **Track 3** is six portfolio projects (load tester, flaky-test detector, intrusion detector, axum API, key-value store, WebAssembly)
 
-142 lessons and 354 exercises with worked examples, hints, solutions and explanations, plus chapter quizzes, midterms, finals and grades.
+151 lessons and 392 exercises (112 autograded) with worked examples, hints, solutions and explanations, plus chapter quizzes, midterms, finals and grades.
 
 ## Features
 
