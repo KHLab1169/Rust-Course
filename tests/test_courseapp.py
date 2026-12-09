@@ -309,14 +309,15 @@ class StopOlderVersionsTest(unittest.TestCase):
         self.addCleanup(server.shutdown)
         return server.server_address[1]
 
-    def stop(self, contents, port):
-        """stop_server(port) with .server.pid holding contents; (result, pids it tried to stop)."""
+    def stop(self, contents, port, kept=False):
+        """stop_server(port) with .server.pid holding contents; (result, pids it tried to stop).
+        kept: whether the file should still be there afterwards (it couldn't be shown out of date)."""
         pidfile = courseapp.PidFile(tempfile.mkdtemp())
         with open(pidfile.path, "w") as f:
             f.write(contents)
         with unittest.mock.patch.object(courseapp.os, "kill") as kill:
             result = pidfile.stop_server(port)
-        self.assertFalse(os.path.exists(pidfile.path))
+        self.assertEqual(os.path.exists(pidfile.path), kept)
         return result, [c.args[0] for c in kill.call_args_list]
 
     def test_what_answers_on_a_port(self):
@@ -331,11 +332,25 @@ class StopOlderVersionsTest(unittest.TestCase):
     def test_old_file_with_nothing_on_the_port(self):
         self.assertEqual(self.stop("424242", free_port()), (False, []))
 
+    # Something listens on the port but doesn't answer as the course: nothing is stopped, and the file
+    # stays, because that could be the course itself, hung or out of reach, and a later --stop may work.
     def test_old_file_with_another_program_on_the_port(self):
-        self.assertEqual(self.stop("424242", self.serve(QuietFiles)), (False, []))
+        self.assertEqual(self.stop("424242", self.serve(QuietFiles), kept=True), (False, []))
 
     def test_new_file_with_another_program_on_the_port(self):
-        self.assertEqual(self.stop(f"424242 {self.serve(QuietFiles)}", None), (False, []))
+        self.assertEqual(self.stop(f"424242 {self.serve(QuietFiles)}", None, kept=True), (False, []))
+
+    def test_new_file_and_a_server_that_never_answers(self):
+        port = self.serve_silently()
+        self.assertEqual(self.stop(f"424242 {port}", None, kept=True), (False, []))
+
+    def serve_silently(self):
+        """A port that accepts connections and never answers; returns the port."""
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        self.addCleanup(listener.close)
+        return listener.getsockname()[1]
 
     def test_new_file_and_current_server_with_another_pid(self):
         # The file is left over from a crash; a newer server now runs there with its own pid.
@@ -344,6 +359,18 @@ class StopOlderVersionsTest(unittest.TestCase):
     def test_new_file_and_current_server(self):
         port = self.serve(courseapp.CourseHandler)
         self.assertEqual(self.stop(f"{os.getpid()} {port}", None), (True, [os.getpid()]))
+
+    def test_a_proxy_setting_doesnt_hide_the_running_course(self):
+        # urllib sends requests through http_proxy, even to 127.0.0.1; here the proxy is a port where
+        # nothing listens. urllib keeps its default opener once built, so make it read the setting again.
+        port = self.serve(courseapp.CourseHandler)
+        dead_proxy = f"http://127.0.0.1:{free_port()}"
+        with (
+            unittest.mock.patch.dict(os.environ, {"http_proxy": dead_proxy, "HTTP_PROXY": dead_proxy}),
+            unittest.mock.patch.object(urllib.request, "_opener", None),
+        ):
+            self.assertEqual(courseapp.course_at(port), "current")
+            self.assertEqual(self.stop(f"{os.getpid()} {port}", None), (True, [os.getpid()]))
 
     def run_start(self, port, argv):
         """start.main(argv) with this test's port and an empty course folder; (exit code, printed)."""
@@ -401,7 +428,7 @@ class LocalTATest(unittest.TestCase):
         reply.__enter__.return_value = io.BytesIO(
             json.dumps({"models": [{"name": m} for m in models]}).encode()
         )
-        with unittest.mock.patch.object(courseapp.urllib.request, "urlopen", return_value=reply):
+        with unittest.mock.patch.object(courseapp, "_open", return_value=reply):
             return courseapp.LocalTA(environ).status()
 
     def test_model_choice(self):

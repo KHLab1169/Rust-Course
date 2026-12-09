@@ -22,6 +22,7 @@ import json
 import os
 import shutil
 import signal
+import socket
 import sys
 import tempfile
 import threading
@@ -137,12 +138,12 @@ class PidFile:
                 numbers = [int(x) for x in f.read().split()]
         except (OSError, ValueError):
             numbers = []
-        self.clear()
         if len(numbers) == 2:
             pid, port = numbers
         elif len(numbers) == 1 and port:
             pid = numbers[0]
         else:
+            self.clear()  # unreadable, or no port to check: it can't help stop anything
             return False
         reported = course_server_pid(port)
         if reported is not None:
@@ -150,23 +151,58 @@ class PidFile:
         else:
             ours = len(numbers) == 1 and course_at(port) == "older"
         if not ours:
+            # Forget the file only when it is certainly out of date: another course server answers on
+            # its port, or nothing listens there at all. Something that listens but doesn't answer as
+            # the course may be the course itself, hung or out of reach, so keep the file: the next
+            # --stop can try again.
+            if reported is not None or not listening(port):
+                self.clear()
             return False
         try:
             os.kill(pid, signal.SIGTERM)
-        except OSError:
+        except ProcessLookupError:
+            self.clear()  # it stopped by itself just now
             return False
+        except OSError:
+            return False  # still running (not allowed to stop it, for example): keep the file
+        self.clear()
         return True
+
+
+# urllib sends every request through http_proxy / https_proxy when they are set, even one to this
+# computer, and the proxy can't reach a server that only listens on 127.0.0.1. Requests to this
+# computer go through an opener with no proxies; requests elsewhere (the voice download, an Ollama
+# on another machine) still use them.
+_DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _open(url_or_request, timeout: float):
+    """urllib.request.urlopen, but without a proxy when the address is this computer."""
+    url = url_or_request.full_url if isinstance(url_or_request, urllib.request.Request) else url_or_request
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if host in ("127.0.0.1", "localhost", "::1"):
+        return _DIRECT.open(url_or_request, timeout=timeout)
+    return urllib.request.urlopen(url_or_request, timeout=timeout)
 
 
 def _ask_course(port: int, path: str):
     """The JSON object a server at 127.0.0.1:port gives for path, or None (nothing there, an error,
     or not JSON)."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=3) as reply:
+        with _open(f"http://127.0.0.1:{port}{path}", timeout=3) as reply:
             data = json.load(reply)
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def listening(port: int) -> bool:
+    """Whether anything accepts connections on 127.0.0.1:port."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            return True
+    except OSError:
+        return False
 
 
 def course_server_pid(port: int):
@@ -212,7 +248,7 @@ class LocalTA:
     def status(self) -> dict:
         """Whether a model is ready: {"ok", "model", "models"} or {"ok": False, "reason"}."""
         try:
-            with urllib.request.urlopen(self.ollama_url + "/api/tags", timeout=3) as reply:
+            with _open(self.ollama_url + "/api/tags", timeout=3) as reply:
                 models = [m.get("name", "") for m in json.load(reply).get("models", [])]
         except (OSError, ValueError):
             return {"ok": False, "reason": "no_ollama"}
@@ -252,7 +288,7 @@ class LocalTA:
         )
         try:
             # Local models can be slow on long answers, hence the generous timeout.
-            with urllib.request.urlopen(request, timeout=600) as reply:
+            with _open(request, timeout=600) as reply:
                 answer = json.load(reply)
         except urllib.error.HTTPError as e:
             raise BadRequest(502, "ollama said: " + e.read().decode("utf-8", "replace")[:300]) from None
