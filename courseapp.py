@@ -122,33 +122,67 @@ class PidFile:
         except OSError:
             pass
 
-    def stop_server(self) -> bool:
+    def stop_server(self, port: int | None = None) -> bool:
         """Stop the server this file names. True if there was one to stop.
 
         The file can outlive its server (a crash, a power cut), and the system may since have given
-        that process id to another program. So the server on the remembered port is asked for its
-        process id first, and only a match is stopped."""
+        that process id to another program. So the server is checked before it is stopped:
+        - "<pid> <port>" (this version): the server on that port must report the same process id.
+        - "<pid>" (versions before December 2026, whose servers can't report their process id): the
+          course's own port, passed in by start.py, must be answered by a course server. Learners
+          often install a new version while the old one is still running, and it must still stop.
+        """
         try:
             with open(self.path) as f:
-                pid, port = (int(x) for x in f.read().split())
+                numbers = [int(x) for x in f.read().split()]
         except (OSError, ValueError):
-            self.clear()
+            numbers = []
+        self.clear()
+        if len(numbers) == 2:
+            pid, port = numbers
+        elif len(numbers) == 1 and port:
+            pid = numbers[0]
+        else:
+            return False
+        reported = course_server_pid(port)
+        if reported is not None:
+            ours = reported == pid
+        else:
+            ours = len(numbers) == 1 and course_at(port) == "older"
+        if not ours:
             return False
         try:
-            url = f"http://127.0.0.1:{port}/api/pid"
-            with urllib.request.urlopen(url, timeout=3) as reply:
-                running = json.load(reply).get("pid")
-        except (OSError, ValueError, AttributeError):
-            running = None
-        stopped = False
-        if running == pid:
-            try:
-                os.kill(pid, signal.SIGTERM)
-                stopped = True
-            except OSError:
-                pass
-        self.clear()
-        return stopped
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            return False
+        return True
+
+
+def _ask_course(port: int, path: str):
+    """The JSON object a server at 127.0.0.1:port gives for path, or None (nothing there, an error,
+    or not JSON)."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=3) as reply:
+            data = json.load(reply)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def course_server_pid(port: int):
+    """The process id the course server on this port reports, or None (no server, an older version
+    that can't tell, or another program)."""
+    pid = (_ask_course(port, "/api/pid") or {}).get("pid")
+    return pid if isinstance(pid, int) else None
+
+
+def course_at(port: int) -> str:
+    """What answers on 127.0.0.1:port: "current" (a course server of this version or later),
+    "older" (a course server from before /api/pid existed), or "" (nothing, or another program)."""
+    if course_server_pid(port) is not None:
+        return "current"
+    reply = _ask_course(port, "/api/progress")
+    return "older" if reply is not None and "data" in reply else ""
 
 
 class LocalTA:
