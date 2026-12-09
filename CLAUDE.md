@@ -83,7 +83,10 @@ order in the JSON depends on it). Then run `tools.derive` and `tools.build`.
 
 ## Talking to the owner
 
-- Give terminal commands in fish shell syntax (the owner uses fish on CachyOS).
+- Give terminal commands in fish shell syntax. The owner works on two machines: a CachyOS desktop
+  (Arch-based, pacman, fish) and a Pop!_OS work laptop (Ubuntu-based, apt). Check `/etc/os-release`
+  to see which one a session runs on, use that machine's package manager, and say which machine a
+  command is for when it isn't the current one.
 - Never suggest packages from the AUR or other user-made repositories. Use official Arch or CachyOS
   packages, or the project's own official release.
 - Before suggesting anything that deletes files on the owner's computer, show what will be deleted,
