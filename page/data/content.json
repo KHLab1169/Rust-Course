@@ -617,6 +617,16 @@
      ],
      "solution": "use std::sync::atomic::{AtomicU32, Ordering};\nuse std::thread;\n\nfn race(threads: u32) -> (u32, usize) {\n    let prize = AtomicU32::new(0);\n    let wins = thread::scope(|s| {\n        let hs: Vec<_> = (1..=threads)\n            .map(|id| {\n                let prize = &prize;\n                s.spawn(move || prize.compare_exchange(0, id, Ordering::AcqRel, Ordering::Acquire).is_ok())\n            })\n            .collect();\n        hs.into_iter().map(|h| h.join().unwrap()).filter(|&won| won).count()\n    });\n    (prize.load(Ordering::Acquire), wins)\n}\n\nfn main() {\n    let (winner, wins) = race(16);\n    println!(\"thread {winner} won ({wins} winner)\");\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn exactly_one() {\n        let (winner, wins) = race(32);\n        assert_eq!(wins, 1);\n        assert!((1..=32).contains(&winner));\n    }\n}",
      "explain": "compare_exchange only writes if the current value is what you expect, atomically, which is the building block of lock-free algorithms. Exactly-once claims like this appear in job schedulers and leader election."
+    },
+    "A7.2c": {
+     "lang": "rust",
+     "hints": [
+      "IdGen::new stores start in an AtomicU64; next is self.next.fetch_add(1, Ordering::Relaxed), which returns the old value.",
+      "claim: self.winner.compare_exchange(0, id, ...) returns Ok(0) if it wrote id, or Err(current) if someone was already there.",
+      "Turn Result<u32, u32> into Result<(), u32> with .map(|_| ()). winner() loads the value and maps 0 to None."
+     ],
+     "solution": "use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};\n\npub struct IdGen {\n    next: AtomicU64,\n}\n\nimpl IdGen {\n    pub fn new(start: u64) -> Self {\n        IdGen {\n            next: AtomicU64::new(start),\n        }\n    }\n\n    pub fn next(&self) -> u64 {\n        // One indivisible read-and-add: no other thread can get the same value.\n        self.next.fetch_add(1, Ordering::Relaxed)\n    }\n}\n\n#[derive(Default)]\npub struct Prize {\n    winner: AtomicU32,\n}\n\nimpl Prize {\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    pub fn claim(&self, id: u32) -> Result<(), u32> {\n        // Write id only if the value is still 0; either way we learn what was there.\n        self.winner\n            .compare_exchange(0, id, Ordering::AcqRel, Ordering::Acquire)\n            .map(|_| ())\n    }\n\n    pub fn winner(&self) -> Option<u32> {\n        match self.winner.load(Ordering::Acquire) {\n            0 => None,\n            id => Some(id),\n        }\n    }\n}",
+     "explain": "fetch_add and compare_exchange are single hardware instructions on common CPUs, so they are both atomic and fast: no thread ever waits for a lock. Relaxed is enough for the generator because only uniqueness matters, not the order other memory is seen in. For the claim, Release on success and Acquire on load make sure that anything the winner wrote before claiming is visible to whoever reads winner() afterwards. A load followed by a store would pass a single-threaded test and still fail in production, which is why the race test uses a Barrier to start sixteen threads at once."
     }
    }
   },
@@ -741,6 +751,16 @@
      ],
      "solution": "use tokio::sync::broadcast;\n\n#[tokio::main]\nasync fn main() {\n    let (tx, _) = broadcast::channel::<String>(16);\n    let mut subs = Vec::new();\n    for name in [\"slack\", \"email\", \"dashboard\"] {\n        let mut rx = tx.subscribe();\n        subs.push(tokio::spawn(async move {\n            let mut got = Vec::new();\n            while let Ok(ev) = rx.recv().await {\n                got.push(ev);\n            }\n            println!(\"{name} received {got:?}\");\n        }));\n    }\n    for ev in [\"deploy started\", \"deploy finished\"] {\n        tx.send(ev.to_string()).unwrap();\n    }\n    drop(tx); // closing the channel ends every subscriber's loop\n    for s in subs {\n        s.await.unwrap();\n    }\n}",
      "explain": "Every subscriber gets its own copy of each message. The channel keeps only the last 16; a receiver that falls further behind gets Lagged and skips ahead rather than slowing everyone down."
+    },
+    "A8.3c": {
+     "lang": "rust",
+     "hints": [
+      "Write one private refill(&mut self, now) used by both methods: elapsed seconds times refill_per_sec, added to tokens, capped with .min(self.capacity).",
+      "now.saturating_sub(self.last) is zero when the clock went backwards; as_secs_f64() gives fractional seconds.",
+      "Remember the later of the two times: self.last = self.last.max(now). A request needs tokens >= 1.0."
+     ],
+     "solution": "use std::time::Duration;\n\npub struct TokenBucket {\n    capacity: f64,\n    tokens: f64,\n    refill_per_sec: f64,\n    last: Duration,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        TokenBucket {\n            capacity: capacity as f64,\n            tokens: capacity as f64,\n            refill_per_sec: refill_per_sec as f64,\n            last: Duration::ZERO,\n        }\n    }\n\n    fn refill(&mut self, now: Duration) {\n        // saturating_sub gives zero if the clock went backwards, instead of panicking.\n        let elapsed = now.saturating_sub(self.last).as_secs_f64();\n        self.tokens = (self.tokens + elapsed * self.refill_per_sec).min(self.capacity);\n        self.last = self.last.max(now);\n    }\n\n    pub fn try_acquire(&mut self, now: Duration) -> bool {\n        self.refill(now);\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n\n    pub fn available(&mut self, now: Duration) -> u32 {\n        self.refill(now);\n        self.tokens.floor() as u32\n    }\n}",
+     "explain": "The token bucket is the classic limiter behind API quotas, nginx's limit_req and crates such as governor: capacity is the burst you allow, refill_per_sec the steady rate. Passing the time in, instead of calling Instant::now() inside, makes the logic a pure function of its inputs, so tests run instantly and cover clock jumps. In an async client you would sleep until the next token is due and combine it with a Semaphore for the in-flight limit, which is exactly what the A8.5 project asks for."
     }
    }
   },
@@ -5457,6 +5477,109 @@
      "explain": "A live demo plus a clear explanation of a real engineering choice (zero-copy memory access) gives interviewers something to try and something to ask about."
     }
    }
+  },
+  "A7.4": {
+   "example": {
+    "title": "One job, three ways: scoped threads, a channel and a lock",
+    "lang": "rust",
+    "note": "Scoped threads borrow `readings` directly, so no Arc is needed. The channel version suits work that produces results at different times; the Mutex version is the shortest, but its threads take turns on the lock. All three give the same numbers.",
+    "code": "use std::sync::{Mutex, mpsc};\nuse std::thread;\n\nfn main() {\n    let readings = vec![12, 7, 30, 4, 18, 25, 9, 16];\n\n    // Scoped threads may borrow `readings`: every thread is joined before scope returns.\n    let maxima: Vec<i32> = thread::scope(|s| {\n        let handles: Vec<_> = readings\n            .chunks(3)\n            .map(|chunk| s.spawn(move || *chunk.iter().max().unwrap()))\n            .collect(); // start every thread before joining any of them\n        handles.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    println!(\"max per chunk: {maxima:?}\");\n\n    // The same job with a channel: workers send results, the receiver ends when all senders are gone.\n    let (tx, rx) = mpsc::channel();\n    thread::scope(|s| {\n        for (i, chunk) in readings.chunks(3).enumerate() {\n            let tx = tx.clone();\n            s.spawn(move || tx.send((i, chunk.iter().sum::<i32>())).unwrap());\n        }\n    });\n    drop(tx);\n    let mut sums: Vec<(usize, i32)> = rx.iter().collect();\n    sums.sort();\n    println!(\"sum per chunk: {sums:?}\");\n\n    // And with a lock: fine for a small shared result, but every thread takes turns on it.\n    let total = Mutex::new(0);\n    thread::scope(|s| {\n        for chunk in readings.chunks(3) {\n            let total = &total;\n            s.spawn(move || *total.lock().unwrap() += chunk.iter().sum::<i32>());\n        }\n    });\n    println!(\"total: {}\", total.into_inner().unwrap());\n}",
+    "output": "max per chunk: [30, 25, 16]\nsum per chunk: [(0, 49), (1, 47), (2, 25)]\ntotal: 121"
+   },
+   "exercises": {
+    "A7.4a": {
+     "lang": "rust",
+     "hints": [
+      "Work out a chunk size first: len.div_ceil(threads.max(1)).max(1). chunks(size) then gives at most `threads` chunks, and never a size of 0 (chunks(0) panics).",
+      "Inside thread::scope(|s| ...), spawn one s.spawn(move || ...) per chunk; each closure borrows its chunk. Collect the handles into a Vec first, then join them all: joining inside the same map would run the threads one by one.",
+      "For words: piece.trim_matches(|c: char| c.is_ascii_punctuation()).to_lowercase(). Merge the per-thread maps with *total.entry(word).or_insert(0) += n."
+     ],
+     "solution": "use std::collections::HashMap;\nuse std::thread;\n\n/// How many items each thread gets, so that `threads` chunks cover all of `len` (never 0).\nfn chunk_size(len: usize, threads: usize) -> usize {\n    len.div_ceil(threads.max(1)).max(1)\n}\n\npub fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    let size = chunk_size(data.len(), threads);\n    thread::scope(|s| {\n        let handles: Vec<_> = data\n            .chunks(size)\n            .map(|chunk| s.spawn(move || chunk.iter().sum::<u64>()))\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n\nfn count_into(counts: &mut HashMap<String, usize>, doc: &str) {\n    for piece in doc.split_whitespace() {\n        let word = piece.trim_matches(|c: char| c.is_ascii_punctuation()).to_lowercase();\n        if !word.is_empty() {\n            *counts.entry(word).or_insert(0) += 1;\n        }\n    }\n}\n\npub fn word_counts(docs: &[&str], threads: usize) -> HashMap<String, usize> {\n    let size = chunk_size(docs.len(), threads);\n    let partials: Vec<HashMap<String, usize>> = thread::scope(|s| {\n        let handles: Vec<_> = docs\n            .chunks(size)\n            .map(|chunk| {\n                s.spawn(move || {\n                    let mut counts = HashMap::new();\n                    for doc in chunk {\n                        count_into(&mut counts, doc);\n                    }\n                    counts\n                })\n            })\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    let mut total = HashMap::new();\n    for part in partials {\n        for (word, n) in part {\n            *total.entry(word).or_insert(0) += n;\n        }\n    }\n    total\n}",
+     "explain": "Scoped threads, stable since Rust 1.63, remove the usual 'static requirement: the compiler knows every thread ends before thread::scope returns, so borrowing a slice is safe. Giving each thread its own HashMap and merging at the end (map-reduce) avoids a shared Mutex, which would make the threads take turns. Collecting the JoinHandles before joining matters: a lazy iterator that spawns and joins in one map runs each thread to completion before starting the next, giving a correct answer with no parallelism at all. rayon's par_chunks and fold/reduce do the same split and merge for you."
+    },
+    "A7.4b": {
+     "lang": "rust",
+     "hints": [
+      "Check the errors before taking any lock: from == to first (locking the same Mutex twice deadlocks), then both ids against self.accounts.len().",
+      "let (low, high) = (from.min(to), from.max(to)); lock low, then high.",
+      "Then decide which guard is the source: if from == low it is the first guard, otherwise the second. Compare with amount before changing anything."
+     ],
+     "solution": "use std::sync::Mutex;\n\n#[derive(Debug, PartialEq)]\npub enum TransferError {\n    SameAccount,\n    NoSuchAccount,\n    InsufficientFunds,\n}\n\npub struct Bank {\n    accounts: Vec<Mutex<u64>>,\n}\n\nimpl Bank {\n    pub fn new(balances: &[u64]) -> Self {\n        Bank {\n            accounts: balances.iter().map(|&b| Mutex::new(b)).collect(),\n        }\n    }\n\n    pub fn balance(&self, id: usize) -> Option<u64> {\n        self.accounts.get(id).map(|a| *a.lock().unwrap())\n    }\n\n    pub fn total(&self) -> u64 {\n        self.accounts.iter().map(|a| *a.lock().unwrap()).sum()\n    }\n\n    pub fn transfer(&self, from: usize, to: usize, amount: u64) -> Result<(), TransferError> {\n        if from == to {\n            return Err(TransferError::SameAccount); // locking one Mutex twice would deadlock\n        }\n        if from >= self.accounts.len() || to >= self.accounts.len() {\n            return Err(TransferError::NoSuchAccount);\n        }\n        // Every thread takes the locks in the same global order (smaller id first),\n        // so no two threads can each hold one lock while waiting for the other.\n        let (low, high) = (from.min(to), from.max(to));\n        let mut low_guard = self.accounts[low].lock().unwrap();\n        let mut high_guard = self.accounts[high].lock().unwrap();\n        let (src, dst) = if from == low {\n            (&mut *low_guard, &mut *high_guard)\n        } else {\n            (&mut *high_guard, &mut *low_guard)\n        };\n        if *src < amount {\n            return Err(TransferError::InsufficientFunds);\n        }\n        *src -= amount;\n        *dst += amount;\n        Ok(())\n    }\n}",
+     "explain": "Deadlock needs four things at once; the one that is easiest to remove is circular waiting, and a single global lock order removes it: if every thread takes locks in increasing id order, no cycle of waiting threads can form. Databases do the same with row locks, and the same rule applies to any code that takes two locks. Other options are a single lock around everything (simple but serialises all transfers), try_lock with back-off, or a message-passing design where one thread owns the accounts. The stress test starts six threads moving money in opposite directions; a version that locks `from` first usually hangs within a few hundred transfers."
+    }
+   }
+  },
+  "A8.4": {
+   "example": {
+    "title": "Polling an async fn by hand",
+    "lang": "rust",
+    "note": "Each `.await` on a future that is not ready makes the whole `async fn` return Pending, and the next poll continues from the same point. `Waker::noop()` is enough here because this loop polls again anyway; a real executor would wait for the waker instead.",
+    "code": "use std::future::Future;\nuse std::pin::{Pin, pin};\nuse std::task::{Context, Poll, Waker};\n\n/// A future that is not ready the first time it is polled.\nstruct YieldOnce {\n    yielded: bool,\n}\n\nimpl Future for YieldOnce {\n    type Output = &'static str;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {\n        if self.yielded {\n            Poll::Ready(\"done\")\n        } else {\n            self.yielded = true;\n            cx.waker().wake_by_ref(); // \"poll me again\"\n            Poll::Pending\n        }\n    }\n}\n\nasync fn steps() -> u32 {\n    let a = YieldOnce { yielded: false }.await;\n    let b = YieldOnce { yielded: false }.await;\n    println!(\"  inside the async fn: {a}, {b}\");\n    42\n}\n\nfn main() {\n    // An executor in its simplest form: poll until Ready, counting the polls.\n    let mut task = pin!(steps());\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut polls = 0;\n    loop {\n        polls += 1;\n        match task.as_mut().poll(&mut cx) {\n            Poll::Pending => println!(\"poll {polls}: Pending\"),\n            Poll::Ready(v) => {\n                println!(\"poll {polls}: Ready({v})\");\n                break;\n            }\n        }\n    }\n}",
+    "output": "poll 1: Pending\npoll 2: Pending\n  inside the async fn: done, done\npoll 3: Ready(42)"
+   },
+   "exercises": {
+    "A8.4a": {
+     "lang": "rust",
+     "hints": [
+      "Countdown::new(n) stores left: n and polls: 0. Because the struct holds only numbers it is Unpin, so self.left and self.polls can be changed through the Pin directly.",
+      "In poll: count the poll first. If left is 0, return Poll::Ready(self.polls).",
+      "Otherwise decrease left, call cx.waker().wake_by_ref(), and return Poll::Pending."
+     ],
+     "solution": "use std::future::Future;\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Countdown {\n    left: u32,\n    polls: u32,\n}\n\nimpl Countdown {\n    pub fn new(n: u32) -> Self {\n        Countdown { left: n, polls: 0 }\n    }\n}\n\nimpl Future for Countdown {\n    type Output = u32;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        // Countdown holds only numbers, so it is Unpin and we can change it through the Pin.\n        self.polls += 1;\n        if self.left == 0 {\n            return Poll::Ready(self.polls);\n        }\n        self.left -= 1;\n        cx.waker().wake_by_ref(); // not done yet: ask to be polled again\n        Poll::Pending\n    }\n}",
+     "explain": "This is all an executor such as Tokio sees: a value with a poll method. An async block compiles to a state machine whose poll polls whatever it is awaiting and returns Pending when that does. The waker is the contract that makes this efficient: Tokio does not poll futures in a loop, it waits until a waker is called (by a socket becoming readable, a timer firing, or here by the future itself). That is why returning Pending without arranging a wake-up makes a task hang forever, and why tokio::task::yield_now is implemented exactly like one step of this Countdown."
+    },
+    "A8.4b": {
+     "lang": "rust",
+     "hints": [
+      "struct ThreadWaker(Thread); impl Wake for ThreadWaker { fn wake(self: Arc<Self>) { self.0.unpark(); } }. Waker::from(Arc::new(ThreadWaker(thread::current()))) turns it into a Waker.",
+      "block_on: pin the future with pin!, build a Context from the waker, then loop: Ready returns the value, Pending calls thread::park().",
+      "Delay::poll: if now >= deadline return Ready. Otherwise, only the first time, clone cx.waker() into a spawned thread that sleeps until the deadline and calls waker.wake(); then return Pending."
+     ],
+     "solution": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\nuse std::thread::{self, Thread};\nuse std::time::{Duration, Instant};\n\n/// Wakes the thread that is running block_on.\nstruct ThreadWaker(Thread);\n\nimpl Wake for ThreadWaker {\n    fn wake(self: Arc<Self>) {\n        self.0.unpark();\n    }\n}\n\npub fn block_on<F: Future>(future: F) -> F::Output {\n    let mut future = pin!(future);\n    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));\n    let mut cx = Context::from_waker(&waker);\n    loop {\n        match future.as_mut().poll(&mut cx) {\n            Poll::Ready(value) => return value,\n            // Sleep until a waker unparks us. park can also return early (a spurious wake-up);\n            // that only costs one extra poll.\n            Poll::Pending => thread::park(),\n        }\n    }\n}\n\npub struct Delay {\n    deadline: Instant,\n    started: bool,\n}\n\nimpl Delay {\n    pub fn new(duration: Duration) -> Self {\n        Delay {\n            deadline: Instant::now() + duration,\n            started: false,\n        }\n    }\n}\n\nimpl Future for Delay {\n    type Output = ();\n\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {\n        if Instant::now() >= self.deadline {\n            return Poll::Ready(());\n        }\n        if !self.started {\n            self.started = true;\n            let (deadline, waker) = (self.deadline, cx.waker().clone());\n            thread::spawn(move || {\n                thread::sleep(deadline.saturating_duration_since(Instant::now()));\n                waker.wake();\n            });\n        }\n        Poll::Pending\n    }\n}",
+     "explain": "These forty lines are a real, if minimal, async runtime. Tokio's current-thread runtime has the same shape: poll the task, and when it is Pending go to sleep until a waker fires, except that Tokio sleeps in the operating system's event queue (epoll, kqueue, IOCP) so that one thread can wait on thousands of sockets and timers at once, instead of starting a thread per timer as Delay does. A production timer also re-registers the waker if a later poll brings a different one; tokio::time::Sleep does. Busy polling would pass a correctness test and use a whole CPU core while waiting, which is why the poll-count test is there."
+    }
+   }
+  },
+  "A8.5": {
+   "example": {
+    "title": "The plan in code: one Status per URL, one report, one exit code",
+    "lang": "rust",
+    "note": "Start a tool by writing down its outputs. Everything else in linkcheck (concurrency, timeouts, rate limits, shutdown) exists to fill this list quickly and politely; a non-zero exit code lets CI fail the build when links break.",
+    "code": "#[derive(Debug)]\nenum Status {\n    Ok(u16),\n    Broken(u16),\n    Failed(String),\n    TimedOut,\n}\n\n/// The report a run ends with, and the exit code a CI job sees.\nfn report(results: &[(&str, Status)]) -> i32 {\n    let mut broken = 0;\n    for (url, status) in results {\n        let problem = match status {\n            Status::Ok(code) => {\n                println!(\"ok     {url} ({code})\");\n                continue;\n            }\n            Status::Broken(code) => format!(\"HTTP {code}\"),\n            Status::Failed(why) => why.clone(),\n            Status::TimedOut => \"no answer in time\".to_string(),\n        };\n        broken += 1;\n        println!(\"BROKEN {url}: {problem}\");\n    }\n    println!(\"{} checked, {broken} broken\", results.len());\n    i32::from(broken > 0)\n}\n\nfn main() {\n    let results = [\n        (\"https://docs.rs/tokio\", Status::Ok(200)),\n        (\"https://example.com/old-page\", Status::Broken(404)),\n        (\"https://unreachable.test/\", Status::Failed(\"dns error\".into())),\n        (\"https://slow.example/\", Status::TimedOut),\n    ];\n    let code = report(&results);\n    println!(\"exit code {code}\");\n}",
+    "output": "ok     https://docs.rs/tokio (200)\nBROKEN https://example.com/old-page: HTTP 404\nBROKEN https://unreachable.test/: dns error\nBROKEN https://slow.example/: no answer in time\n4 checked, 3 broken\nexit code 1"
+   },
+   "exercises": {
+    "A8.5a": {
+     "lang": "rust",
+     "hints": [
+      "cargo new linkcheck --lib; add tokio with the macros, rt-multi-thread, time, sync and test-util features.",
+      "Spawn one task per URL into a JoinSet; inside the task, acquire_owned() a permit from an Arc<Semaphore> and wrap the check in tokio::time::timeout.",
+      "Keep the index with each result and sort by it at the end. In the fake, AtomicUsize current and peak with fetch_max."
+     ],
+     "solution": "use std::future::Future;\nuse std::sync::Arc;\nuse std::time::Duration;\nuse tokio::sync::Semaphore;\nuse tokio::task::JoinSet;\n\n#[derive(Debug, Clone, PartialEq)]\npub enum Status {\n    Ok(u16),\n    Broken(u16),\n    Failed(String),\n    TimedOut,\n}\n\n/// Anything that can check one URL: real HTTP in the app, a fake in tests.\npub trait Checker: Send + Sync + 'static {\n    fn check(&self, url: &str) -> impl Future<Output = Status> + Send;\n}\n\npub struct Options {\n    pub concurrency: usize,\n    pub timeout: Duration,\n}\n\n/// Check every URL with at most `concurrency` checks in flight, each limited to `timeout`.\n/// Results come back in the order of `urls`.\npub async fn check_all<C: Checker>(checker: Arc<C>, urls: Vec<String>, opts: &Options) -> Vec<(String, Status)> {\n    let permits = Arc::new(Semaphore::new(opts.concurrency.max(1)));\n    let mut set = JoinSet::new();\n    for (i, url) in urls.into_iter().enumerate() {\n        let (checker, permits, timeout) = (checker.clone(), permits.clone(), opts.timeout);\n        set.spawn(async move {\n            let _permit = permits.acquire_owned().await.expect(\"semaphore closed\");\n            let status = match tokio::time::timeout(timeout, checker.check(&url)).await {\n                Ok(status) => status,\n                Err(_) => Status::TimedOut,\n            };\n            (i, url, status)\n        });\n    }\n    let mut results = Vec::new();\n    while let Some(done) = set.join_next().await {\n        results.push(done.expect(\"a check panicked\"));\n    }\n    results.sort_by_key(|(i, _, _)| *i);\n    results.into_iter().map(|(_, url, status)| (url, status)).collect()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    use std::sync::atomic::{AtomicUsize, Ordering};\n\n    #[derive(Default)]\n    struct Fake {\n        current: AtomicUsize,\n        peak: AtomicUsize,\n    }\n\n    impl Checker for Fake {\n        fn check(&self, url: &str) -> impl Future<Output = Status> + Send {\n            let url = url.to_string();\n            async move {\n                let now = self.current.fetch_add(1, Ordering::SeqCst) + 1;\n                self.peak.fetch_max(now, Ordering::SeqCst);\n                let status = if url.contains(\"slow\") {\n                    tokio::time::sleep(Duration::from_secs(10)).await;\n                    Status::Ok(200)\n                } else {\n                    tokio::time::sleep(Duration::from_millis(20)).await;\n                    if url.contains(\"missing\") { Status::Broken(404) } else { Status::Ok(200) }\n                };\n                self.current.fetch_sub(1, Ordering::SeqCst);\n                status\n            }\n        }\n    }\n\n    fn opts(concurrency: usize) -> Options {\n        Options { concurrency, timeout: Duration::from_millis(500) }\n    }\n\n    #[tokio::test(start_paused = true)]\n    async fn never_more_than_the_limit_in_flight() {\n        let fake = Arc::new(Fake::default());\n        let urls = (0..30).map(|i| format!(\"https://example.test/{i}\")).collect();\n        let results = check_all(fake.clone(), urls, &opts(4)).await;\n        assert_eq!(results.len(), 30);\n        assert!(fake.peak.load(Ordering::SeqCst) <= 4);\n        assert_eq!(fake.peak.load(Ordering::SeqCst), 4, \"the limit is actually used\");\n    }\n\n    #[tokio::test(start_paused = true)]\n    async fn results_keep_the_input_order() {\n        let urls = vec![\"https://a.test/missing\".to_string(), \"https://b.test/\".to_string()];\n        let results = check_all(Arc::new(Fake::default()), urls, &opts(2)).await;\n        assert_eq!(results[0], (\"https://a.test/missing\".to_string(), Status::Broken(404)));\n        assert_eq!(results[1].1, Status::Ok(200));\n    }\n\n    #[tokio::test(start_paused = true)]\n    async fn slow_checks_time_out() {\n        let urls = vec![\"https://slow.test/\".to_string()];\n        let results = check_all(Arc::new(Fake::default()), urls, &opts(1)).await;\n        assert_eq!(results[0].1, Status::TimedOut);\n    }\n}",
+     "explain": "The Semaphore is acquired inside each task, so all tasks are spawned at once and the permits decide how many run; holding the permit guard until the end of the task keeps the count exact. start_paused = true replaces Tokio's clock with a virtual one that jumps ahead whenever every task is waiting, which makes the 10-second slow check time out instantly and deterministically. The peak assertion checks both directions: never above the limit, and actually using it (a version that checks one URL at a time would also stay under 4)."
+    },
+    "A8.5b": {
+     "lang": "rust",
+     "hints": [
+      "reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] } avoids needing OpenSSL.",
+      "Build one reqwest::Client with .timeout(..) and a user agent, and share it: it keeps a connection pool.",
+      "For politeness, keep a HashMap<host, TokenBucket> behind a Mutex and sleep until the host's next token before each request."
+     ],
+     "solution": "use std::future::Future;\n\npub struct Http {\n    client: reqwest::Client,\n}\n\nimpl Http {\n    pub fn new() -> reqwest::Result<Self> {\n        let client = reqwest::Client::builder()\n            .user_agent(\"linkcheck/0.1 (+https://github.com/you/linkcheck)\")\n            .redirect(reqwest::redirect::Policy::limited(5))\n            .build()?;\n        Ok(Http { client })\n    }\n}\n\nimpl Checker for Http {\n    fn check(&self, url: &str) -> impl Future<Output = Status> + Send {\n        // HEAD is cheaper, but some servers refuse it: fall back to GET on 405.\n        let (client, url) = (self.client.clone(), url.to_string());\n        async move {\n            let head = client.head(&url).send().await;\n            let reply = match head {\n                Ok(r) if r.status() == reqwest::StatusCode::METHOD_NOT_ALLOWED => client.get(&url).send().await,\n                other => other,\n            };\n            match reply {\n                Ok(r) if r.status().is_success() => Status::Ok(r.status().as_u16()),\n                Ok(r) => Status::Broken(r.status().as_u16()),\n                Err(e) => Status::Failed(e.to_string()),\n            }\n        }\n    }\n}",
+     "explain": "One shared Client reuses connections, which matters when many links point at the same host. HEAD avoids downloading bodies, with a GET fallback for servers that answer 405. Timeouts stay in check_all, so the fake-based tests from part a still cover them. A clear user agent with a contact URL is good manners for any tool that makes requests to other people's servers."
+    },
+    "A8.5c": {
+     "lang": "rust",
+     "hints": [
+      "let (tx, rx) = watch::channel(false); spawn a task that awaits tokio::signal::ctrl_c() and then sends true.",
+      "Workers pull from a shared iterator and check *stop.borrow() before each new URL.",
+      "Test with paused time: start the run, sleep 250 ms of virtual time, send true, and count Checked versus Skipped."
+     ],
+     "solution": "use std::time::Duration;\nuse tokio::sync::watch;\nuse tokio::task::JoinSet;\n\n#[derive(Debug, PartialEq)]\npub enum Outcome {\n    Checked(String),\n    Skipped(String),\n}\n\n/// Work through the URLs with `workers` tasks until done or until `stop` turns true.\n/// Checks already running are allowed to finish; URLs not started yet are reported as skipped.\npub async fn run_until_stopped(urls: Vec<String>, workers: usize, stop: watch::Receiver<bool>) -> Vec<Outcome> {\n    let queue = std::sync::Arc::new(tokio::sync::Mutex::new(urls.into_iter()));\n    let mut set = JoinSet::new();\n    for _ in 0..workers.max(1) {\n        let (queue, stop) = (queue.clone(), stop.clone());\n        set.spawn(async move {\n            let mut out = Vec::new();\n            loop {\n                let next = queue.lock().await.next();\n                let Some(url) = next else { break };\n                if *stop.borrow() {\n                    out.push(Outcome::Skipped(url));\n                    continue;\n                }\n                tokio::time::sleep(Duration::from_millis(100)).await; // the real check goes here\n                out.push(Outcome::Checked(url));\n            }\n            out\n        });\n    }\n    let mut all = Vec::new();\n    while let Some(part) = set.join_next().await {\n        all.extend(part.expect(\"worker panicked\"));\n    }\n    all\n}\n\n/// The exit code a CI job sees: 0 all good, 1 broken links found, 2 interrupted before the end.\npub fn exit_code(broken: usize, skipped: usize) -> i32 {\n    if skipped > 0 {\n        2\n    } else if broken > 0 {\n        1\n    } else {\n        0\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[tokio::test(start_paused = true)]\n    async fn stopping_skips_what_has_not_started() {\n        let (tx, rx) = watch::channel(false);\n        let urls: Vec<String> = (0..10).map(|i| format!(\"u{i}\")).collect();\n        let run = tokio::spawn(run_until_stopped(urls, 2, rx));\n        tokio::time::sleep(Duration::from_millis(250)).await; // about 2 rounds of 2 checks\n        tx.send(true).unwrap();\n        let out = run.await.unwrap();\n        assert_eq!(out.len(), 10, \"every URL is reported\");\n        let checked = out.iter().filter(|o| matches!(o, Outcome::Checked(_))).count();\n        assert_eq!(checked, 6, \"the 4 finished and the 2 in flight are checked\");\n    }\n\n    #[tokio::test(start_paused = true)]\n    async fn without_a_stop_everything_is_checked() {\n        let (_tx, rx) = watch::channel(false);\n        let out = run_until_stopped(vec![\"a\".into(), \"b\".into(), \"c\".into()], 8, rx).await;\n        assert!(out.iter().all(|o| matches!(o, Outcome::Checked(_))));\n    }\n\n    #[test]\n    fn exit_codes() {\n        assert_eq!(exit_code(0, 0), 0);\n        assert_eq!(exit_code(3, 0), 1);\n        assert_eq!(exit_code(3, 2), 2);\n    }\n}",
+     "explain": "The watch channel holds only the latest value, which is exactly what a stop flag needs, and borrow() is a cheap check between URLs. Letting in-flight checks finish means the report is accurate: nothing is counted as broken just because it was interrupted. Distinct exit codes let a CI job tell \"links are broken\" from \"the job was cancelled\". With paused time the test knows exactly how many checks finished in 250 ms: two rounds of two, plus the two in flight when the flag flipped."
+    }
+   }
   }
  },
  "recaps": {
@@ -5692,7 +5815,9 @@
     "Copy values out of guards and release locks before slow work such as I/O.",
     "Atomics change single values without locks; Relaxed for counters, Acquire/Release to publish data, SeqCst when unsure.",
     "compare_exchange is the building block for lock-free claims and updates.",
-    "rayon parallelises iterator chains safely; measure, because small workloads can get slower."
+    "rayon parallelises iterator chains safely; measure, because small workloads can get slower.",
+    "thread::scope lets threads borrow local data; split work with chunks and merge per-thread results.",
+    "Two locks at once: always lock in one global order, and never lock the same Mutex twice."
    ],
    "functions": [
     [
@@ -5722,6 +5847,18 @@
     [
      ".fold(init, f).reduce(init, merge)",
      "Per-thread accumulation, then merge."
+    ],
+    [
+     "thread::scope(|s| s.spawn(..))",
+     "Threads that may borrow; all joined at the end."
+    ],
+    [
+     "slice.chunks(n)",
+     "Contiguous pieces of at most n items (n > 0)."
+    ],
+    [
+     "usize::div_ceil(n)",
+     "Division rounding up, for chunk sizes."
     ]
    ],
    "next": "A08 covers the async ecosystem in depth with Tokio."
@@ -5732,7 +5869,10 @@
     "spawn_blocking keeps CPU-heavy and blocking work off the async worker threads.",
     "Tokio's TcpListener and TcpStream, into_split and BufReader lines build servers with one task per connection.",
     "Use std's Mutex only when no await happens while locked; otherwise tokio::sync::Mutex.",
-    "Semaphore limits concurrency; broadcast fans events out; watch carries a shutdown flag to every task."
+    "Semaphore limits concurrency; broadcast fans events out; watch carries a shutdown flag to every task.",
+    "An async fn is a state machine; poll returns Ready or Pending, and Pending must arrange a waker call.",
+    "A token bucket limits the rate, a Semaphore the requests in flight; real clients use both, plus a timeout per request.",
+    "Test async code with a fake behind a trait and #[tokio::test(start_paused = true)]; shut down cooperatively with a watch flag."
    ],
    "functions": [
     [
@@ -5766,6 +5906,22 @@
     [
      "tokio::signal::ctrl_c()",
      "Wait for Ctrl+C."
+    ],
+    [
+     "Future::poll(self: Pin<&mut Self>, cx)",
+     "Ready(value) or Pending."
+    ],
+    [
+     "cx.waker().wake_by_ref()",
+     "Ask to be polled again."
+    ],
+    [
+     "tokio::time::timeout(d, fut)",
+     "Err(Elapsed) if fut takes longer than d."
+    ],
+    [
+     "watch::channel(false)",
+     "A shared latest-value flag, for shutdown."
     ]
    ],
    "next": "A09 explores macros and metaprogramming."
@@ -10198,6 +10354,196 @@
     }
    ],
    "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n\n    #[test]\n    fn t01_evens_squared() {\n        assert_eq!(evens_squared(&[1, 2, 3, 4, -2]), vec![4, 16, 4]);\n        assert!(evens_squared(&[]).is_empty());\n    }\n\n    #[test]\n    fn t02_total_length() {\n        assert_eq!(total_len(&[\"ab\", \"cde\", \"\"]), 5);\n    }\n\n    #[test]\n    fn t03_count_long() {\n        assert_eq!(count_long(&[\"a\", \"abcd\", \"abc\"], 3), 2);\n        assert_eq!(count_long(&[], 1), 0);\n    }\n}\n"
+  },
+  "A7.2c": {
+   "rust": true,
+   "starter": "use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};\n\npub struct IdGen {\n    next: AtomicU64,\n}\n\nimpl IdGen {\n    pub fn new(start: u64) -> Self {\n        todo!()\n    }\n\n    pub fn next(&self) -> u64 {\n        todo!()\n    }\n}\n\n#[derive(Default)]\npub struct Prize {\n    winner: AtomicU32,\n}\n\nimpl Prize {\n    pub fn new() -> Self {\n        todo!()\n    }\n\n    pub fn claim(&self, id: u32) -> Result<(), u32> {\n        todo!()\n    }\n\n    pub fn winner(&self) -> Option<u32> {\n        todo!()\n    }\n}\n",
+   "cases": [
+    {
+     "name": "Ids count up from the start",
+     "body": "let ids = IdGen::new(100);\nassert_eq!(ids.next(), 100);\nassert_eq!(ids.next(), 101);\nassert_eq!(ids.next(), 102);\nassert_eq!(IdGen::new(0).next(), 0, \"a generator starting at 0 hands out 0 first\");"
+    },
+    {
+     "name": "Eight threads never share an id",
+     "body": "let ids = IdGen::new(1);\nlet all: Vec<u64> = std::thread::scope(|s| {\n    let handles: Vec<_> = (0..8)\n        .map(|_| s.spawn(|| (0..1000).map(|_| ids.next()).collect::<Vec<u64>>()))\n        .collect();\n    handles.into_iter().flat_map(|h| h.join().unwrap()).collect()\n});\nlet unique: std::collections::HashSet<u64> = all.iter().copied().collect();\nassert_eq!(unique.len(), 8000, \"8,000 ids taken, so 8,000 different ids\");\nassert_eq!(unique.iter().max(), Some(&8000), \"no id skipped\");"
+    },
+    {
+     "name": "The first claim wins",
+     "body": "let prize = Prize::new();\nassert_eq!(prize.winner(), None, \"unclaimed at first\");\nassert_eq!(prize.claim(3), Ok(()));\nassert_eq!(prize.winner(), Some(3));\nassert_eq!(prize.claim(5), Err(3), \"later claims learn who won\");\nassert_eq!(prize.claim(3), Err(3), \"even the winner cannot claim twice\");\nassert_eq!(prize.winner(), Some(3));"
+    },
+    {
+     "name": "Exactly one winner in a race",
+     "body": "let prize = Prize::default();\nlet start = std::sync::Barrier::new(16);\nlet results: Vec<Result<(), u32>> = std::thread::scope(|s| {\n    let handles: Vec<_> = (1..=16)\n        .map(|id| {\n            let (prize, start) = (&prize, &start);\n            s.spawn(move || {\n                start.wait(); // every thread tries at the same moment\n                prize.claim(id)\n            })\n        })\n        .collect();\n    handles.into_iter().map(|h| h.join().unwrap()).collect()\n});\nassert_eq!(results.iter().filter(|r| r.is_ok()).count(), 1, \"exactly one thread wins\");\nlet winner = prize.winner().expect(\"someone won\");\nfor r in results.iter().filter(|r| r.is_err()) {\n    assert_eq!(*r, Err(winner), \"every loser sees the same winner\");\n}"
+    }
+   ],
+   "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n\n    #[test]\n    fn t01_ids_count_up_from_the_start() {\n        let ids = IdGen::new(100);\n        assert_eq!(ids.next(), 100);\n        assert_eq!(ids.next(), 101);\n        assert_eq!(ids.next(), 102);\n        assert_eq!(IdGen::new(0).next(), 0, \"a generator starting at 0 hands out 0 first\");\n    }\n\n    #[test]\n    fn t02_eight_threads_never_share_an_id() {\n        let ids = IdGen::new(1);\n        let all: Vec<u64> = std::thread::scope(|s| {\n            let handles: Vec<_> = (0..8)\n                .map(|_| s.spawn(|| (0..1000).map(|_| ids.next()).collect::<Vec<u64>>()))\n                .collect();\n            handles.into_iter().flat_map(|h| h.join().unwrap()).collect()\n        });\n        let unique: std::collections::HashSet<u64> = all.iter().copied().collect();\n        assert_eq!(unique.len(), 8000, \"8,000 ids taken, so 8,000 different ids\");\n        assert_eq!(unique.iter().max(), Some(&8000), \"no id skipped\");\n    }\n\n    #[test]\n    fn t03_the_first_claim_wins() {\n        let prize = Prize::new();\n        assert_eq!(prize.winner(), None, \"unclaimed at first\");\n        assert_eq!(prize.claim(3), Ok(()));\n        assert_eq!(prize.winner(), Some(3));\n        assert_eq!(prize.claim(5), Err(3), \"later claims learn who won\");\n        assert_eq!(prize.claim(3), Err(3), \"even the winner cannot claim twice\");\n        assert_eq!(prize.winner(), Some(3));\n    }\n\n    #[test]\n    fn t04_exactly_one_winner_in_a_race() {\n        let prize = Prize::default();\n        let start = std::sync::Barrier::new(16);\n        let results: Vec<Result<(), u32>> = std::thread::scope(|s| {\n            let handles: Vec<_> = (1..=16)\n                .map(|id| {\n                    let (prize, start) = (&prize, &start);\n                    s.spawn(move || {\n                        start.wait(); // every thread tries at the same moment\n                        prize.claim(id)\n                    })\n                })\n                .collect();\n            handles.into_iter().map(|h| h.join().unwrap()).collect()\n        });\n        assert_eq!(results.iter().filter(|r| r.is_ok()).count(), 1, \"exactly one thread wins\");\n        let winner = prize.winner().expect(\"someone won\");\n        for r in results.iter().filter(|r| r.is_err()) {\n            assert_eq!(*r, Err(winner), \"every loser sees the same winner\");\n        }\n    }\n}\n",
+   "bug": "use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};\n\npub struct IdGen {\n    next: AtomicU64,\n}\n\nimpl IdGen {\n    pub fn new(start: u64) -> Self {\n        IdGen {\n            next: AtomicU64::new(start),\n        }\n    }\n\n    pub fn next(&self) -> u64 {\n        // One indivisible read-and-add: no other thread can get the same value.\n        self.next.fetch_add(2, Ordering::Relaxed)\n    }\n}\n\n#[derive(Default)]\npub struct Prize {\n    winner: AtomicU32,\n}\n\nimpl Prize {\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    pub fn claim(&self, id: u32) -> Result<(), u32> {\n        // Write id only if the value is still 0; either way we learn what was there.\n        self.winner\n            .compare_exchange(0, id, Ordering::AcqRel, Ordering::Acquire)\n            .map(|_| ())\n    }\n\n    pub fn winner(&self) -> Option<u32> {\n        match self.winner.load(Ordering::Acquire) {\n            0 => None,\n            id => Some(id),\n        }\n    }\n}\n",
+   "bugLine": 16,
+   "mutants": [
+    "use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};\n\npub struct IdGen {\n    next: AtomicU64,\n}\n\nimpl IdGen {\n    pub fn new(start: u64) -> Self {\n        IdGen {\n            next: AtomicU64::new(start),\n        }\n    }\n\n    pub fn next(&self) -> u64 {\n        // One indivisible read-and-add: no other thread can get the same value.\n        self.next.fetch_add(2, Ordering::Relaxed)\n    }\n}\n\n#[derive(Default)]\npub struct Prize {\n    winner: AtomicU32,\n}\n\nimpl Prize {\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    pub fn claim(&self, id: u32) -> Result<(), u32> {\n        // Write id only if the value is still 0; either way we learn what was there.\n        self.winner\n            .compare_exchange(0, id, Ordering::AcqRel, Ordering::Acquire)\n            .map(|_| ())\n    }\n\n    pub fn winner(&self) -> Option<u32> {\n        match self.winner.load(Ordering::Acquire) {\n            0 => None,\n            id => Some(id),\n        }\n    }\n}\n",
+    "use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};\n\npub struct IdGen {\n    next: AtomicU64,\n}\n\nimpl IdGen {\n    pub fn new(start: u64) -> Self {\n        IdGen {\n            next: AtomicU64::new(start),\n        }\n    }\n\n    pub fn next(&self) -> u64 {\n        // One indivisible read-and-add: no other thread can get the same value.\n        self.next.fetch_add(1, Ordering::Relaxed)\n    }\n}\n\n#[derive(Default)]\npub struct Prize {\n    winner: AtomicU32,\n}\n\nimpl Prize {\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    pub fn claim(&self, id: u32) -> Result<(), u32> {\n        // Write id only if the value is still 0; either way we learn what was there.\n        self.winner.store(id, Ordering::Release);\n        Ok(())\n    }\n\n    pub fn winner(&self) -> Option<u32> {\n        match self.winner.load(Ordering::Acquire) {\n            0 => None,\n            id => Some(id),\n        }\n    }\n}\n",
+    "use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};\n\npub struct IdGen {\n    next: AtomicU64,\n}\n\nimpl IdGen {\n    pub fn new(start: u64) -> Self {\n        IdGen {\n            next: AtomicU64::new(start),\n        }\n    }\n\n    pub fn next(&self) -> u64 {\n        // One indivisible read-and-add: no other thread can get the same value.\n        self.next.fetch_add(1, Ordering::Relaxed)\n    }\n}\n\n#[derive(Default)]\npub struct Prize {\n    winner: AtomicU32,\n}\n\nimpl Prize {\n    pub fn new() -> Self {\n        Self::default()\n    }\n\n    pub fn claim(&self, id: u32) -> Result<(), u32> {\n        // Write id only if the value is still 0; either way we learn what was there.\n        self.winner\n            .compare_exchange(0, id, Ordering::AcqRel, Ordering::Acquire)\n            .map(|_| ()).map_err(|_| id)\n    }\n\n    pub fn winner(&self) -> Option<u32> {\n        match self.winner.load(Ordering::Acquire) {\n            0 => None,\n            id => Some(id),\n        }\n    }\n}\n"
+   ]
+  },
+  "A7.4a": {
+   "rust": true,
+   "starter": "use std::collections::HashMap;\nuse std::thread;\n\npub fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    todo!()\n}\n\npub fn word_counts(docs: &[&str], threads: usize) -> HashMap<String, usize> {\n    todo!()\n}\n",
+   "cases": [
+    {
+     "name": "Sums match a plain sum",
+     "body": "assert_eq!(parallel_sum(&[1, 2, 3, 4, 5], 2), 15);\nlet big: Vec<u64> = (1..=10_000).collect();\nfor t in [1, 2, 3, 4, 7, 16] {\n    assert_eq!(parallel_sum(&big, t), 50_005_000, \"with {t} threads\");\n}"
+    },
+    {
+     "name": "Edge cases: no data, 0 threads, more threads than items",
+     "body": "assert_eq!(parallel_sum(&[], 4), 0, \"an empty slice sums to 0\");\nassert_eq!(parallel_sum(&[5, 6], 0), 11, \"0 threads counts as 1\");\nassert_eq!(parallel_sum(&[5, 6], 10), 11, \"more threads than items\");"
+    },
+    {
+     "name": "Counting words across documents",
+     "body": "let docs = [\"Hello, world!\", \"hello again\", \"World... HELLO?\"];\nlet counts = word_counts(&docs, 2);\nassert_eq!(counts.get(\"hello\"), Some(&3), \"case is ignored\");\nassert_eq!(counts.get(\"world\"), Some(&2), \"punctuation is trimmed\");\nassert_eq!(counts.get(\"again\"), Some(&1));\nassert_eq!(counts.len(), 3);"
+    },
+    {
+     "name": "The thread count does not change the answer",
+     "body": "let docs: Vec<String> = (0..50).map(|i| format!(\"alpha beta{} gamma, alpha!\", i % 5)).collect();\nlet refs: Vec<&str> = docs.iter().map(|s| s.as_str()).collect();\nlet one = word_counts(&refs, 1);\nassert_eq!(one.get(\"alpha\"), Some(&100));\nassert_eq!(one.get(\"beta3\"), Some(&10));\nfor t in [0, 2, 3, 8, 100] {\n    assert_eq!(word_counts(&refs, t), one, \"with {t} threads\");\n}\nassert!(word_counts(&[], 3).is_empty());\nassert!(word_counts(&[\"  ...  !!\"], 2).is_empty(), \"pieces that are only punctuation are skipped\");"
+    },
+    {
+     "name": "Both functions use thread::scope",
+     "body": "let src = include_str!(\"exercise.rs\");\nlet mine = src.split(\"mod grader_tests\").next().unwrap_or(\"\");\nassert!(mine.matches(\"scope(\").count() >= 2, \"use std::thread::scope in parallel_sum and in word_counts\");"
+    }
+   ],
+   "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n\n    #[test]\n    fn t01_sums_match_a_plain_sum() {\n        assert_eq!(parallel_sum(&[1, 2, 3, 4, 5], 2), 15);\n        let big: Vec<u64> = (1..=10_000).collect();\n        for t in [1, 2, 3, 4, 7, 16] {\n            assert_eq!(parallel_sum(&big, t), 50_005_000, \"with {t} threads\");\n        }\n    }\n\n    #[test]\n    fn t02_edge_cases_no_data_0_threads_more_thread() {\n        assert_eq!(parallel_sum(&[], 4), 0, \"an empty slice sums to 0\");\n        assert_eq!(parallel_sum(&[5, 6], 0), 11, \"0 threads counts as 1\");\n        assert_eq!(parallel_sum(&[5, 6], 10), 11, \"more threads than items\");\n    }\n\n    #[test]\n    fn t03_counting_words_across_documents() {\n        let docs = [\"Hello, world!\", \"hello again\", \"World... HELLO?\"];\n        let counts = word_counts(&docs, 2);\n        assert_eq!(counts.get(\"hello\"), Some(&3), \"case is ignored\");\n        assert_eq!(counts.get(\"world\"), Some(&2), \"punctuation is trimmed\");\n        assert_eq!(counts.get(\"again\"), Some(&1));\n        assert_eq!(counts.len(), 3);\n    }\n\n    #[test]\n    fn t04_the_thread_count_does_not_change_the_ans() {\n        let docs: Vec<String> = (0..50).map(|i| format!(\"alpha beta{} gamma, alpha!\", i % 5)).collect();\n        let refs: Vec<&str> = docs.iter().map(|s| s.as_str()).collect();\n        let one = word_counts(&refs, 1);\n        assert_eq!(one.get(\"alpha\"), Some(&100));\n        assert_eq!(one.get(\"beta3\"), Some(&10));\n        for t in [0, 2, 3, 8, 100] {\n            assert_eq!(word_counts(&refs, t), one, \"with {t} threads\");\n        }\n        assert!(word_counts(&[], 3).is_empty());\n        assert!(word_counts(&[\"  ...  !!\"], 2).is_empty(), \"pieces that are only punctuation are skipped\");\n    }\n\n    #[test]\n    fn t05_both_functions_use_thread_scope() {\n        let src = include_str!(\"exercise.rs\");\n        let mine = src.split(\"mod grader_tests\").next().unwrap_or(\"\");\n        assert!(mine.matches(\"scope(\").count() >= 2, \"use std::thread::scope in parallel_sum and in word_counts\");\n    }\n}\n",
+   "bug": "use std::collections::HashMap;\nuse std::thread;\n\n/// How many items each thread gets, so that `threads` chunks cover all of `len` (never 0).\nfn chunk_size(len: usize, threads: usize) -> usize {\n    len / threads\n}\n\npub fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    let size = chunk_size(data.len(), threads);\n    thread::scope(|s| {\n        let handles: Vec<_> = data\n            .chunks(size)\n            .map(|chunk| s.spawn(move || chunk.iter().sum::<u64>()))\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n\nfn count_into(counts: &mut HashMap<String, usize>, doc: &str) {\n    for piece in doc.split_whitespace() {\n        let word = piece.trim_matches(|c: char| c.is_ascii_punctuation()).to_lowercase();\n        if !word.is_empty() {\n            *counts.entry(word).or_insert(0) += 1;\n        }\n    }\n}\n\npub fn word_counts(docs: &[&str], threads: usize) -> HashMap<String, usize> {\n    let size = chunk_size(docs.len(), threads);\n    let partials: Vec<HashMap<String, usize>> = thread::scope(|s| {\n        let handles: Vec<_> = docs\n            .chunks(size)\n            .map(|chunk| {\n                s.spawn(move || {\n                    let mut counts = HashMap::new();\n                    for doc in chunk {\n                        count_into(&mut counts, doc);\n                    }\n                    counts\n                })\n            })\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    let mut total = HashMap::new();\n    for part in partials {\n        for (word, n) in part {\n            *total.entry(word).or_insert(0) += n;\n        }\n    }\n    total\n}\n",
+   "bugLine": 6,
+   "mutants": [
+    "use std::collections::HashMap;\nuse std::thread;\n\n/// How many items each thread gets, so that `threads` chunks cover all of `len` (never 0).\nfn chunk_size(len: usize, threads: usize) -> usize {\n    len / threads\n}\n\npub fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    let size = chunk_size(data.len(), threads);\n    thread::scope(|s| {\n        let handles: Vec<_> = data\n            .chunks(size)\n            .map(|chunk| s.spawn(move || chunk.iter().sum::<u64>()))\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n\nfn count_into(counts: &mut HashMap<String, usize>, doc: &str) {\n    for piece in doc.split_whitespace() {\n        let word = piece.trim_matches(|c: char| c.is_ascii_punctuation()).to_lowercase();\n        if !word.is_empty() {\n            *counts.entry(word).or_insert(0) += 1;\n        }\n    }\n}\n\npub fn word_counts(docs: &[&str], threads: usize) -> HashMap<String, usize> {\n    let size = chunk_size(docs.len(), threads);\n    let partials: Vec<HashMap<String, usize>> = thread::scope(|s| {\n        let handles: Vec<_> = docs\n            .chunks(size)\n            .map(|chunk| {\n                s.spawn(move || {\n                    let mut counts = HashMap::new();\n                    for doc in chunk {\n                        count_into(&mut counts, doc);\n                    }\n                    counts\n                })\n            })\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    let mut total = HashMap::new();\n    for part in partials {\n        for (word, n) in part {\n            *total.entry(word).or_insert(0) += n;\n        }\n    }\n    total\n}\n",
+    "use std::collections::HashMap;\nuse std::thread;\n\n/// How many items each thread gets, so that `threads` chunks cover all of `len` (never 0).\nfn chunk_size(len: usize, threads: usize) -> usize {\n    len.div_ceil(threads).max(1)\n}\n\npub fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    let size = chunk_size(data.len(), threads);\n    thread::scope(|s| {\n        let handles: Vec<_> = data\n            .chunks(size)\n            .map(|chunk| s.spawn(move || chunk.iter().sum::<u64>()))\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n\nfn count_into(counts: &mut HashMap<String, usize>, doc: &str) {\n    for piece in doc.split_whitespace() {\n        let word = piece.trim_matches(|c: char| c.is_ascii_punctuation()).to_lowercase();\n        if !word.is_empty() {\n            *counts.entry(word).or_insert(0) += 1;\n        }\n    }\n}\n\npub fn word_counts(docs: &[&str], threads: usize) -> HashMap<String, usize> {\n    let size = chunk_size(docs.len(), threads);\n    let partials: Vec<HashMap<String, usize>> = thread::scope(|s| {\n        let handles: Vec<_> = docs\n            .chunks(size)\n            .map(|chunk| {\n                s.spawn(move || {\n                    let mut counts = HashMap::new();\n                    for doc in chunk {\n                        count_into(&mut counts, doc);\n                    }\n                    counts\n                })\n            })\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    let mut total = HashMap::new();\n    for part in partials {\n        for (word, n) in part {\n            *total.entry(word).or_insert(0) += n;\n        }\n    }\n    total\n}\n",
+    "use std::collections::HashMap;\nuse std::thread;\n\n/// How many items each thread gets, so that `threads` chunks cover all of `len` (never 0).\nfn chunk_size(len: usize, threads: usize) -> usize {\n    len.div_ceil(threads.max(1)).max(1)\n}\n\npub fn parallel_sum(data: &[u64], threads: usize) -> u64 {\n    let size = chunk_size(data.len(), threads);\n    thread::scope(|s| {\n        let handles: Vec<_> = data\n            .chunks(size)\n            .map(|chunk| s.spawn(move || chunk.iter().sum::<u64>()))\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n\nfn count_into(counts: &mut HashMap<String, usize>, doc: &str) {\n    for piece in doc.split_whitespace() {\n        let word = piece.trim_matches(|c: char| c.is_ascii_punctuation()).to_string();\n        if !word.is_empty() {\n            *counts.entry(word).or_insert(0) += 1;\n        }\n    }\n}\n\npub fn word_counts(docs: &[&str], threads: usize) -> HashMap<String, usize> {\n    let size = chunk_size(docs.len(), threads);\n    let partials: Vec<HashMap<String, usize>> = thread::scope(|s| {\n        let handles: Vec<_> = docs\n            .chunks(size)\n            .map(|chunk| {\n                s.spawn(move || {\n                    let mut counts = HashMap::new();\n                    for doc in chunk {\n                        count_into(&mut counts, doc);\n                    }\n                    counts\n                })\n            })\n            .collect();\n        handles.into_iter().map(|h| h.join().unwrap()).collect()\n    });\n    let mut total = HashMap::new();\n    for part in partials {\n        for (word, n) in part {\n            *total.entry(word).or_insert(0) += n;\n        }\n    }\n    total\n}\n"
+   ]
+  },
+  "A7.4b": {
+   "rust": true,
+   "starter": "use std::sync::Mutex;\n\n#[derive(Debug, PartialEq)]\npub enum TransferError {\n    SameAccount,\n    NoSuchAccount,\n    InsufficientFunds,\n}\n\npub struct Bank {\n    accounts: Vec<Mutex<u64>>,\n}\n\nimpl Bank {\n    pub fn new(balances: &[u64]) -> Self {\n        todo!()\n    }\n\n    pub fn balance(&self, id: usize) -> Option<u64> {\n        todo!()\n    }\n\n    pub fn total(&self) -> u64 {\n        todo!()\n    }\n\n    pub fn transfer(&self, from: usize, to: usize, amount: u64) -> Result<(), TransferError> {\n        todo!()\n    }\n}\n",
+   "cases": [
+    {
+     "name": "A simple transfer",
+     "body": "let bank = Bank::new(&[100, 50]);\nassert_eq!(bank.transfer(0, 1, 30), Ok(()));\nassert_eq!((bank.balance(0), bank.balance(1)), (Some(70), Some(80)));\nassert_eq!(bank.transfer(1, 0, 80), Ok(()), \"the whole balance can be sent\");\nassert_eq!((bank.balance(0), bank.balance(1)), (Some(150), Some(0)));\nassert_eq!(bank.total(), 150);"
+    },
+    {
+     "name": "Errors change nothing",
+     "body": "let bank = Bank::new(&[10, 20]);\nassert_eq!(bank.transfer(0, 1, 11), Err(TransferError::InsufficientFunds));\nassert_eq!(bank.transfer(1, 1, 5), Err(TransferError::SameAccount));\nassert_eq!(bank.transfer(0, 7, 5), Err(TransferError::NoSuchAccount));\nassert_eq!(bank.transfer(9, 0, 5), Err(TransferError::NoSuchAccount));\nassert_eq!((bank.balance(0), bank.balance(1)), (Some(10), Some(20)));\nassert_eq!(bank.balance(2), None);"
+    },
+    {
+     "name": "Opposite transfers at the same time finish",
+     "body": "let bank = Bank::new(&[1_000, 1_000, 1_000]);\nstd::thread::scope(|s| {\n    for (from, to) in [(0, 1), (1, 0), (1, 2), (2, 1), (2, 0), (0, 2)] {\n        let bank = &bank;\n        s.spawn(move || {\n            for _ in 0..20_000 {\n                let _ = bank.transfer(from, to, 3);\n            }\n        });\n    }\n});\nassert_eq!(bank.total(), 3_000, \"money is never created or lost\");"
+    },
+    {
+     "name": "The smaller id is locked first",
+     "body": "let src = include_str!(\"exercise.rs\");\nlet body = src.split(\"fn transfer\").nth(1).unwrap_or(\"\").split(\"mod grader_tests\").next().unwrap_or(\"\");\nassert!(body.contains(\"min(\") || body.contains(\"< to\") || body.contains(\"< from\") || body.contains(\"> to\") || body.contains(\"> from\"), \"pick the lock order by comparing the ids\");"
+    }
+   ],
+   "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n\n    #[test]\n    fn t01_a_simple_transfer() {\n        let bank = Bank::new(&[100, 50]);\n        assert_eq!(bank.transfer(0, 1, 30), Ok(()));\n        assert_eq!((bank.balance(0), bank.balance(1)), (Some(70), Some(80)));\n        assert_eq!(bank.transfer(1, 0, 80), Ok(()), \"the whole balance can be sent\");\n        assert_eq!((bank.balance(0), bank.balance(1)), (Some(150), Some(0)));\n        assert_eq!(bank.total(), 150);\n    }\n\n    #[test]\n    fn t02_errors_change_nothing() {\n        let bank = Bank::new(&[10, 20]);\n        assert_eq!(bank.transfer(0, 1, 11), Err(TransferError::InsufficientFunds));\n        assert_eq!(bank.transfer(1, 1, 5), Err(TransferError::SameAccount));\n        assert_eq!(bank.transfer(0, 7, 5), Err(TransferError::NoSuchAccount));\n        assert_eq!(bank.transfer(9, 0, 5), Err(TransferError::NoSuchAccount));\n        assert_eq!((bank.balance(0), bank.balance(1)), (Some(10), Some(20)));\n        assert_eq!(bank.balance(2), None);\n    }\n\n    #[test]\n    fn t03_opposite_transfers_at_the_same_time_fini() {\n        let bank = Bank::new(&[1_000, 1_000, 1_000]);\n        std::thread::scope(|s| {\n            for (from, to) in [(0, 1), (1, 0), (1, 2), (2, 1), (2, 0), (0, 2)] {\n                let bank = &bank;\n                s.spawn(move || {\n                    for _ in 0..20_000 {\n                        let _ = bank.transfer(from, to, 3);\n                    }\n                });\n            }\n        });\n        assert_eq!(bank.total(), 3_000, \"money is never created or lost\");\n    }\n\n    #[test]\n    fn t04_the_smaller_id_is_locked_first() {\n        let src = include_str!(\"exercise.rs\");\n        let body = src.split(\"fn transfer\").nth(1).unwrap_or(\"\").split(\"mod grader_tests\").next().unwrap_or(\"\");\n        assert!(body.contains(\"min(\") || body.contains(\"< to\") || body.contains(\"< from\") || body.contains(\"> to\") || body.contains(\"> from\"), \"pick the lock order by comparing the ids\");\n    }\n}\n",
+   "bug": "use std::sync::Mutex;\n\n#[derive(Debug, PartialEq)]\npub enum TransferError {\n    SameAccount,\n    NoSuchAccount,\n    InsufficientFunds,\n}\n\npub struct Bank {\n    accounts: Vec<Mutex<u64>>,\n}\n\nimpl Bank {\n    pub fn new(balances: &[u64]) -> Self {\n        Bank {\n            accounts: balances.iter().map(|&b| Mutex::new(b)).collect(),\n        }\n    }\n\n    pub fn balance(&self, id: usize) -> Option<u64> {\n        self.accounts.get(id).map(|a| *a.lock().unwrap())\n    }\n\n    pub fn total(&self) -> u64 {\n        self.accounts.iter().map(|a| *a.lock().unwrap()).sum()\n    }\n\n    pub fn transfer(&self, from: usize, to: usize, amount: u64) -> Result<(), TransferError> {\n        if from == to {\n            return Err(TransferError::SameAccount); // locking one Mutex twice would deadlock\n        }\n        if from >= self.accounts.len() || to >= self.accounts.len() {\n            return Err(TransferError::NoSuchAccount);\n        }\n        // Every thread takes the locks in the same global order (smaller id first),\n        // so no two threads can each hold one lock while waiting for the other.\n        let (low, high) = (from.min(to), from.max(to));\n        let mut low_guard = self.accounts[low].lock().unwrap();\n        let mut high_guard = self.accounts[high].lock().unwrap();\n        let (src, dst) = if from == low {\n            (&mut *low_guard, &mut *high_guard)\n        } else {\n            (&mut *high_guard, &mut *low_guard)\n        };\n        if *src <= amount {\n            return Err(TransferError::InsufficientFunds);\n        }\n        *src -= amount;\n        *dst += amount;\n        Ok(())\n    }\n}\n",
+   "bugLine": 46,
+   "mutants": [
+    "use std::sync::Mutex;\n\n#[derive(Debug, PartialEq)]\npub enum TransferError {\n    SameAccount,\n    NoSuchAccount,\n    InsufficientFunds,\n}\n\npub struct Bank {\n    accounts: Vec<Mutex<u64>>,\n}\n\nimpl Bank {\n    pub fn new(balances: &[u64]) -> Self {\n        Bank {\n            accounts: balances.iter().map(|&b| Mutex::new(b)).collect(),\n        }\n    }\n\n    pub fn balance(&self, id: usize) -> Option<u64> {\n        self.accounts.get(id).map(|a| *a.lock().unwrap())\n    }\n\n    pub fn total(&self) -> u64 {\n        self.accounts.iter().map(|a| *a.lock().unwrap()).sum()\n    }\n\n    pub fn transfer(&self, from: usize, to: usize, amount: u64) -> Result<(), TransferError> {\n        if from == to {\n            return Err(TransferError::SameAccount); // locking one Mutex twice would deadlock\n        }\n        if from >= self.accounts.len() || to >= self.accounts.len() {\n            return Err(TransferError::NoSuchAccount);\n        }\n        // Every thread takes the locks in the same global order (smaller id first),\n        // so no two threads can each hold one lock while waiting for the other.\n        let (low, high) = (from.min(to), from.max(to));\n        let mut low_guard = self.accounts[low].lock().unwrap();\n        let mut high_guard = self.accounts[high].lock().unwrap();\n        let (src, dst) = if from == low {\n            (&mut *low_guard, &mut *high_guard)\n        } else {\n            (&mut *high_guard, &mut *low_guard)\n        };\n        if *src <= amount {\n            return Err(TransferError::InsufficientFunds);\n        }\n        *src -= amount;\n        *dst += amount;\n        Ok(())\n    }\n}\n",
+    "use std::sync::Mutex;\n\n#[derive(Debug, PartialEq)]\npub enum TransferError {\n    SameAccount,\n    NoSuchAccount,\n    InsufficientFunds,\n}\n\npub struct Bank {\n    accounts: Vec<Mutex<u64>>,\n}\n\nimpl Bank {\n    pub fn new(balances: &[u64]) -> Self {\n        Bank {\n            accounts: balances.iter().map(|&b| Mutex::new(b)).collect(),\n        }\n    }\n\n    pub fn balance(&self, id: usize) -> Option<u64> {\n        self.accounts.get(id).map(|a| *a.lock().unwrap())\n    }\n\n    pub fn total(&self) -> u64 {\n        self.accounts.iter().map(|a| *a.lock().unwrap()).sum()\n    }\n\n    pub fn transfer(&self, from: usize, to: usize, amount: u64) -> Result<(), TransferError> {\n        if from == to {\n            return Err(TransferError::SameAccount); // locking one Mutex twice would deadlock\n        }\n        // Every thread takes the locks in the same global order (smaller id first),\n        // so no two threads can each hold one lock while waiting for the other.\n        let (low, high) = (from.min(to), from.max(to));\n        let mut low_guard = self.accounts[low].lock().unwrap();\n        let mut high_guard = self.accounts[high].lock().unwrap();\n        let (src, dst) = if from == low {\n            (&mut *low_guard, &mut *high_guard)\n        } else {\n            (&mut *high_guard, &mut *low_guard)\n        };\n        if *src < amount {\n            return Err(TransferError::InsufficientFunds);\n        }\n        *src -= amount;\n        *dst += amount;\n        Ok(())\n    }\n}\n",
+    "use std::sync::Mutex;\n\n#[derive(Debug, PartialEq)]\npub enum TransferError {\n    SameAccount,\n    NoSuchAccount,\n    InsufficientFunds,\n}\n\npub struct Bank {\n    accounts: Vec<Mutex<u64>>,\n}\n\nimpl Bank {\n    pub fn new(balances: &[u64]) -> Self {\n        Bank {\n            accounts: balances.iter().map(|&b| Mutex::new(b)).collect(),\n        }\n    }\n\n    pub fn balance(&self, id: usize) -> Option<u64> {\n        self.accounts.get(id).map(|a| *a.lock().unwrap())\n    }\n\n    pub fn total(&self) -> u64 {\n        self.accounts.iter().map(|a| *a.lock().unwrap()).sum()\n    }\n\n    pub fn transfer(&self, from: usize, to: usize, amount: u64) -> Result<(), TransferError> {\n        if from == to {\n            return Err(TransferError::SameAccount); // locking one Mutex twice would deadlock\n        }\n        if from >= self.accounts.len() || to >= self.accounts.len() {\n            return Err(TransferError::NoSuchAccount);\n        }\n        // Every thread takes the locks in the same global order (smaller id first),\n        // so no two threads can each hold one lock while waiting for the other.\n        let (low, high) = (from.min(to), from.max(to));\n        let mut low_guard = self.accounts[low].lock().unwrap();\n        let mut high_guard = self.accounts[high].lock().unwrap();\n        let (src, dst) = if from == low {\n            (&mut *low_guard, &mut *high_guard)\n        } else {\n            (&mut *high_guard, &mut *low_guard)\n        };\n        if *src < amount {\n            return Err(TransferError::InsufficientFunds);\n        }\n        *src -= amount;\n        Ok(())\n    }\n}\n"
+   ]
+  },
+  "A8.3c": {
+   "rust": true,
+   "starter": "use std::time::Duration;\n\npub struct TokenBucket {\n    capacity: f64,\n    tokens: f64,\n    refill_per_sec: f64,\n    last: Duration,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        todo!()\n    }\n\n    pub fn try_acquire(&mut self, now: Duration) -> bool {\n        todo!()\n    }\n\n    pub fn available(&mut self, now: Duration) -> u32 {\n        todo!()\n    }\n}\n",
+   "cases": [
+    {
+     "name": "A burst up to the capacity, then no more",
+     "body": "let mut b = TokenBucket::new(3, 1);\nlet t = Duration::ZERO;\nassert!(b.try_acquire(t) && b.try_acquire(t) && b.try_acquire(t), \"starts full\");\nassert!(!b.try_acquire(t), \"the fourth request at the same moment is refused\");\nassert_eq!(b.available(t), 0);"
+    },
+    {
+     "name": "Tokens come back over time, fractions included",
+     "body": "let mut b = TokenBucket::new(2, 2);\nassert!(b.try_acquire(Duration::ZERO) && b.try_acquire(Duration::ZERO));\nassert!(!b.try_acquire(Duration::from_millis(250)), \"half a token is not enough\");\nassert!(b.try_acquire(Duration::from_millis(500)), \"after 0.5 s at 2 per second: one token\");\nassert!(!b.try_acquire(Duration::from_millis(500)));\nassert_eq!(b.available(Duration::from_millis(1500)), 2);"
+    },
+    {
+     "name": "Never more than the capacity",
+     "body": "let mut b = TokenBucket::new(5, 10);\nassert_eq!(b.available(Duration::from_secs(3600)), 5, \"an hour idle still gives only 5\");\nlet granted = (0..10).filter(|_| b.try_acquire(Duration::from_secs(3600))).count();\nassert_eq!(granted, 5);"
+    },
+    {
+     "name": "Each second is counted once",
+     "body": "let mut b = TokenBucket::new(1, 1);\nassert!(b.try_acquire(Duration::ZERO));\nassert!(b.try_acquire(Duration::from_secs(1)));\nassert!(!b.try_acquire(Duration::from_secs(1)), \"the same second must not refill twice\");\nassert_eq!(b.available(Duration::from_secs(1)), 0);"
+    },
+    {
+     "name": "A clock that jumps back adds nothing",
+     "body": "let mut b = TokenBucket::new(2, 1);\nassert_eq!(b.available(Duration::from_secs(10)), 2);\nassert!(b.try_acquire(Duration::from_secs(10)) && b.try_acquire(Duration::from_secs(10)));\nassert!(!b.try_acquire(Duration::from_secs(4)), \"going back in time gives no tokens\");\nassert!(!b.try_acquire(Duration::from_millis(10_500)), \"the later time was kept: only half a second has passed\");\nassert!(b.try_acquire(Duration::from_secs(11)));"
+    }
+   ],
+   "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n\n    #[test]\n    fn t01_a_burst_up_to_the_capacity_then_no_more() {\n        let mut b = TokenBucket::new(3, 1);\n        let t = Duration::ZERO;\n        assert!(b.try_acquire(t) && b.try_acquire(t) && b.try_acquire(t), \"starts full\");\n        assert!(!b.try_acquire(t), \"the fourth request at the same moment is refused\");\n        assert_eq!(b.available(t), 0);\n    }\n\n    #[test]\n    fn t02_tokens_come_back_over_time_fractions_inc() {\n        let mut b = TokenBucket::new(2, 2);\n        assert!(b.try_acquire(Duration::ZERO) && b.try_acquire(Duration::ZERO));\n        assert!(!b.try_acquire(Duration::from_millis(250)), \"half a token is not enough\");\n        assert!(b.try_acquire(Duration::from_millis(500)), \"after 0.5 s at 2 per second: one token\");\n        assert!(!b.try_acquire(Duration::from_millis(500)));\n        assert_eq!(b.available(Duration::from_millis(1500)), 2);\n    }\n\n    #[test]\n    fn t03_never_more_than_the_capacity() {\n        let mut b = TokenBucket::new(5, 10);\n        assert_eq!(b.available(Duration::from_secs(3600)), 5, \"an hour idle still gives only 5\");\n        let granted = (0..10).filter(|_| b.try_acquire(Duration::from_secs(3600))).count();\n        assert_eq!(granted, 5);\n    }\n\n    #[test]\n    fn t04_each_second_is_counted_once() {\n        let mut b = TokenBucket::new(1, 1);\n        assert!(b.try_acquire(Duration::ZERO));\n        assert!(b.try_acquire(Duration::from_secs(1)));\n        assert!(!b.try_acquire(Duration::from_secs(1)), \"the same second must not refill twice\");\n        assert_eq!(b.available(Duration::from_secs(1)), 0);\n    }\n\n    #[test]\n    fn t05_a_clock_that_jumps_back_adds_nothing() {\n        let mut b = TokenBucket::new(2, 1);\n        assert_eq!(b.available(Duration::from_secs(10)), 2);\n        assert!(b.try_acquire(Duration::from_secs(10)) && b.try_acquire(Duration::from_secs(10)));\n        assert!(!b.try_acquire(Duration::from_secs(4)), \"going back in time gives no tokens\");\n        assert!(!b.try_acquire(Duration::from_millis(10_500)), \"the later time was kept: only half a second has passed\");\n        assert!(b.try_acquire(Duration::from_secs(11)));\n    }\n}\n",
+   "bug": "use std::time::Duration;\n\npub struct TokenBucket {\n    capacity: f64,\n    tokens: f64,\n    refill_per_sec: f64,\n    last: Duration,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        TokenBucket {\n            capacity: capacity as f64,\n            tokens: 0.0,\n            refill_per_sec: refill_per_sec as f64,\n            last: Duration::ZERO,\n        }\n    }\n\n    fn refill(&mut self, now: Duration) {\n        // saturating_sub gives zero if the clock went backwards, instead of panicking.\n        let elapsed = now.saturating_sub(self.last).as_secs_f64();\n        self.tokens = (self.tokens + elapsed * self.refill_per_sec).min(self.capacity);\n        self.last = self.last.max(now);\n    }\n\n    pub fn try_acquire(&mut self, now: Duration) -> bool {\n        self.refill(now);\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n\n    pub fn available(&mut self, now: Duration) -> u32 {\n        self.refill(now);\n        self.tokens.floor() as u32\n    }\n}\n",
+   "bugLine": 14,
+   "mutants": [
+    "use std::time::Duration;\n\npub struct TokenBucket {\n    capacity: f64,\n    tokens: f64,\n    refill_per_sec: f64,\n    last: Duration,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        TokenBucket {\n            capacity: capacity as f64,\n            tokens: 0.0,\n            refill_per_sec: refill_per_sec as f64,\n            last: Duration::ZERO,\n        }\n    }\n\n    fn refill(&mut self, now: Duration) {\n        // saturating_sub gives zero if the clock went backwards, instead of panicking.\n        let elapsed = now.saturating_sub(self.last).as_secs_f64();\n        self.tokens = (self.tokens + elapsed * self.refill_per_sec).min(self.capacity);\n        self.last = self.last.max(now);\n    }\n\n    pub fn try_acquire(&mut self, now: Duration) -> bool {\n        self.refill(now);\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n\n    pub fn available(&mut self, now: Duration) -> u32 {\n        self.refill(now);\n        self.tokens.floor() as u32\n    }\n}\n",
+    "use std::time::Duration;\n\npub struct TokenBucket {\n    capacity: f64,\n    tokens: f64,\n    refill_per_sec: f64,\n    last: Duration,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        TokenBucket {\n            capacity: capacity as f64,\n            tokens: capacity as f64,\n            refill_per_sec: refill_per_sec as f64,\n            last: Duration::ZERO,\n        }\n    }\n\n    fn refill(&mut self, now: Duration) {\n        // saturating_sub gives zero if the clock went backwards, instead of panicking.\n        let elapsed = now.saturating_sub(self.last).as_secs_f64();\n        self.tokens = (self.tokens + elapsed * self.refill_per_sec);\n        self.last = self.last.max(now);\n    }\n\n    pub fn try_acquire(&mut self, now: Duration) -> bool {\n        self.refill(now);\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n\n    pub fn available(&mut self, now: Duration) -> u32 {\n        self.refill(now);\n        self.tokens.floor() as u32\n    }\n}\n",
+    "use std::time::Duration;\n\npub struct TokenBucket {\n    capacity: f64,\n    tokens: f64,\n    refill_per_sec: f64,\n    last: Duration,\n}\n\nimpl TokenBucket {\n    pub fn new(capacity: u32, refill_per_sec: u32) -> Self {\n        TokenBucket {\n            capacity: capacity as f64,\n            tokens: capacity as f64,\n            refill_per_sec: refill_per_sec as f64,\n            last: Duration::ZERO,\n        }\n    }\n\n    fn refill(&mut self, now: Duration) {\n        // saturating_sub gives zero if the clock went backwards, instead of panicking.\n        let elapsed = now.saturating_sub(self.last).as_secs_f64();\n        self.tokens = (self.tokens + elapsed * self.refill_per_sec).min(self.capacity);\n    }\n\n    pub fn try_acquire(&mut self, now: Duration) -> bool {\n        self.refill(now);\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n\n    pub fn available(&mut self, now: Duration) -> u32 {\n        self.refill(now);\n        self.tokens.floor() as u32\n    }\n}\n"
+   ]
+  },
+  "A8.4a": {
+   "rust": true,
+   "starter": "use std::future::Future;\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Countdown {\n    left: u32,\n    polls: u32,\n}\n\nimpl Countdown {\n    pub fn new(n: u32) -> Self {\n        todo!()\n    }\n}\n\nimpl Future for Countdown {\n    type Output = u32;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        todo!()\n    }\n}\n",
+   "cases": [
+    {
+     "name": "Pending n times, then Ready",
+     "body": "let counter = std::sync::Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));\nlet waker = std::task::Waker::from(counter.clone());\nlet mut f = Countdown::new(2);\nassert!(poll_once(&mut f, &waker).is_pending(), \"first poll\");\nassert!(poll_once(&mut f, &waker).is_pending(), \"second poll\");\nassert_eq!(poll_once(&mut f, &waker), std::task::Poll::Ready(3), \"third poll: Ready(number of polls)\");"
+    },
+    {
+     "name": "Every Pending asks for a wake-up",
+     "body": "let counter = std::sync::Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));\nlet waker = std::task::Waker::from(counter.clone());\nlet mut f = Countdown::new(4);\nwhile poll_once(&mut f, &waker).is_pending() {}\nassert_eq!(counter.0.load(std::sync::atomic::Ordering::SeqCst), 4, \"one wake-up per Pending, none for Ready\");"
+    },
+    {
+     "name": "Zero is ready at once",
+     "body": "let counter = std::sync::Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));\nlet waker = std::task::Waker::from(counter.clone());\nassert_eq!(poll_once(&mut Countdown::new(0), &waker), std::task::Poll::Ready(1));\nassert_eq!(counter.0.load(std::sync::atomic::Ordering::SeqCst), 0);"
+    },
+    {
+     "name": "Works with .await",
+     "body": "let total = block_on(async { Countdown::new(2).await + Countdown::new(0).await });\nassert_eq!(total, 4, \"3 polls plus 1 poll\");"
+    }
+   ],
+   "prelude": "fn block_on<F: std::future::Future>(f: F) -> F::Output {\n    let mut f = std::pin::pin!(f);\n    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());\n    loop {\n        if let std::task::Poll::Ready(v) = f.as_mut().poll(&mut cx) {\n            return v;\n        }\n    }\n}\nstruct Counter(std::sync::atomic::AtomicUsize);\nimpl std::task::Wake for Counter {\n    fn wake(self: std::sync::Arc<Self>) {\n        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);\n    }\n    fn wake_by_ref(self: &std::sync::Arc<Self>) {\n        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);\n    }\n}\nfn poll_once<F: std::future::Future + Unpin>(f: &mut F, w: &std::task::Waker) -> std::task::Poll<F::Output> {\n    std::future::Future::poll(std::pin::Pin::new(f), &mut std::task::Context::from_waker(w))\n}",
+   "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n    fn block_on<F: std::future::Future>(f: F) -> F::Output {\n        let mut f = std::pin::pin!(f);\n        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());\n        loop {\n            if let std::task::Poll::Ready(v) = f.as_mut().poll(&mut cx) {\n                return v;\n            }\n        }\n    }\n    struct Counter(std::sync::atomic::AtomicUsize);\n    impl std::task::Wake for Counter {\n        fn wake(self: std::sync::Arc<Self>) {\n            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);\n        }\n        fn wake_by_ref(self: &std::sync::Arc<Self>) {\n            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);\n        }\n    }\n    fn poll_once<F: std::future::Future + Unpin>(f: &mut F, w: &std::task::Waker) -> std::task::Poll<F::Output> {\n        std::future::Future::poll(std::pin::Pin::new(f), &mut std::task::Context::from_waker(w))\n    }\n\n    #[test]\n    fn t01_pending_n_times_then_ready() {\n        let counter = std::sync::Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));\n        let waker = std::task::Waker::from(counter.clone());\n        let mut f = Countdown::new(2);\n        assert!(poll_once(&mut f, &waker).is_pending(), \"first poll\");\n        assert!(poll_once(&mut f, &waker).is_pending(), \"second poll\");\n        assert_eq!(poll_once(&mut f, &waker), std::task::Poll::Ready(3), \"third poll: Ready(number of polls)\");\n    }\n\n    #[test]\n    fn t02_every_pending_asks_for_a_wake_up() {\n        let counter = std::sync::Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));\n        let waker = std::task::Waker::from(counter.clone());\n        let mut f = Countdown::new(4);\n        while poll_once(&mut f, &waker).is_pending() {}\n        assert_eq!(counter.0.load(std::sync::atomic::Ordering::SeqCst), 4, \"one wake-up per Pending, none for Ready\");\n    }\n\n    #[test]\n    fn t03_zero_is_ready_at_once() {\n        let counter = std::sync::Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));\n        let waker = std::task::Waker::from(counter.clone());\n        assert_eq!(poll_once(&mut Countdown::new(0), &waker), std::task::Poll::Ready(1));\n        assert_eq!(counter.0.load(std::sync::atomic::Ordering::SeqCst), 0);\n    }\n\n    #[test]\n    fn t04_works_with_await() {\n        let total = block_on(async { Countdown::new(2).await + Countdown::new(0).await });\n        assert_eq!(total, 4, \"3 polls plus 1 poll\");\n    }\n}\n",
+   "bug": "use std::future::Future;\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Countdown {\n    left: u32,\n    polls: u32,\n}\n\nimpl Countdown {\n    pub fn new(n: u32) -> Self {\n        Countdown { left: n, polls: 0 }\n    }\n}\n\nimpl Future for Countdown {\n    type Output = u32;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        // Countdown holds only numbers, so it is Unpin and we can change it through the Pin.\n        self.polls += 1;\n        if self.left == 0 {\n            return Poll::Ready(self.polls);\n        }\n        self.left -= 1;\n        Poll::Pending\n    }\n}\n",
+   "bugLine": 26,
+   "mutants": [
+    "use std::future::Future;\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Countdown {\n    left: u32,\n    polls: u32,\n}\n\nimpl Countdown {\n    pub fn new(n: u32) -> Self {\n        Countdown { left: n, polls: 0 }\n    }\n}\n\nimpl Future for Countdown {\n    type Output = u32;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        // Countdown holds only numbers, so it is Unpin and we can change it through the Pin.\n        self.polls += 1;\n        if self.left == 0 {\n            return Poll::Ready(self.polls);\n        }\n        self.left -= 1;\n        Poll::Pending\n    }\n}\n",
+    "use std::future::Future;\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Countdown {\n    left: u32,\n    polls: u32,\n}\n\nimpl Countdown {\n    pub fn new(n: u32) -> Self {\n        Countdown { left: n, polls: 0 }\n    }\n}\n\nimpl Future for Countdown {\n    type Output = u32;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        // Countdown holds only numbers, so it is Unpin and we can change it through the Pin.\n        self.polls += 1;\n        if self.left == 0 {\n            return Poll::Ready(self.left);\n        }\n        self.left -= 1;\n        cx.waker().wake_by_ref(); // not done yet: ask to be polled again\n        Poll::Pending\n    }\n}\n",
+    "use std::future::Future;\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Countdown {\n    left: u32,\n    polls: u32,\n}\n\nimpl Countdown {\n    pub fn new(n: u32) -> Self {\n        Countdown { left: n, polls: 0 }\n    }\n}\n\nimpl Future for Countdown {\n    type Output = u32;\n\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        // Countdown holds only numbers, so it is Unpin and we can change it through the Pin.\n        if self.left == 0 {\n            return Poll::Ready(self.polls);\n        }\n        self.left -= 1;\n        cx.waker().wake_by_ref(); // not done yet: ask to be polled again\n        Poll::Pending\n    }\n}\n"
+   ]
+  },
+  "A8.4b": {
+   "rust": true,
+   "starter": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\nuse std::thread::{self, Thread};\nuse std::time::{Duration, Instant};\n\npub fn block_on<F: Future>(future: F) -> F::Output {\n    todo!()\n}\n\npub struct Delay {\n    deadline: Instant,\n    started: bool,\n}\n\nimpl Delay {\n    pub fn new(duration: Duration) -> Self {\n        todo!()\n    }\n}\n\nimpl Future for Delay {\n    type Output = ();\n\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {\n        todo!()\n    }\n}\n",
+   "cases": [
+    {
+     "name": "Runs a ready future",
+     "body": "assert_eq!(block_on(async { 40 + 2 }), 42);\nassert_eq!(block_on(async { \"text\".len() }), 4);"
+    },
+    {
+     "name": "Waits for the delay",
+     "body": "let start = std::time::Instant::now();\nblock_on(Delay::new(Duration::from_millis(60)));\nassert!(start.elapsed() >= Duration::from_millis(60), \"returned after {:?}\", start.elapsed());\nlet seven = block_on(async {\n    Delay::new(Duration::from_millis(10)).await;\n    Delay::new(Duration::from_millis(10)).await;\n    7\n});\nassert_eq!(seven, 7, \"two delays in a row\");"
+    },
+    {
+     "name": "Sleeps instead of polling in a loop",
+     "body": "let (f, polls) = counted(Delay::new(Duration::from_millis(100)));\nblock_on(f);\nlet n = polls.load(std::sync::atomic::Ordering::SeqCst);\nassert!(n <= 5, \"the future was polled {n} times in 100 ms; park the thread between polls\");"
+    },
+    {
+     "name": "A zero delay is ready at once",
+     "body": "let (f, polls) = counted(Delay::new(Duration::ZERO));\nblock_on(f);\nassert_eq!(polls.load(std::sync::atomic::Ordering::SeqCst), 1);"
+    }
+   ],
+   "prelude": "struct Polls<F> {\n    inner: F,\n    count: std::sync::Arc<std::sync::atomic::AtomicUsize>,\n}\nimpl<F: std::future::Future + Unpin> std::future::Future for Polls<F> {\n    type Output = F::Output;\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<F::Output> {\n        self.count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);\n        std::future::Future::poll(std::pin::Pin::new(&mut self.inner), cx)\n    }\n}\nfn counted<F>(inner: F) -> (Polls<F>, std::sync::Arc<std::sync::atomic::AtomicUsize>) {\n    let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));\n    (Polls { inner, count: count.clone() }, count)\n}",
+   "tests": "\n#[cfg(test)]\n#[allow(unused_imports, clippy::all)]\nmod grader_tests {\n    use super::*;\n    struct Polls<F> {\n        inner: F,\n        count: std::sync::Arc<std::sync::atomic::AtomicUsize>,\n    }\n    impl<F: std::future::Future + Unpin> std::future::Future for Polls<F> {\n        type Output = F::Output;\n        fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<F::Output> {\n            self.count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);\n            std::future::Future::poll(std::pin::Pin::new(&mut self.inner), cx)\n        }\n    }\n    fn counted<F>(inner: F) -> (Polls<F>, std::sync::Arc<std::sync::atomic::AtomicUsize>) {\n        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));\n        (Polls { inner, count: count.clone() }, count)\n    }\n\n    #[test]\n    fn t01_runs_a_ready_future() {\n        assert_eq!(block_on(async { 40 + 2 }), 42);\n        assert_eq!(block_on(async { \"text\".len() }), 4);\n    }\n\n    #[test]\n    fn t02_waits_for_the_delay() {\n        let start = std::time::Instant::now();\n        block_on(Delay::new(Duration::from_millis(60)));\n        assert!(start.elapsed() >= Duration::from_millis(60), \"returned after {:?}\", start.elapsed());\n        let seven = block_on(async {\n            Delay::new(Duration::from_millis(10)).await;\n            Delay::new(Duration::from_millis(10)).await;\n            7\n        });\n        assert_eq!(seven, 7, \"two delays in a row\");\n    }\n\n    #[test]\n    fn t03_sleeps_instead_of_polling_in_a_loop() {\n        let (f, polls) = counted(Delay::new(Duration::from_millis(100)));\n        block_on(f);\n        let n = polls.load(std::sync::atomic::Ordering::SeqCst);\n        assert!(n <= 5, \"the future was polled {n} times in 100 ms; park the thread between polls\");\n    }\n\n    #[test]\n    fn t04_a_zero_delay_is_ready_at_once() {\n        let (f, polls) = counted(Delay::new(Duration::ZERO));\n        block_on(f);\n        assert_eq!(polls.load(std::sync::atomic::Ordering::SeqCst), 1);\n    }\n}\n",
+   "bug": "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\nuse std::thread::{self, Thread};\nuse std::time::{Duration, Instant};\n\n/// Wakes the thread that is running block_on.\nstruct ThreadWaker(Thread);\n\nimpl Wake for ThreadWaker {\n    fn wake(self: Arc<Self>) {\n        self.0.unpark();\n    }\n}\n\npub fn block_on<F: Future>(future: F) -> F::Output {\n    let mut future = pin!(future);\n    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));\n    let mut cx = Context::from_waker(&waker);\n    loop {\n        match future.as_mut().poll(&mut cx) {\n            Poll::Ready(value) => return value,\n            // Sleep until a waker unparks us. park can also return early (a spurious wake-up);\n            // that only costs one extra poll.\n            Poll::Pending => {}\n        }\n    }\n}\n\npub struct Delay {\n    deadline: Instant,\n    started: bool,\n}\n\nimpl Delay {\n    pub fn new(duration: Duration) -> Self {\n        Delay {\n            deadline: Instant::now() + duration,\n            started: false,\n        }\n    }\n}\n\nimpl Future for Delay {\n    type Output = ();\n\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {\n        if Instant::now() >= self.deadline {\n            return Poll::Ready(());\n        }\n        if !self.started {\n            self.started = true;\n            let (deadline, waker) = (self.deadline, cx.waker().clone());\n            thread::spawn(move || {\n                thread::sleep(deadline.saturating_duration_since(Instant::now()));\n                waker.wake();\n            });\n        }\n        Poll::Pending\n    }\n}\n",
+   "bugLine": 26,
+   "mutants": [
+    "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\nuse std::thread::{self, Thread};\nuse std::time::{Duration, Instant};\n\n/// Wakes the thread that is running block_on.\nstruct ThreadWaker(Thread);\n\nimpl Wake for ThreadWaker {\n    fn wake(self: Arc<Self>) {\n        self.0.unpark();\n    }\n}\n\npub fn block_on<F: Future>(future: F) -> F::Output {\n    let mut future = pin!(future);\n    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));\n    let mut cx = Context::from_waker(&waker);\n    loop {\n        match future.as_mut().poll(&mut cx) {\n            Poll::Ready(value) => return value,\n            // Sleep until a waker unparks us. park can also return early (a spurious wake-up);\n            // that only costs one extra poll.\n            Poll::Pending => {}\n        }\n    }\n}\n\npub struct Delay {\n    deadline: Instant,\n    started: bool,\n}\n\nimpl Delay {\n    pub fn new(duration: Duration) -> Self {\n        Delay {\n            deadline: Instant::now() + duration,\n            started: false,\n        }\n    }\n}\n\nimpl Future for Delay {\n    type Output = ();\n\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {\n        if Instant::now() >= self.deadline {\n            return Poll::Ready(());\n        }\n        if !self.started {\n            self.started = true;\n            let (deadline, waker) = (self.deadline, cx.waker().clone());\n            thread::spawn(move || {\n                thread::sleep(deadline.saturating_duration_since(Instant::now()));\n                waker.wake();\n            });\n        }\n        Poll::Pending\n    }\n}\n",
+    "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\nuse std::thread::{self, Thread};\nuse std::time::{Duration, Instant};\n\n/// Wakes the thread that is running block_on.\nstruct ThreadWaker(Thread);\n\nimpl Wake for ThreadWaker {\n    fn wake(self: Arc<Self>) {\n        self.0.unpark();\n    }\n}\n\npub fn block_on<F: Future>(future: F) -> F::Output {\n    let mut future = pin!(future);\n    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));\n    let mut cx = Context::from_waker(&waker);\n    loop {\n        match future.as_mut().poll(&mut cx) {\n            Poll::Ready(value) => return value,\n            // Sleep until a waker unparks us. park can also return early (a spurious wake-up);\n            // that only costs one extra poll.\n            Poll::Pending => thread::park(),\n        }\n    }\n}\n\npub struct Delay {\n    deadline: Instant,\n    started: bool,\n}\n\nimpl Delay {\n    pub fn new(duration: Duration) -> Self {\n        Delay {\n            deadline: Instant::now() + duration,\n            started: false,\n        }\n    }\n}\n\nimpl Future for Delay {\n    type Output = ();\n\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {\n        if Instant::now() >= self.deadline {\n            return Poll::Ready(());\n        }\n        if !self.started {\n            self.started = true;\n            let (deadline, waker) = (self.deadline, cx.waker().clone());\n            thread::spawn(move || {\n                thread::sleep(deadline.saturating_duration_since(Instant::now()));\n            });\n        }\n        Poll::Pending\n    }\n}\n",
+    "use std::future::Future;\nuse std::pin::pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll, Wake, Waker};\nuse std::thread::{self, Thread};\nuse std::time::{Duration, Instant};\n\n/// Wakes the thread that is running block_on.\nstruct ThreadWaker(Thread);\n\nimpl Wake for ThreadWaker {\n    fn wake(self: Arc<Self>) {\n        self.0.unpark();\n    }\n}\n\npub fn block_on<F: Future>(future: F) -> F::Output {\n    let mut future = pin!(future);\n    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));\n    let mut cx = Context::from_waker(&waker);\n    loop {\n        match future.as_mut().poll(&mut cx) {\n            Poll::Ready(value) => return value,\n            // Sleep until a waker unparks us. park can also return early (a spurious wake-up);\n            // that only costs one extra poll.\n            Poll::Pending => thread::park(),\n        }\n    }\n}\n\npub struct Delay {\n    deadline: Instant,\n    started: bool,\n}\n\nimpl Delay {\n    pub fn new(duration: Duration) -> Self {\n        Delay {\n            deadline: Instant::now() + duration,\n            started: false,\n        }\n    }\n}\n\nimpl Future for Delay {\n    type Output = ();\n\n    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {\n        if self.started && Instant::now() >= self.deadline {\n            return Poll::Ready(());\n        }\n        if !self.started {\n            self.started = true;\n            let (deadline, waker) = (self.deadline, cx.waker().clone());\n            thread::spawn(move || {\n                thread::sleep(deadline.saturating_duration_since(Instant::now()));\n                waker.wake();\n            });\n        }\n        Poll::Pending\n    }\n}\n"
+   ]
   }
  },
  "quiz": {
@@ -10899,6 +11245,70 @@
      0
     ],
     "explain": "LazyLock was stabilised in Rust 1.80."
+   },
+   {
+    "id": "a7-07",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why can a thread started with s.spawn inside std::thread::scope borrow a local Vec?",
+    "options": [
+     "Every scoped thread is joined before scope returns, so the borrow cannot outlive the Vec",
+     "scope clones the Vec for each thread",
+     "Scoped threads run one at a time",
+     "The Vec is moved into a global"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "That guarantee is what removes the 'static requirement of thread::spawn."
+   },
+   {
+    "id": "a7-08",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Two threads each need locks A and B. Which rule makes a deadlock impossible?",
+    "options": [
+     "Always lock them in the same fixed order, for example lower id first",
+     "Use RwLock instead of Mutex",
+     "Lock them in the order the arguments arrive",
+     "Sleep between the two locks"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "A global lock order means no cycle of threads waiting on each other can form."
+   },
+   {
+    "id": "a7-09",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "A program spawns scoped threads with (0..4).map(|_| s.spawn(work)).map(|h| h.join().unwrap()).sum(). What is wrong?",
+    "options": [
+     "The lazy iterator joins each thread before spawning the next, so nothing runs in parallel",
+     "It does not compile",
+     "join can only be called once per scope",
+     "Nothing; it runs four threads at once"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "Collect the handles into a Vec first, then join them."
+   },
+   {
+    "id": "a7-10",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Counting words in 10,000 documents on 8 threads: which design is usually fastest?",
+    "options": [
+     "Each thread counts into its own HashMap; merge the 8 maps at the end",
+     "One Arc<Mutex<HashMap>> that every thread updates per word",
+     "One thread, to avoid overhead",
+     "An AtomicUsize per word"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "Nothing is shared while the threads run, so they never wait for each other."
    }
   ],
   "a8": [
@@ -10999,6 +11409,70 @@
      3
     ],
     "explain": "Timeouts limit damage; they do not speed up healthy requests."
+   },
+   {
+    "id": "a8-07",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What must a future do before returning Poll::Pending?",
+    "options": [
+     "Make sure its waker will be called when it is worth polling again",
+     "Sleep the thread until it is ready",
+     "Spawn a new task",
+     "Nothing; the executor polls it again in a loop"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "Without a wake-up the executor never polls it again and the task hangs."
+   },
+   {
+    "id": "a8-08",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does calling an async fn without .await do?",
+    "options": [
+     "Creates a future that does nothing until it is polled",
+     "Runs it in the background",
+     "Runs it to completion immediately",
+     "Spawns it on the Tokio runtime"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "Futures are lazy; dropping one without polling means its body never runs."
+   },
+   {
+    "id": "a8-09",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why is std::thread::sleep inside a Tokio task a problem?",
+    "options": [
+     "It blocks the executor thread, so other tasks on that thread cannot be polled",
+     "It panics inside async code",
+     "It sleeps for the wrong duration",
+     "It is not; Tokio detects it and yields"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "Use tokio::time::sleep, which returns Pending and registers a timer wake-up instead."
+   },
+   {
+    "id": "a8-10",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "A token bucket has capacity 10 and refills 2 tokens per second. What does it allow?",
+    "options": [
+     "A burst of up to 10 requests, then a steady 2 per second",
+     "Exactly 10 requests in total",
+     "At most 2 requests in flight at once",
+     "10 requests per second"
+    ],
+    "answer": [
+     0
+    ],
+    "explain": "Capacity is the burst; the refill rate is the long-run limit. A Semaphore limits requests in flight instead."
    }
   ],
   "a9": [
@@ -16765,6 +17239,36 @@
    "A way to generate unique short codes",
    "A caching decision with a TTL and invalidation",
    "A named bottleneck and what to measure"
+  ],
+  "A8.5a": [
+   "check_all keeps at most opts.concurrency checks in flight and returns results in input order",
+   "Each check is limited by opts.timeout and a slow one becomes Status::TimedOut",
+   "Tests use a fake Checker and #[tokio::test(start_paused = true)], with no real network",
+   "A test proves the peak in flight equals the limit",
+   "cargo build shows no warnings",
+   "cargo clippy has nothing to report",
+   "Bad input is handled with Result and ? (or a clear message), not unwrap or a panic",
+   "cargo test passes"
+  ],
+  "A8.5b": [
+   "Http implements Checker with HEAD and a GET fallback on 405",
+   "One shared reqwest::Client with a user agent",
+   "No host gets more than 2 requests per second (a token bucket per host)",
+   "The binary prints a summary of broken links",
+   "cargo build shows no warnings",
+   "cargo clippy has nothing to report",
+   "Bad input is handled with Result and ? (or a clear message), not unwrap or a panic",
+   "cargo test passes"
+  ],
+  "A8.5c": [
+   "Ctrl+C sets a stop flag in a watch channel",
+   "In-flight checks finish; unstarted URLs are reported as skipped",
+   "Exit code 0, 1 or 2 as specified",
+   "The stop logic is tested with paused time",
+   "cargo build shows no warnings",
+   "cargo clippy has nothing to report",
+   "Bad input is handled with Result and ? (or a clear message), not unwrap or a panic",
+   "cargo test passes"
   ]
  },
  "deep": {
@@ -26277,6 +26781,144 @@
     "Size settings and wasm-opt shrink the module dramatically.",
     "GitHub Actions deploys the demo to Pages on every push.",
     "Lead the README with a live link and a GIF."
+   ]
+  },
+  "A7.4": {
+   "idea": [
+    "`std::thread::spawn` needs a `'static` closure, because the new thread might outlive the function that started it. That is why the earlier lessons wrapped everything in `Arc`. **`std::thread::scope`** (stable since Rust 1.63) lifts the restriction: inside `thread::scope(|s| { ... })` you start threads with `s.spawn`, and Rust guarantees every one of them is joined before `scope` returns. The threads can therefore **borrow** local data, such as a slice, a `&Mutex` or a `&HashMap`, with no `Arc` and no cloning.",
+    "The usual way to split CPU work is **map-reduce**: cut the input into one chunk per thread with `chunks(size)`, let each thread compute a result for its chunk on its own data (a sum, or its own `HashMap` of counts), and merge the partial results at the end. Nothing is shared while the threads run, so nothing is locked. A shared `Mutex<HashMap>` gives the same answer but makes the threads queue for the lock, often slower than one thread. Collect the `JoinHandle`s into a `Vec` before joining: a lazy iterator that spawns and joins in one `map` runs the threads one after another.",
+    "When a thread must hold **two locks at once**, deadlock becomes possible: thread 1 holds A and waits for B while thread 2 holds B and waits for A, and neither ever continues. The standard cure is a **global lock order**: give every lock a rank (an account id, an address, an index) and always take the lower one first. Then no cycle of waiting threads can form. Other options are one lock around both, `try_lock` with a back-off, or redesigning so a single thread owns the data and others send it messages. Choose the tool by the job: **channels** to hand work or results between threads, **atomics** for a single counter or flag, **locks** for a small shared structure, and per-thread data plus a merge for bulk computation."
+   ],
+   "how": [
+    "`thread::scope(|s| { s.spawn(|| ...); })`: threads may borrow locals; all are joined at the end of the scope.",
+    "Split with `data.chunks(len.div_ceil(threads).max(1))`; `chunks(0)` panics.",
+    "Collect `Vec<JoinHandle>` first, then join, or the threads run one by one.",
+    "Map-reduce: per-thread results (a sum, a `HashMap`), merged after the join.",
+    "Two locks: always lock the lower-ranked one first; never lock the same `Mutex` twice in one thread."
+   ],
+   "examples": [
+    {
+     "lang": "rust",
+     "title": "Transfers in both directions without deadlock",
+     "code": "use std::sync::Mutex;\nuse std::thread;\nuse std::time::Duration;\n\nstruct Account {\n    id: usize,\n    balance: Mutex<i64>,\n}\n\n/// Lock both accounts in id order, whichever way the money moves.\nfn transfer(from: &Account, to: &Account, amount: i64) {\n    let (first, second) = if from.id < to.id { (from, to) } else { (to, from) };\n    let mut a = first.balance.lock().unwrap();\n    thread::sleep(Duration::from_millis(1)); // widen the window a deadlock would need\n    let mut b = second.balance.lock().unwrap();\n    if first.id == from.id {\n        *a -= amount;\n        *b += amount;\n    } else {\n        *b -= amount;\n        *a += amount;\n    }\n}\n\nfn main() {\n    let alice = Account { id: 1, balance: Mutex::new(100) };\n    let bob = Account { id: 2, balance: Mutex::new(100) };\n    thread::scope(|s| {\n        s.spawn(|| (0..50).for_each(|_| transfer(&alice, &bob, 1)));\n        s.spawn(|| (0..50).for_each(|_| transfer(&bob, &alice, 2)));\n    });\n    let (a, b) = (*alice.balance.lock().unwrap(), *bob.balance.lock().unwrap());\n    println!(\"alice {a}, bob {b}, total {}\", a + b);\n}",
+     "note": "Both threads lock the account with the smaller id first, so the program always finishes, even with a sleep between the two locks to give a deadlock every chance. Change the first line of `transfer` to `let (first, second) = (from, to);` and run it: it usually hangs, because each thread holds one lock and waits for the other.",
+     "output": "alice 150, bob 50, total 200",
+     "check": {
+      "q": "Alice sends Bob 1 coin 50 times while Bob sends Alice 2 coins 50 times. What is printed?",
+      "options": [
+       "`alice 150, bob 50, total 200`",
+       "`alice 50, bob 150, total 200`",
+       "Nothing: the two threads deadlock"
+      ],
+      "answer": 0,
+      "explain": "Alice gains 100 and loses 50. The lock order means both threads always finish, and the total of 200 never changes.",
+      "kind": "predict"
+     }
+    }
+   ],
+   "mistakes": [
+    "**Joining inside the same iterator that spawns.** `(0..4).map(|_| s.spawn(..)).map(|h| h.join())` runs the threads one at a time; collect the handles first.",
+    "**`chunks(len / threads)` with fewer items than threads.** The size becomes 0 and `chunks` panics; use `div_ceil` and `max(1)`.",
+    "**Taking two locks in whatever order the arguments came in.** Opposite transfers then deadlock; lock in a fixed order.",
+    "**Locking the same `Mutex` twice in one thread.** `std::sync::Mutex` is not re-entrant: the second `lock()` waits forever (check `from == to` first)."
+   ],
+   "keys": [
+    "`thread::scope` lets threads borrow, because they are all joined before it returns.",
+    "Per-thread results merged at the end beat a shared lock for bulk work.",
+    "A single global lock order makes deadlock impossible.",
+    "Channels for hand-offs, atomics for one value, locks for small shared state."
+   ]
+  },
+  "A8.4": {
+   "idea": [
+    "An `async fn` does not run when you call it: it returns a **future**, a value that implements the `Future` trait. The trait has one method, `poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<Output>`. Polling either finishes the work and returns `Poll::Ready(value)`, or gets as far as it can and returns `Poll::Pending`. The compiler turns each `async fn` into a **state machine**, an enum with one variant per `.await` where it can pause, holding the local variables that are still needed. `.await` means \"poll this inner future; if it is Pending, return Pending myself and continue from here next time\".",
+    "Who polls? An **executor** such as Tokio's runtime. A good executor never polls in a loop. Instead `Context` carries a **`Waker`**, and the contract is: a future that returns `Pending` must make sure `waker.wake()` is called when it is worth polling again. A socket future registers the waker with the operating system's event queue (epoll on Linux), a timer future with Tokio's timer wheel, a channel receiver with the channel. When the waker fires, the executor puts that task back on its run queue. One thread can therefore wait on thousands of tasks while using no CPU. A future that returns `Pending` without arranging a wake-up simply hangs.",
+    "**`Pin`** exists because the state machine may hold references into itself (a borrow of a local that lives in the same enum); moving it after the first poll would leave those references dangling. Once pinned, a future stays at its address until it is dropped. Simple futures with no self-references are `Unpin` and can be changed freely through the `Pin`, which is why hand-written futures over plain numbers are easy. In everyday code `pin!(fut)`, `Box::pin(fut)` and `tokio::pin!` do the pinning. Knowing this model explains Tokio's rules: never block inside a task (the executor thread cannot poll anything else), use `spawn_blocking` for CPU-heavy work, and `select!` works by polling several futures and dropping the losers, which cancels them."
+   ],
+   "how": [
+    "`async fn f() -> T` returns `impl Future<Output = T>`; nothing happens until it is polled.",
+    "`poll` returns `Poll::Ready(v)` or `Poll::Pending`; Pending must arrange a `cx.waker().wake()`.",
+    "An executor polls a task, and on Pending waits until its waker fires (Tokio: OS event queue and timers).",
+    "`pin!(fut)` or `Box::pin(fut)` to poll a future yourself; `Waker::noop()` for tests.",
+    "Dropping a future cancels it: `select!` and timeouts rely on this."
+   ],
+   "examples": [
+    {
+     "lang": "rust",
+     "title": "An async fn written out as the state machine the compiler makes",
+     "code": "use std::future::Future;\nuse std::pin::{Pin, pin};\nuse std::task::{Context, Poll, Waker};\n\n// What the compiler builds from:\n//     async fn add_later(x: u32) -> u32 { let y = ready_soon(10).await; x + y }\n// written out by hand: an enum with one variant per place the function can be paused.\nenum AddLater {\n    Start { x: u32 },\n    Waiting { x: u32, inner: ReadySoon },\n    Done,\n}\n\nstruct ReadySoon {\n    value: u32,\n    polled: bool,\n}\n\nimpl Future for ReadySoon {\n    type Output = u32;\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        if self.polled {\n            return Poll::Ready(self.value);\n        }\n        self.polled = true;\n        cx.waker().wake_by_ref();\n        Poll::Pending\n    }\n}\n\nimpl Future for AddLater {\n    type Output = u32;\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u32> {\n        loop {\n            match &mut *self {\n                AddLater::Start { x } => {\n                    let x = *x;\n                    *self = AddLater::Waiting { x, inner: ReadySoon { value: 10, polled: false } };\n                }\n                AddLater::Waiting { x, inner } => match Pin::new(inner).poll(cx) {\n                    Poll::Pending => return Poll::Pending, // paused here, state kept in the enum\n                    Poll::Ready(y) => {\n                        let sum = *x + y;\n                        *self = AddLater::Done;\n                        return Poll::Ready(sum);\n                    }\n                },\n                AddLater::Done => panic!(\"polled after completion\"),\n            }\n        }\n    }\n}\n\nfn main() {\n    let mut f = pin!(AddLater::Start { x: 5 });\n    let mut cx = Context::from_waker(Waker::noop());\n    println!(\"{:?}\", f.as_mut().poll(&mut cx));\n    println!(\"{:?}\", f.as_mut().poll(&mut cx));\n}",
+     "note": "Each `.await` becomes a variant that stores the locals still needed after it. Returning `Pending` from the inner future returns `Pending` from the whole function, and the next poll continues in the same variant. Real generated code also handles self-references, which is what `Pin` makes safe.",
+     "output": "Pending\nReady(15)",
+     "check": {
+      "q": "The inner future is Pending once. What do the two polls print?",
+      "options": [
+       "`Pending` then `Ready(15)`",
+       "`Ready(15)` then `Ready(15)`",
+       "`Pending` then `Pending`"
+      ],
+      "answer": 0,
+      "explain": "The first poll moves to Waiting and stops at the inner future; the second poll finishes and returns 5 + 10.",
+      "kind": "predict"
+     }
+    }
+   ],
+   "mistakes": [
+    "**Calling an async fn and forgetting `.await`.** The future is created and dropped without running; the compiler warns `unused future`.",
+    "**Returning `Pending` without arranging a wake-up.** The task is never polled again and hangs silently.",
+    "**Blocking inside a task** (`std::thread::sleep`, heavy loops, blocking I/O). The executor thread cannot poll other tasks meanwhile; use `tokio::time::sleep` or `spawn_blocking`.",
+    "**Polling a future again after it returned `Ready`.** Most futures panic or misbehave; an executor stops at Ready."
+   ],
+   "keys": [
+    "A future is a state machine polled by an executor; `.await` pauses at Pending.",
+    "The waker is how a Pending future asks to be polled again.",
+    "`Pin` keeps self-referencing futures in place; most hand-written ones are `Unpin`.",
+    "Dropping a future cancels it."
+   ]
+  },
+  "A8.5": {
+   "idea": [
+    "This mini-project puts the module together in a tool you can run in CI or on your own sites: **linkcheck** reads a list of URLs (or the links in a page), checks them concurrently, and reports which are broken. It needs everything from A08: tasks in a `JoinSet`, a `Semaphore` to cap requests in flight, timeouts so one dead server cannot stall the run, a per-host rate limit so you are polite to other people's servers, and a clean shutdown on Ctrl+C that still prints what it found.",
+    "The design that makes it testable is the same as in the Track 3 load tester: the network sits behind a small **trait**. `check_all` only knows that something can check a URL and return a `Status`; the app passes a `reqwest` client, the tests pass a fake that sleeps for a chosen time and records how many checks ran at once. With `#[tokio::test(start_paused = true)]` Tokio's clock is virtual, so a test that \"waits\" ten seconds for a timeout finishes instantly and the same way every run.",
+    "Shutdown is a **cooperative** affair in async Rust: a task cannot be stopped from outside in the middle of a step, but it can be told to stop. A `watch` channel (or `tokio_util`'s `CancellationToken`) carries a single \"stop\" flag that every worker checks before starting its next URL, and `tokio::signal::ctrl_c()` flips it. Checks already in flight finish, the rest are reported as skipped, and the exit code tells a CI job what happened: 0 all good, 1 broken links, 2 interrupted."
+   ],
+   "how": [
+    "Core: `async fn check_all<C: Checker>(checker: Arc<C>, urls, opts) -> Vec<(String, Status)>`.",
+    "Limit in flight with `Semaphore::acquire_owned()` held for the whole check.",
+    "Bound each check with `tokio::time::timeout(d, fut)`; `Err(_)` means it timed out.",
+    "Test with a fake `Checker` and `#[tokio::test(start_paused = true)]`.",
+    "Stop with a `watch::channel(false)` flipped by `tokio::signal::ctrl_c()`; report skipped URLs."
+   ],
+   "examples": [
+    {
+     "lang": "rust",
+     "title": "Finding the links to check, grouped by host",
+     "code": "use std::collections::BTreeMap;\n\n/// Pull every href=\"...\" target out of an HTML page, keeping absolute http(s) links only.\nfn links(html: &str) -> Vec<&str> {\n    html.split(\"href=\\\"\")\n        .skip(1)\n        .filter_map(|rest| rest.split('\"').next())\n        .filter(|url| url.starts_with(\"http://\") || url.starts_with(\"https://\"))\n        .collect()\n}\n\n/// Group links by host, so a checker can rate-limit each server separately.\nfn by_host<'a>(urls: &[&'a str]) -> BTreeMap<&'a str, Vec<&'a str>> {\n    let mut groups: BTreeMap<&str, Vec<&str>> = BTreeMap::new();\n    for url in urls {\n        let host = url.split(\"://\").nth(1).unwrap_or(\"\").split('/').next().unwrap_or(\"\");\n        groups.entry(host).or_default().push(url);\n    }\n    groups\n}\n\nfn main() {\n    let page = r#\"<a href=\"https://docs.rs/tokio\">tokio</a> <a href=\"/about\">about</a>\n<a href=\"https://docs.rs/reqwest\">reqwest</a> <a href=\"http://example.com/x\">x</a>\"#;\n    let found = links(page);\n    println!(\"{} absolute links\", found.len());\n    for (host, urls) in by_host(&found) {\n        println!(\"{host}: {}\", urls.len());\n    }\n}",
+     "note": "Grouping by host lets the checker give each server its own token bucket from A8.3, so a page with 200 links to one site does not hammer it while links to other sites wait. A real crawler would parse HTML with a crate such as scraper and resolve relative links with the url crate; this splitting is enough for a first version.",
+     "output": "3 absolute links\ndocs.rs: 2\nexample.com: 1",
+     "check": {
+      "q": "Which hosts and counts are printed after the total?",
+      "options": [
+       "`docs.rs: 2` and `example.com: 1`",
+       "`docs.rs: 2`, `example.com: 1` and `about: 1`",
+       "`docs.rs: 1` and `example.com: 1`"
+      ],
+      "answer": 0,
+      "explain": "The relative /about link is filtered out; the two docs.rs links share a host.",
+      "kind": "predict"
+     }
+    }
+   ],
+   "mistakes": [
+    "**Acquiring the permit outside the spawned task.** The loop then waits before spawning and the JoinSet never holds more than one finished batch; acquire inside the task and keep the guard alive for the whole check.",
+    "**No timeout per request.** One server that never answers keeps the whole run open.",
+    "**Testing against real websites.** Tests become slow and flaky; put the network behind a trait and use a fake with paused time.",
+    "**Aborting tasks on Ctrl+C and printing nothing.** Let in-flight checks finish, report the rest as skipped and set the exit code."
+   ],
+   "keys": [
+    "Network behind a trait; fakes plus paused time make async tests fast and exact.",
+    "Semaphore caps requests in flight; a token bucket per host caps the rate.",
+    "Every request gets a timeout.",
+    "Shutdown is cooperative: a watch flag, finished work reported, a meaningful exit code."
    ]
   }
  }
