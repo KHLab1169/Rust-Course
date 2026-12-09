@@ -133,8 +133,23 @@ def _primary_line(d):
     return 0
 
 
-def _clean_rendered(text, src_name):
-    return (text or "").replace(src_name, "your code").rstrip()
+def _clean_rendered(text, src_name, learner_lines=(0, 10**9)):
+    """A compiler message with the temporary file's path replaced by where the line really is.
+
+    The grader compiles the learner's code with the hidden tests appended, so an error can point at
+    either part. Locations in the learner's lines (learner_lines = (first, last), first exclusive)
+    read "your code:<line>:<column>", counted as the learner sees their code; locations in the tests
+    read "the course's tests", instead of a line number the learner can't find in their editor."""
+    first, last = learner_lines
+
+    def place(match):
+        prefix, line, column = match.group(1), int(match.group(2)), match.group(3)
+        if first < line <= last:
+            return f"{prefix}your code:{line - first}:{column}"
+        return f"{prefix}the course's tests"
+
+    text = re.sub(rf"(-->\s*|:::\s*){re.escape(src_name)}:(\d+):(\d+)", place, text or "")
+    return text.replace(src_name, "your code").rstrip()
 
 
 def _assert_detail(text):
@@ -274,7 +289,12 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
     if cp.returncode != 0 or errs:
         mine = [d for d in errs if n_learner_from < _primary_line(d) <= n_learner_to]
         pick = mine or errs
-        text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in pick[:3]) or cp.stderr[-2000:]
+        text = (
+            "\n\n".join(
+                _clean_rendered(d.get("rendered"), src, (n_learner_from, n_learner_to)) for d in pick[:3]
+            )
+            or cp.stderr[-2000:]
+        )
         line = _primary_line(mine[0]) - n_learner_from if mine else 0
         return {"error": text, "errline": line, "tests": None, "compile": True, "yours": bool(mine)}, ""
     out, _, _, why = _run_capped(
