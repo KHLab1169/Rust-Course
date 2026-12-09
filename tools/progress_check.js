@@ -1,0 +1,245 @@
+// Browser check of saved progress: a damaged, hostile or foreign progress file must not break the page,
+// run code from the file, or replace progress without asking. Runs the real app on a copy of the course
+// in a temporary folder, so it never touches your own my-progress.json.
+//   usage: node tools/progress_check.js PORT         (from the repository folder)
+const { chromium } = require("playwright");
+const { spawn, spawnSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const port = Number(process.argv[2]);
+const course = JSON.parse(fs.readFileSync("page/course.json", "utf8"));
+const app = course.language === "rs" ? "rust-course" : "python-course";
+const other = app === "rust-course" ? "python-course" : "rust-course";
+// The localStorage key the page keeps its progress under.
+const key = fs.readFileSync("page/js/app/core.js", "utf8").match(/^var KEY = "([^"]+)";/m)[1];
+const firstLesson = "1.1";
+// A value that runs script if the page ever puts it into HTML unescaped.
+const ATTACK = '"><img src=x onerror="window.__ran=(window.__ran||[]).concat(1)">';
+
+// Every field of the saved state with a hostile value in it.
+function hostileState() {
+  const d = "2026-12-01";
+  return {
+    startDate: ATTACK,
+    days: [ATTACK, 1],
+    minutes: ATTACK,
+    time: ATTACK,
+    done: { [firstLesson]: ATTACK, [ATTACK]: d },
+    ex: { "1.1a": ATTACK, [ATTACK]: d },
+    notes: { [firstLesson]: ATTACK + "</textarea>" + ATTACK },
+    log: { [d]: ATTACK, [ATTACK]: 1 },
+    rev: { [firstLesson]: { stage: ATTACK, due: ATTACK } },
+    hint: { "1.1a": ATTACK },
+    peek: { "1.1a": ATTACK },
+    qc: { [firstLesson + "|0"]: ATTACK, [ATTACK]: 1 },
+    qcOut: { [ATTACK]: 1 },
+    chk: { "1.1a": [ATTACK] },
+    alog: [ATTACK, [d, ATTACK, 1, 2, ATTACK]],
+    exam: { "X-mid": { best: ATTACK, last: ATTACK, n: ATTACK, at: ATTACK, secs: ATTACK } },
+    auto: { "1.1a": { p: ATTACK, t: ATTACK, at: ATTACK } },
+    quiz: { c1: { best: ATTACK, last: ATTACK, n: ATTACK, at: ATTACK } },
+    fc: { [ATTACK]: { box: ATTACK, due: ATTACK, last: ATTACK } },
+    ta: { "1.1a": { score: ATTACK, last: ATTACK, at: ATTACK } },
+    wt: { "1.1a": ATTACK },
+    wtc: { "1.1a": ATTACK },
+    dbg: { "1.1a": ATTACK },
+    skel: { [firstLesson]: ATTACK },
+    ivlog: [{ d: ATTACK, n: ATTACK, p: ATTACK, m: ATTACK }],
+    path: ATTACK,
+    track: ATTACK,
+    mapTrack: ATTACK,
+    wgoal: ATTACK,
+    lvf: ATTACK,
+    taOff: ATTACK,
+    ts: Date.now(),
+  };
+}
+// Valid JSON, wrong shapes: once made the page throw on every start.
+const MALFORMED = {
+  done: null,
+  ex: "x",
+  log: null,
+  alog: 5,
+  days: null,
+  time: 7,
+  rev: [1],
+  quiz: { c1: null },
+};
+const VIEWS = ["today", "plan", "curriculum", "map", "review", "progress", "grades", "control"];
+
+const problems = [];
+function check(ok, what) {
+  console.log((ok ? "ok    " : "FAIL  ") + what);
+  if (!ok) problems.push(what);
+}
+
+async function visitAll(page) {
+  let text = 0;
+  for (const view of VIEWS) {
+    await page.goto(`http://127.0.0.1:${port}/#${view}`);
+    await page.waitForTimeout(400);
+    if (view === "curriculum")
+      await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+    text = Math.min(
+      text || 1e9,
+      await page.evaluate(() => (document.querySelector("main") || {}).innerText?.length || 0),
+    );
+  }
+  return text;
+}
+
+// Click a button, or record that it isn't there (rather than stop the whole check).
+async function press(page, selector) {
+  try {
+    await page.click(selector, { timeout: 3000 });
+  } catch (e) {
+    check(false, `there is a ${selector} button to press`);
+  }
+}
+
+async function importFile(page, folder, backup) {
+  const file = path.join(folder, "..", "import.json");
+  fs.writeFileSync(file, JSON.stringify(backup));
+  await page.goto(`http://127.0.0.1:${port}/#grades`);
+  await page.waitForTimeout(600);
+  await page.setInputFiles("#imp", file);
+  await page.waitForTimeout(600);
+}
+
+(async () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "progress-check-"));
+  const folder = path.join(work, "course");
+  // The files git tracks, as they are in the working folder (so uncommitted changes are checked too),
+  // without my-progress.json or anything else git doesn't track.
+  fs.mkdirSync(folder);
+  const copied = spawnSync("sh", ["-c", 'git ls-files -z | xargs -0 cp --parents -t "$0"', folder], {
+    stdio: "inherit",
+  });
+  if (copied.status !== 0) throw new Error("couldn't copy the course to " + folder);
+  const disk = path.join(folder, "my-progress.json");
+  const server = spawn("python3", ["start.py", "--no-browser"], { cwd: folder, stdio: "ignore" });
+  const browser = await chromium.launch();
+  try {
+    await new Promise((r) => setTimeout(r, 2500));
+    const fresh = async (stored) => {
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      if (stored !== undefined)
+        await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, stored]);
+      return { ctx, page, errors };
+    };
+    const ran = (page) => page.evaluate(() => (window.__ran || []).length);
+    const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "{}"), key);
+
+    // 1. Hostile values in this browser's storage: nothing runs, every view still shows.
+    let t = await fresh(JSON.stringify(hostileState()));
+    let shown = await visitAll(t.page);
+    check((await ran(t.page)) === 0, "hostile saved state: no script from it runs in any view");
+    check(
+      shown > 50 && t.errors.length === 0,
+      `hostile saved state: every view renders (errors: ${t.errors.slice(0, 2)})`,
+    );
+    await t.ctx.close();
+
+    // 2. Malformed saved state (valid JSON, wrong types): the page still starts.
+    t = await fresh(JSON.stringify(MALFORMED));
+    shown = await visitAll(t.page);
+    check(
+      shown > 50 && t.errors.length === 0,
+      `malformed saved state: every view renders (errors: ${t.errors.slice(0, 2)})`,
+    );
+    await t.ctx.close();
+
+    // 3. Damaged my-progress.json on disk, newer than the browser's copy.
+    fs.writeFileSync(
+      disk,
+      JSON.stringify({
+        app,
+        version: 1,
+        state: Object.assign({}, MALFORMED, hostileState(), { ts: Date.now() + 1e6 }),
+      }),
+    );
+    t = await fresh();
+    shown = await visitAll(t.page);
+    check((await ran(t.page)) === 0, "hostile my-progress.json: no script from it runs");
+    check(
+      shown > 50 && t.errors.length === 0,
+      `hostile my-progress.json: every view renders (errors: ${t.errors.slice(0, 2)})`,
+    );
+    await t.ctx.close();
+    fs.writeFileSync(
+      disk,
+      JSON.stringify({ app, version: 1, state: { done: { [firstLesson]: "2026-12-01" }, ts: 1 }, code: {} }),
+    );
+
+    // 4. Import: the other course's file is refused; a file is only loaded after "Replace my progress".
+    t = await fresh();
+    await t.page.goto(`http://127.0.0.1:${port}/`);
+    await t.page.waitForTimeout(1500);
+    const before = JSON.stringify((await saved(t.page)).done);
+    await importFile(t.page, folder, {
+      app: other,
+      version: 1,
+      state: { done: { 9.9: "2026-12-01" }, ts: 5 },
+      code: {},
+    });
+    check(
+      JSON.stringify((await saved(t.page)).done) === before,
+      "import: another course's file changes nothing",
+    );
+    check(await t.page.isHidden("#importbox"), "import: another course's file isn't offered for loading");
+
+    await importFile(t.page, folder, {
+      app,
+      version: 1,
+      state: { done: { 1.2: "2026-12-02" }, ts: 5 },
+      code: {},
+    });
+    check(await t.page.isVisible("#importbox"), "import: asks before replacing progress");
+    check(
+      JSON.stringify((await saved(t.page)).done) === before,
+      "import: nothing replaced before confirming",
+    );
+    await press(t.page, '[data-act="importcancel"]');
+    check(JSON.stringify((await saved(t.page)).done) === before, "import: Cancel keeps the current progress");
+
+    await importFile(t.page, folder, { version: 1, state: { done: { 1.2: "2026-12-02" }, ts: 5 }, code: {} });
+    await press(t.page, '[data-act="importgo"]');
+    await t.page.waitForTimeout(1500);
+    check(
+      JSON.stringify((await saved(t.page)).done) === '{"1.2":"2026-12-02"}',
+      "import: an old backup without 'app' loads after confirming",
+    );
+    check(
+      JSON.parse(fs.readFileSync(disk, "utf8")).state.done["1.2"] === "2026-12-02",
+      "import: the loaded progress is saved to my-progress.json",
+    );
+
+    await importFile(t.page, folder, { app, version: 1, state: hostileState(), code: { "1.1a": ATTACK } });
+    await press(t.page, '[data-act="importgo"]');
+    await t.page.waitForTimeout(800);
+    shown = await visitAll(t.page);
+    check((await ran(t.page)) === 0 && shown > 50, "import: a hostile file loads harmlessly");
+    await importFile(t.page, folder, { app, state: MALFORMED });
+    await press(t.page, '[data-act="importgo"]');
+    t.errors.length = 0;
+    await t.page.reload();
+    shown = await visitAll(t.page);
+    check(
+      shown > 50 && t.errors.length === 0,
+      `import: a malformed file doesn't break the page (errors: ${t.errors.slice(0, 2)})`,
+    );
+    await t.ctx.close();
+  } finally {
+    await browser.close();
+    spawnSync("python3", ["start.py", "--stop"], { cwd: folder, stdio: "ignore" });
+    server.kill();
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+  console.log(problems.length ? `\n${problems.length} PROBLEMS` : "\nALL GOOD");
+  process.exit(problems.length ? 1 : 0);
+})();
