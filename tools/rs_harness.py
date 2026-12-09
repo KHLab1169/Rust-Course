@@ -1,5 +1,5 @@
 """Check autograded Rust exercises: the solution passes, every wrong answer fails,
-the starter compiles against the tests, and the solution has no style notes.
+the starter compiles against the tests, and the solution has no style notes. Exit code 1 on problems.
 
 usage: uv run python -m tools.rs_harness tools/specs/rs_practice1.py [more spec files]
 """
@@ -56,7 +56,8 @@ def main():
             print(f"{eid}: {n} tests " + ("ok" if not msgs else "\n   " + "\n   ".join(msgs)))
             ok = ok and not msgs
     print("ALL GOOD" if ok else "PROBLEMS")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
