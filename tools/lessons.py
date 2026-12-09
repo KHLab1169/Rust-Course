@@ -1,0 +1,734 @@
+"""Lessons kept as folders of real files: the lesson format described in lessons/README.md.
+
+    uv run python -m tools.lessons convert c1                     # move a chapter from page/data/ into lessons/
+    uv run python -m tools.lessons compare old.html index.html    # do two built pages hold the same course?
+
+The build and the other tools never read lessons/ themselves. coursepage.load_data() assembles
+page/data/<name>.json together with the lesson folders, and coursepage.save_data() splits the result
+again: a tool that changes a lesson's hand-written content is stopped (edit the folder instead), and
+generated data (Find the bug, Write the tests) goes to the exercise's generated.json.
+
+The folders are read without running anything in them: tests.py files are parsed with ast.
+This file is the same in both course repositories.
+"""
+
+import argparse
+import ast
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+LESSONS = ROOT / "lessons"
+DATA = ROOT / "page" / "data"
+TRACKS = ("track1", "track2", "track3")
+CONTENT_SECTIONS = ("lessons", "deep", "checks", "grade", "quiz", "recaps")
+GENERATED = ("bug", "bugLine", "mutants")  # written by tools.content.practice, never by hand
+# Example and answer files: their extension says which language the page should colour them as.
+EXTENSIONS = {"python": ".py", "pycon": ".pycon", "rust": ".rs", "bash": ".sh", "text": ".txt"}
+LANGUAGES = {ext: lang for lang, ext in EXTENSIONS.items()}
+LESSON_SECTIONS = [("idea", "Idea"), ("how", "How"), ("mistakes", "Common mistakes"), ("keys", "Key points")]
+BULLETED = {"how", "keys"}  # written as "- " lists; the rest as paragraphs
+
+
+class FormatError(Exception):
+    """A lesson folder that doesn't follow lessons/README.md."""
+
+
+def case(name, **options):
+    """Marks a function in tests.py as one graded case. Only read by this module (with ast); it's
+    importable so that the test files are ordinary Python that Ruff can check."""
+
+    def mark(function):
+        return function
+
+    return mark
+
+
+# ---------------------------------------------------------------- small helpers
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48].strip("-")
+
+
+def read(path: pathlib.Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def read_json(path: pathlib.Path):
+    return json.loads(read(path))
+
+
+def write(path: pathlib.Path, text: str) -> None:
+    """Write text exactly as given: example and answer files keep whether they end with a newline."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
+def write_json(path: pathlib.Path, obj) -> None:
+    write(path, json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
+
+
+def one_line(text: str, where: str) -> str:
+    if "\n" in text:
+        raise FormatError(f"{where}: prose must not contain line breaks: {text[:60]!r}")
+    return text
+
+
+# ---------------------------------------------------------------- Markdown
+def md_sections(text: str, where: str):
+    """(title from the "# " line, text before the first "## ", {heading: body}) of a Markdown file."""
+    title, intro, sections, current = None, [], {}, None
+    for line in text.split("\n"):
+        if line.startswith("# ") and title is None and current is None and not intro:
+            title = line[2:].strip()
+        elif line.startswith("## "):
+            current = line[3:].strip()
+            if current in sections:
+                raise FormatError(f"{where}: section '{current}' appears twice")
+            sections[current] = []
+        elif current is None:
+            intro.append(line)
+        else:
+            sections[current].append(line)
+    if title is None:
+        raise FormatError(f"{where}: must start with a '# ' title line")
+    return title, "\n".join(intro), {k: "\n".join(v) for k, v in sections.items()}
+
+
+def md_items(body: str) -> list[str]:
+    """A section's items: one per "- " bullet, or one per paragraph. Lines of one item are joined
+    with spaces, so wrapping a long paragraph in an editor changes nothing."""
+    lines = body.strip("\n").split("\n")
+    if any(line.startswith("- ") for line in lines):
+        items = []
+        for line in lines:
+            if line.startswith("- "):
+                items.append(line[2:].strip())
+            elif line.strip():
+                if not items:
+                    raise FormatError(f"text before the first bullet: {line[:60]!r}")
+                items[-1] += " " + line.strip()
+        return items
+    paragraphs, current = [], []
+    for line in lines + [""]:
+        if line.strip():
+            current.append(line.strip())
+        elif current:
+            paragraphs.append(" ".join(current))
+            current = []
+    return paragraphs
+
+
+def md_write_items(items: list[str], bulleted: bool, where: str) -> str:
+    for item in items:
+        one_line(item, where)
+        if not item.strip() or item != item.strip() or (not bulleted and item.startswith("- ")):
+            # md_items() would read these back differently: dropped, trimmed, or as a list.
+            raise FormatError(f"{where}: can't be written as Markdown as it is: {item[:60]!r}")
+    return "\n".join(f"- {item}" for item in items) if bulleted else "\n\n".join(items)
+
+
+def md_verbatim(body: str) -> str:
+    """A block kept exactly as written, line breaks included (an exercise's prompt, which the page shows
+    with its own paragraphs and "- " lists). Only the blank lines around it are dropped."""
+    return body.strip("\n")
+
+
+def md_write_verbatim(text: str, where: str) -> str:
+    lines = text.split("\n")
+    if text != text.strip("\n") or any(line.startswith("#") for line in lines):
+        raise FormatError(f"{where}: can't be written as a Markdown block as it is: {text[:60]!r}")
+    return text
+
+
+def md_text(body: str) -> str:
+    """A section that holds one paragraph."""
+    items = md_items(body)
+    if len(items) != 1:
+        raise FormatError(f"expected one paragraph, found {len(items)}: {body[:80]!r}")
+    return items[0]
+
+
+# ---------------------------------------------------------------- tests.py
+def parse_tests(path: pathlib.Path) -> list[dict]:
+    """The graded cases in a tests.py: [{"name", <options>..., "check"}] in file order."""
+    source = read(path)
+    lines = source.split("\n")
+    cases = []
+    for node in ast.parse(source, filename=str(path)).body:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        marks = [
+            d
+            for d in node.decorator_list
+            if isinstance(d, ast.Call) and isinstance(d.func, ast.Name) and d.func.id == "case"
+        ]
+        if len(marks) != 1 or len(marks[0].args) != 1:
+            raise FormatError(f"{path}:{node.lineno}: each test needs exactly one @case(name, ...)")
+        mark = marks[0]
+        entry = {"name": ast.literal_eval(mark.args[0])}
+        for keyword in mark.keywords:
+            if keyword.arg in (None, "name", "check"):
+                raise FormatError(f"{path}:{node.lineno}: @case can't take {keyword.arg or '**'}")
+            entry[keyword.arg] = ast.literal_eval(keyword.value)
+        body = []
+        for line in lines[node.lineno : node.end_lineno]:
+            if line and not line.startswith("    "):
+                raise FormatError(f"{path}: the body of {node.name} must be indented by four spaces")
+            body.append(line[4:])
+        entry["check"] = "\n".join(body).strip("\n") + "\n"
+        cases.append(entry)
+    if not cases:
+        raise FormatError(f"{path}: no @case tests")
+    return cases
+
+
+def write_tests(path: pathlib.Path, eid: str, title: str, cases: list[dict]) -> None:
+    out = [
+        f'"""Hidden tests for exercise {eid}, "{title}".',
+        "",
+        "Each function is one graded case: @case gives its name and input, and the body is the check. The",
+        "course's grader runs the body with the learner's names in scope, plus out, ns, capture, rerun and",
+        'code (see lessons/README.md). The functions are never called here."""',
+        "",
+        "from tools.lessons import case",
+    ]
+    names = set()
+    for entry in cases:
+        options = "".join(f", {k}={v!r}" for k, v in entry.items() if k not in ("name", "check"))
+        function = "test_" + (slug(entry["name"]).replace("-", "_") or "case")
+        while function in names:
+            function += "_"
+        names.add(function)
+        body = "\n".join(("    " + line) if line else "" for line in entry["check"].rstrip("\n").split("\n"))
+        out += ["", "", f"@case({entry['name']!r}{options})", f"def {function}():", body]
+    write(path, "\n".join(out) + "\n")
+
+
+# ---------------------------------------------------------------- reading a chapter
+def chapter_folders():
+    """Every chapter folder under lessons/: (track, folder)."""
+    for track in TRACKS:
+        for folder in sorted((LESSONS / track).glob("*/chapter.json")) if (LESSONS / track).is_dir() else []:
+            yield track, folder.parent
+
+
+def find(folder: pathlib.Path, meta_name: str) -> dict:
+    """{id: folder} for the subfolders of folder that hold meta_name (lesson.json or exercise.json)."""
+    found = {}
+    for meta in sorted(folder.glob(f"*/{meta_name}")):
+        ident = read_json(meta)["id"]
+        if ident in found:
+            raise FormatError(f"{meta}: id {ident} is used twice")
+        found[ident] = meta.parent
+    return found
+
+
+def in_order(found: dict, order: list, where: str) -> list:
+    if sorted(found) != sorted(order):
+        raise FormatError(f"{where}: the listed order {order} doesn't match the folders {sorted(found)}")
+    return [found[ident] for ident in order]
+
+
+def code_file(folder: pathlib.Path, stem: str):
+    """(language, text) of folder/<stem>.<ext>, or None."""
+    hits = [p for p in folder.glob(f"{stem}.*") if p.suffix in LANGUAGES]
+    if len(hits) > 1:
+        raise FormatError(f"{folder}: more than one {stem} file")
+    return (LANGUAGES[hits[0].suffix], read(hits[0])) if hits else None
+
+
+def read_example(folder: pathlib.Path, stem: str, title: str, note: str, deep: bool) -> dict:
+    lang, code = code_file(folder, stem) or (None, None)
+    if lang is None:
+        raise FormatError(f"{folder}: {stem} is in examples.md but has no {stem}.<ext> file")
+    example = {"lang": lang, "title": title} if deep else {"title": title, "lang": lang}
+    example |= {"code": code, "note": note}
+    if (folder / f"{stem}.out").exists():
+        example["output"] = read(folder / f"{stem}.out")
+    if (folder / f"{stem}.in").exists():
+        example["stdin"] = read(folder / f"{stem}.in")
+    return example
+
+
+def read_exercise(folder: pathlib.Path):
+    """(track row, lesson-page entry, grade entry or None, wrong answers) of one exercise folder."""
+    meta = read_json(folder / "exercise.json")
+    where = str(folder / "exercise.md")
+    title, prompt, sections = md_sections(read(folder / "exercise.md"), where)
+    row = {"id": meta["id"], "t": title, "p": md_verbatim(prompt)}
+    lang, solution = code_file(folder, "solution")
+    entry = {
+        "lang": lang,
+        "hints": md_items(sections.get("Hints", "")),
+        "explain": md_text(sections.get("Explanation", "")),
+        "solution": solution,
+    }
+    grade = None
+    if (folder / "tests.py").exists():
+        starter = code_file(folder, "starter")
+        grade = {"main": bool(meta.get("main")), "starter": starter[1] if starter else "", "cases": []}
+        grade["cases"] = parse_tests(folder / "tests.py")
+        if (folder / "generated.json").exists():
+            generated = read_json(folder / "generated.json")
+            grade |= {k: generated[k] for k in GENERATED if k in generated}
+    wrong_folder = folder / "wrong"
+    wrong = [
+        read(p)
+        for p in sorted(wrong_folder.glob("*"), key=lambda p: (len(p.stem), p.stem))
+        if p.suffix in LANGUAGES
+    ]
+    return row, entry, grade, wrong
+
+
+def read_lesson(folder: pathlib.Path):
+    """(track item, {content section: value}, {eid: grade}, {eid: wrong answers}) of one lesson folder."""
+    meta = read_json(folder / "lesson.json")
+    lid = meta["id"]
+    title, intro, sections = md_sections(read(folder / "lesson.md"), str(folder / "lesson.md"))
+    deep = {}
+    for key, heading in LESSON_SECTIONS:
+        if heading in sections:
+            deep[key] = md_items(sections[heading])
+
+    _, _, example_sections = md_sections(read(folder / "examples.md"), str(folder / "examples.md"))
+    checks = read_json(folder / "checks.json") if (folder / "checks.json").exists() else {}
+    page_example, deep_examples = None, []
+    for heading, body in example_sections.items():
+        match = re.fullmatch(r"(Worked example|Example (\d+)): (.*)", heading)
+        if not match:
+            raise FormatError(f"{folder}/examples.md: unexpected heading '## {heading}'")
+        if match.group(2) is None:
+            page_example = read_example(folder, "example", match.group(3), md_text(body), deep=False)
+        else:
+            stem = f"example-{match.group(2)}"
+            example = read_example(folder, stem, match.group(3), md_text(body), deep=True)
+            if stem in checks:
+                example["check"] = checks[stem]
+            deep_examples.append(example)
+    if page_example is None:
+        raise FormatError(f"{folder}/examples.md: needs a '## Worked example: <title>' section")
+    deep_items = list(deep.items())
+    deep = dict(deep_items[:2] + [("examples", deep_examples)] + deep_items[2:])
+    if "Figures" in sections:
+        alts = md_items(sections["Figures"])
+        deep["figures"] = [
+            {"alt": alt, "html": read(folder / f"figure-{n}.html")} for n, alt in enumerate(alts, start=1)
+        ]
+
+    exercises = in_order(find(folder / "exercises", "exercise.json"), meta["exercises"], str(folder))
+    rows, entries, grades, wrongs = [], {}, {}, {}
+    for exercise_folder in exercises:
+        row, entry, grade, wrong = read_exercise(exercise_folder)
+        rows.append(row)
+        entries[row["id"]] = entry
+        if grade is not None:
+            grades[row["id"]] = grade
+        if wrong:
+            wrongs[row["id"]] = wrong
+
+    item = {"id": lid, "t": title, "min": meta["minutes"], "learn": md_text(intro), "kind": meta["kind"]}
+    item["ex"] = rows
+    content = {"lessons": {"example": page_example, "exercises": entries}, "deep": deep}
+    if "example" in checks:
+        content["checks"] = checks["example"]
+    return item, content, grades, wrongs
+
+
+def read_chapter(folder: pathlib.Path) -> dict:
+    """Everything one chapter folder holds, in the shapes page/data/ uses:
+    {"entry": track entry, "content": {section: {key: value}}, "wrong": {eid: [code]}}."""
+    meta = read_json(folder / "chapter.json")
+    cid = meta["id"]
+    entry = {"id": cid, "n": meta["n"], "book": meta["book"], "t": meta["title"], "goal": meta["goal"]}
+    entry |= {"res": meta["resources"], "items": []}
+    content = {section: {} for section in CONTENT_SECTIONS}
+    wrong = {}
+    for lesson_folder in in_order(find(folder, "lesson.json"), meta["lessons"], str(folder)):
+        item, lesson_content, grades, wrongs = read_lesson(lesson_folder)
+        entry["items"].append(item)
+        for section, value in lesson_content.items():
+            content[section][item["id"]] = value
+        content["grade"] |= grades
+        wrong |= wrongs
+    if (folder / "quiz.json").exists():
+        content["quiz"][cid] = read_json(folder / "quiz.json")
+    if (folder / "recap.md").exists():
+        content["recaps"][cid] = read_recap(folder / "recap.md")
+    return {"entry": entry, "content": content, "wrong": wrong, "folder": folder}
+
+
+def read_recap(path: pathlib.Path) -> dict:
+    _, _, sections = md_sections(read(path), str(path))
+    functions = []
+    for line in sections.get("Functions", "").split("\n"):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 2 and cells != ["Call", "What it does"] and not set(cells[0]) <= set("-: "):
+            functions.append(cells)
+    return {
+        "summary": md_items(sections["Summary"]),
+        "functions": functions,
+        "next": md_text(sections["Next"]),
+    }
+
+
+def all_chapters() -> list[dict]:
+    return [read_chapter(folder) for _, folder in chapter_folders()]
+
+
+# ---------------------------------------------------------------- assembling and splitting page/data
+def reference(folder: pathlib.Path) -> str:
+    """How a track file names a chapter folder: its path from the repository root."""
+    return folder.relative_to(ROOT).as_posix()
+
+
+def assemble(name: str, raw):
+    """page/data/<name>.json together with the lesson folders."""
+    if name in TRACKS:
+        chapters = {reference(ch["folder"]): ch for ch in all_chapters()}
+        out = []
+        for entry in raw:
+            if isinstance(entry, str):
+                if entry not in chapters:
+                    raise FormatError(f"page/data/{name}.json names {entry}, which has no chapter.json")
+                out.append(chapters.pop(entry)["entry"])
+            else:
+                out.append(entry)
+        return out
+    if name == "content":
+        for chapter in all_chapters():
+            for section, values in chapter["content"].items():
+                for key, value in values.items():
+                    if key in raw[section]:
+                        raise FormatError(f"{section}[{key}] is in both content.json and {chapter['folder']}")
+                    raw[section][key] = value
+    return raw
+
+
+def canonical(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True)
+
+
+def split(name: str, full):
+    """The inverse of assemble(): what page/data/<name>.json should hold. Generated data for an
+    exercise in a lesson folder is written to its generated.json; any other change to a lesson
+    folder's content is refused, because the folder is where it's edited."""
+    chapters = all_chapters()
+    if name in TRACKS:
+        by_id = {ch["entry"]["id"]: ch for ch in chapters}
+        out = []
+        for entry in full:
+            chapter = by_id.get(entry.get("id")) if isinstance(entry, dict) else None
+            if chapter is None:
+                out.append(entry)
+                continue
+            if canonical(entry) != canonical(chapter["entry"]):
+                raise FormatError(
+                    f"chapter {entry['id']} lives in {reference(chapter['folder'])}: edit it there"
+                )
+            out.append(reference(chapter["folder"]))
+        return out
+    if name != "content":
+        return full
+    for chapter in chapters:
+        for section, values in chapter["content"].items():
+            for key, folder_value in values.items():
+                value = full[section].pop(key, None)
+                if section == "grade":
+                    value = dict(value or {})
+                    generated = {k: value.pop(k) for k in GENERATED if k in value}
+                    folder_value = {k: v for k, v in folder_value.items() if k not in GENERATED}
+                    write_generated(chapter["folder"], key, generated)
+                if canonical(value) != canonical(folder_value):
+                    raise FormatError(
+                        f"{section}[{key}] lives in {reference(chapter['folder'])}: edit it there, not in content.json"
+                    )
+    return full
+
+
+def write_generated(chapter_folder: pathlib.Path, eid: str, generated: dict) -> None:
+    for meta in chapter_folder.glob("*/exercises/*/exercise.json"):
+        if read_json(meta)["id"] == eid:
+            path = meta.parent / "generated.json"
+            if generated:
+                write_json(path, generated)
+            elif path.exists():
+                path.unlink()
+            return
+    raise FormatError(f"no exercise folder for {eid} in {chapter_folder}")
+
+
+def wrong_answers() -> dict:
+    """{exercise id: [wrong answers]} from the lesson folders (each must fail at least one test)."""
+    out = {}
+    for chapter in all_chapters():
+        out |= chapter["wrong"]
+    return out
+
+
+def exercise_folders() -> dict:
+    """{exercise id: folder} for every exercise in lessons/."""
+    return {
+        read_json(meta)["id"]: meta.parent for meta in sorted(LESSONS.glob("*/*/*/exercises/*/exercise.json"))
+    }
+
+
+# ---------------------------------------------------------------- converting a chapter
+def convert(chapter_id: str) -> None:
+    """Move one chapter out of page/data/ into lessons/, then check that nothing changed."""
+    from . import coursepage
+
+    content_before = coursepage.load_data("content")
+    track_name, chapter = None, None
+    raw_tracks = {name: read_json(DATA / f"{name}.json") for name in TRACKS}
+    for name, raw in raw_tracks.items():
+        for entry in raw:
+            if isinstance(entry, dict) and entry.get("id") == chapter_id:
+                track_name, chapter = name, entry
+    if chapter is None:
+        raise SystemExit(f"no chapter {chapter_id} in page/data/track*.json (already converted?)")
+    track_before = coursepage.load_data(track_name)
+    folder = LESSONS / track_name / f"{chapter_id}-{slug(chapter['t'])}"
+    if folder.exists():
+        raise SystemExit(f"{folder} already exists")
+    wrong = spec_wrong_answers()
+
+    write_chapter(folder, chapter, content_before, wrong)
+
+    raw_content = read_json(DATA / "content.json")
+    for item in chapter["items"]:
+        for section in ("lessons", "deep", "checks"):
+            raw_content[section].pop(item["id"], None)
+        for row in item["ex"]:
+            raw_content["grade"].pop(row["id"], None)
+    for section in ("quiz", "recaps"):
+        raw_content[section].pop(chapter_id, None)
+    raw_track = [reference(folder) if e is chapter else e for e in raw_tracks[track_name]]
+    write(DATA / "content.json", json.dumps(raw_content, ensure_ascii=False, indent=1) + "\n")
+    write(DATA / f"{track_name}.json", json.dumps(raw_track, ensure_ascii=False, indent=1) + "\n")
+
+    problems = differences(normalized(content_before), normalized(coursepage.load_data("content")), "content")
+    problems += differences(track_before, coursepage.load_data(track_name), track_name)
+    if problems:
+        print("\n".join(problems[:40]))
+        raise SystemExit("the converted chapter doesn't read back the same (see above)")
+    moved = sorted(e for e in wrong if e in exercise_folders())
+    print(f"converted {chapter_id} into {reference(folder)}; it reads back the same")
+    if moved:
+        print(
+            f"wrong answers copied from tools/specs for {', '.join(moved)}: remove those exercises from the specs"
+        )
+
+
+def spec_wrong_answers() -> dict:
+    """{exercise id: wrong answers} from tools/specs (Python course)."""
+    import importlib
+
+    out = {}
+    for path in sorted((ROOT / "tools" / "specs").glob("*.py")):
+        if path.stem == "__init__" or path.stem.startswith(("rs", "_")):
+            continue
+        module = importlib.import_module(f"tools.specs.{path.stem}")
+        for eid, bads in getattr(module, "BAD", {}).items():
+            out.setdefault(eid, []).extend(b for b in bads if isinstance(b, str))
+    return out
+
+
+def write_chapter(folder: pathlib.Path, chapter: dict, content: dict, wrong: dict) -> None:
+    cid = chapter["id"]
+    known = {"id", "n", "book", "t", "goal", "res", "items"}
+    if set(chapter) - known:
+        raise SystemExit(f"chapter {cid} has fields the format doesn't cover yet: {set(chapter) - known}")
+    write_json(
+        folder / "chapter.json",
+        {
+            "id": cid,
+            "n": chapter["n"],
+            "book": chapter["book"],
+            "title": chapter["t"],
+            "goal": chapter["goal"],
+            "resources": chapter["res"],
+            "lessons": [item["id"] for item in chapter["items"]],
+        },
+    )
+    if cid in content["quiz"]:
+        write_json(folder / "quiz.json", content["quiz"][cid])
+    if cid in content["recaps"]:
+        recap = content["recaps"][cid]
+        rows = ["| Call | What it does |", "| --- | --- |"]
+        for call, what in recap["functions"]:
+            if "|" in call + what:
+                raise SystemExit(f"recap {cid}: a '|' can't go in the functions table")
+            rows.append(f"| {call} | {what} |")
+        write(
+            folder / "recap.md",
+            f"# Recap: {chapter['t']}\n\n## Summary\n\n{md_write_items(recap['summary'], True, 'recap')}\n\n"
+            f"## Functions\n\n" + "\n".join(rows) + f"\n\n## Next\n\n{one_line(recap['next'], 'recap')}\n",
+        )
+    for item in chapter["items"]:
+        write_lesson(folder / f"{item['id']}-{slug(item['t'])}", item, content, wrong)
+
+
+def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict) -> None:
+    lid = item["id"]
+    where = f"lesson {lid}"
+    if set(item) - {"id", "t", "min", "learn", "kind", "ex"}:
+        raise SystemExit(f"{where} has fields the format doesn't cover yet: {set(item)}")
+    write_json(
+        folder / "lesson.json",
+        {"id": lid, "minutes": item["min"], "kind": item["kind"], "exercises": [r["id"] for r in item["ex"]]},
+    )
+    deep = content["deep"].get(lid) or {}
+    if set(deep) - {"idea", "how", "examples", "mistakes", "keys", "figures"}:
+        raise SystemExit(f"{where}: lesson text has sections the format doesn't cover yet: {set(deep)}")
+    text = [f"# {item['t']}", "", one_line(item["learn"], where)]
+    for key, heading in LESSON_SECTIONS:
+        if key in deep:
+            text += ["", f"## {heading}", "", md_write_items(deep[key], key in BULLETED, where)]
+    if "figures" in deep:
+        text += ["", "## Figures", "", md_write_items([f["alt"] for f in deep["figures"]], False, where)]
+        for n, figure in enumerate(deep["figures"], start=1):
+            write(folder / f"figure-{n}.html", figure["html"])
+    write(folder / "lesson.md", "\n".join(text) + "\n")
+
+    lesson = content["lessons"][lid]
+    if set(lesson) - {"example", "exercises"}:
+        raise SystemExit(f"{where} has fields the format doesn't cover yet: {set(lesson)}")
+    examples = [("example", "Worked example", lesson["example"])]
+    examples += [(f"example-{n}", f"Example {n}", e) for n, e in enumerate(deep.get("examples", []), start=1)]
+    checks = {"example": content["checks"][lid]} if lid in content["checks"] else {}
+    md = [f"# Examples for {lid}"]
+    for stem, label, example in examples:
+        if set(example) - {"title", "lang", "code", "note", "output", "stdin", "check"}:
+            raise SystemExit(f"{where}: an example has fields the format doesn't cover yet: {set(example)}")
+        write(folder / f"{stem}{EXTENSIONS[example['lang']]}", example["code"])
+        if "output" in example:
+            write(folder / f"{stem}.out", example["output"])
+        if "stdin" in example:
+            write(folder / f"{stem}.in", example["stdin"])
+        if "check" in example:
+            checks[stem] = example["check"]
+        md += ["", f"## {label}: {one_line(example['title'], where)}", "", one_line(example["note"], where)]
+    write(folder / "examples.md", "\n".join(md) + "\n")
+    if checks:
+        write_json(folder / "checks.json", checks)
+
+    for row in item["ex"]:
+        write_exercise(folder / "exercises" / f"{row['id']}-{slug(row['t'])}", row, content, wrong)
+
+
+def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict) -> None:
+    eid = row["id"]
+    where = f"exercise {eid}"
+    entry = next(
+        lesson["exercises"][eid] for lesson in content["lessons"].values() if eid in lesson["exercises"]
+    )
+    if set(entry) - {"lang", "hints", "explain", "solution"} or set(row) - {"id", "t", "p"}:
+        raise SystemExit(f"{where} has fields the format doesn't cover yet: {set(entry) | set(row)}")
+    grade = content["grade"].get(eid)
+    meta = {"id": eid}
+    if grade is not None:
+        if set(grade) - {"main", "starter", "cases", *GENERATED}:
+            raise SystemExit(
+                f"{where}: its grader spec has fields the format doesn't cover yet: {set(grade)}"
+            )
+        meta["main"] = grade["main"]
+    write_json(folder / "exercise.json", meta)
+    write(
+        folder / "exercise.md",
+        f"# {one_line(row['t'], where)}\n\n{md_write_verbatim(row['p'], where)}\n\n## Hints\n\n"
+        f"{md_write_items(entry['hints'], True, where)}\n\n## Explanation\n\n{one_line(entry['explain'], where)}\n",
+    )
+    ext = EXTENSIONS[entry["lang"]]
+    write(folder / f"solution{ext}", entry["solution"])
+    if grade is not None:
+        write(folder / f"starter{ext}", grade["starter"])
+        write_tests(folder / "tests.py", eid, row["t"], grade["cases"])
+        generated = {k: grade[k] for k in GENERATED if k in grade}
+        if generated:
+            write_json(folder / "generated.json", generated)
+    for n, bad in enumerate(wrong.get(eid, []), start=1):
+        write(folder / "wrong" / f"{n}{ext}", bad)
+
+
+# ---------------------------------------------------------------- comparing
+def normalized(content: dict) -> dict:
+    """content with every test check ending in exactly one newline (the lesson format writes checks
+    as function bodies, which can't say whether the last line had one; running them is the same)."""
+    content = json.loads(json.dumps(content))
+    for grade in content.get("grade", {}).values():
+        for entry in (grade or {}).get("cases", []):
+            if isinstance(entry.get("check"), str):
+                entry["check"] = entry["check"].rstrip("\n") + "\n"
+    return content
+
+
+def differences(old, new, path: str) -> list[str]:
+    """Where two JSON values differ, ignoring the order of keys inside objects."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        out = [f"{path}.{k}: only in the first" for k in old if k not in new]
+        out += [f"{path}.{k}: only in the second" for k in new if k not in old]
+        for k in old:
+            if k in new:
+                out += differences(old[k], new[k], f"{path}.{k}")
+        return out
+    if isinstance(old, list) and isinstance(new, list):
+        if len(old) != len(new):
+            return [f"{path}: {len(old)} items, then {len(new)}"]
+        return [
+            d
+            for i, (a, b) in enumerate(zip(old, new, strict=True))
+            for d in differences(a, b, f"{path}[{i}]")
+        ]
+    return [] if old == new else [f"{path}: {str(old)[:80]!r} became {str(new)[:80]!r}"]
+
+
+BLOCK = re.compile(r'(<script type="application/json" id="([^"]+)">)(.*?)(</script>)', re.S)
+
+
+def compare_pages(old_html: str, new_html: str) -> list[str]:
+    """Differences between two built pages: the HTML outside the JSON blocks must be byte for byte the
+    same, and each JSON block must hold the same data (see normalized() and differences())."""
+    old_blocks = {m.group(2): m.group(3) for m in BLOCK.finditer(old_html)}
+    new_blocks = {m.group(2): m.group(3) for m in BLOCK.finditer(new_html)}
+    problems = []
+    if BLOCK.sub(r"\1\4", old_html) != BLOCK.sub(r"\1\4", new_html):
+        problems.append("the HTML outside the JSON blocks differs")
+    if sorted(old_blocks) != sorted(new_blocks):
+        problems.append(f"different JSON blocks: {sorted(old_blocks)} / {sorted(new_blocks)}")
+    for block in old_blocks.keys() & new_blocks.keys():
+        old, new = json.loads(old_blocks[block]), json.loads(new_blocks[block])
+        if block == "pycc-content":
+            old, new = normalized(old), normalized(new)
+        problems += differences(old, new, block)
+    return problems
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="The lesson folders in lessons/ (see lessons/README.md).")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("convert", help="move a chapter from page/data/ into lessons/").add_argument(
+        "chapter"
+    )
+    compare = commands.add_parser("compare", help="check that two built pages hold the same course")
+    compare.add_argument("old")
+    compare.add_argument("new")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "convert":
+            convert(args.chapter)
+            return 0
+        problems = compare_pages(read(pathlib.Path(args.old)), read(pathlib.Path(args.new)))
+    except FormatError as e:
+        print(f"lesson format: {e}")
+        return 1
+    for problem in problems[:60]:
+        print(problem)
+    print("the same course" if not problems else f"{len(problems)} differences")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
