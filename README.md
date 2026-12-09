@@ -187,6 +187,14 @@ content, refresh the data built from them, then rebuild:
 
 GitHub runs the formatting checks, the build check, `check_all`, `dep_audit` and the smoke test on every push.
 
+To make the offline packages learners download (from `HEAD`, so commit first, and with the course stopped):
+
+    uv run python -m tools.package                    # build/packages/<Course>-<YYYY-MM-DD-HHMM>.tar.gz and .zip
+
+It unpacks the result, starts it and checks it answers before it reports success. Pushing a version tag
+(`git tag v1.2.0 && git push origin v1.2.0`) builds the same packages in GitHub Actions and attaches them
+to that tag's release.
+
 ## What's different from the online version
 
 - No cloud sync: progress lives in the browser on this computer (use Export/Import).
