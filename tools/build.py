@@ -12,6 +12,7 @@ import pathlib
 
 import jinja2
 
+from . import coursepage
 from .vendorize import vendorize
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -27,14 +28,14 @@ def file(rel: str) -> str:
 
 
 def data(name: str) -> str:
-    """page/data/<name>.json as compact JSON that is safe inside a <script> block."""
-    obj = json.loads((PAGE / "data" / f"{name}.json").read_text(encoding="utf-8"))
+    """page/data/<name>.json (with the lesson folders) as compact JSON that is safe inside a <script> block."""
+    obj = coursepage.load_data(name)
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def exercise_count() -> int:
     """How many exercises the course has: every exercise listed in Track 1, 2 and 3."""
-    tracks = [json.loads((PAGE / "data" / f"track{n}.json").read_text(encoding="utf-8")) for n in (1, 2, 3)]
+    tracks = [coursepage.load_data(f"track{n}") for n in (1, 2, 3)]
     return sum(len(item.get("ex", [])) for track in tracks for module in track for item in module["items"])
 
 

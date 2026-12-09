@@ -18,14 +18,14 @@ import signal
 import sys
 import tempfile
 
-from .. import coursepage
+from .. import coursepage, lessons
 from .. import specs as specs_package
 
 ROOT = coursepage.ROOT
 SPECS = ROOT / "tools" / "specs"
 LANG = json.loads((ROOT / "page" / "course.json").read_text(encoding="utf-8"))["language"]
 # Spec files that add exercises of their own (the rest refine existing ones).
-ADDS = {"py": ["b8_challenges", "b9_refactor"], "rs": ["rs_challenges", "rs_refactor"]}
+ADDS = {"py": ["b8_challenges", "b9_refactor", "b10_practice"], "rs": ["rs_challenges", "rs_refactor"]}
 WANT = 3  # buggy versions per exercise for "Write the tests"
 
 # Small changes to a Python model answer; a change counts as a bug only if the tests catch it.
@@ -237,19 +237,28 @@ def put_row(track1, lesson_id, row):
     raise KeyError(f"lesson {lesson_id} is not in Track 1")
 
 
+def planted_wrong_answers():
+    """(exercise id, the spec's own model answer or None, wrong answers) for the Python course: from the
+    spec files in file-name order, then from the exercises kept as lesson folders (tools/lessons.py)."""
+    for name in spec_names():
+        module = load_spec(name)
+        for eid, bads in getattr(module, "BAD", {}).items():
+            yield eid, getattr(module, "SOLUTIONS", {}).get(eid), bads
+    for eid, bads in lessons.wrong_answers().items():
+        yield eid, None, bads
+
+
 # ---------------------------------------------------------------- bugs
 def cmd_bugs(content):
     grade, sols, out = content["grade"], solutions(content), {}
     if LANG == "py":
-        for name in spec_names():
-            m = load_spec(name)
-            for eid, bads in getattr(m, "BAD", {}).items():
-                g = grade.get(eid)
-                if g and not g.get("partial") and g.get("cases") and not is_refactor(g):
-                    sol = getattr(m, "SOLUTIONS", {}).get(eid) or sols.get(eid)
-                    small = [p for p in planted(sol or "", bads) if p[0] <= 3]
-                    if small:
-                        out[eid] = {"code": small[0][2], "line": small[0][1]}
+        for eid, spec_solution, bads in planted_wrong_answers():
+            g = grade.get(eid)
+            if g and not g.get("partial") and g.get("cases") and not is_refactor(g):
+                sol = spec_solution or sols.get(eid)
+                small = [p for p in planted(sol or "", bads) if p[0] <= 3]
+                if small:
+                    out[eid] = {"code": small[0][2], "line": small[0][1]}
         grade_fn = python_grader()
         os.chdir(tempfile.mkdtemp())
         for eid, g in grade.items():
@@ -301,12 +310,11 @@ def cmd_mutants(content):
             and sols.get(eid)
             and not is_refactor(g)
         }
-        for name in spec_names():
-            for eid, bads in getattr(load_spec(name), "BAD", {}).items():
-                if eid in usable:
-                    for bad in bads or []:
-                        if isinstance(bad, str):
-                            add(eid, bad)
+        for eid, _, bads in planted_wrong_answers():
+            if eid in usable:
+                for bad in bads or []:
+                    if isinstance(bad, str):
+                        add(eid, bad)
         grade_fn = python_grader()
         os.chdir(tempfile.mkdtemp())
         for eid in sorted(usable):

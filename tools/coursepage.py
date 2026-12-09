@@ -5,6 +5,8 @@ import json
 import pathlib
 import sys
 
+from . import lessons
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -27,13 +29,16 @@ def read(path=ROOT / "index.html"):
 
 
 def load_data(name: str):
-    """page/data/<name>.json"""
-    return json.loads((ROOT / "page" / "data" / f"{name}.json").read_text(encoding="utf-8"))
+    """page/data/<name>.json together with the lessons kept as folders in lessons/ (see tools/lessons.py)."""
+    raw = json.loads((ROOT / "page" / "data" / f"{name}.json").read_text(encoding="utf-8"))
+    return lessons.assemble(name, raw)
 
 
 def save_data(name: str, obj) -> None:
+    """Write back what load_data() gave, after a tool changed it. Generated data for a lesson folder goes
+    into that folder; hand-written content of a lesson folder must be edited in the folder."""
     (ROOT / "page" / "data" / f"{name}.json").write_text(
-        json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        json.dumps(lessons.split(name, obj), ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )
 
 
