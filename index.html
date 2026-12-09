@@ -15294,11 +15294,135 @@ function defaults() {
     ts: 0,
   };
 }
+/* Progress comes back from places the page doesn't control: an imported file, my-progress.json, this
+   browser's storage, the account online. cleanState() keeps each known field only if it has the shape
+   the page writes, and puts the default in its place otherwise, so a damaged or hostile file can neither
+   break the page nor put its own HTML into it. Fields this version doesn't know are kept as they are
+   (a newer version may have written them) but nothing here shows them. */
+var STATE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+function stateNum(min, max) {
+  return function (v) {
+    return typeof v === "number" && isFinite(v) && v >= min && v <= max ? v : undefined;
+  };
+}
+function stateText(pattern, maxLength) {
+  return function (v) {
+    return typeof v === "string" && v.length <= maxLength && (!pattern || pattern.test(v)) ? v : undefined;
+  };
+}
+// A record such as {best, last, n, at}: its listed fields must be right, and others are dropped.
+function stateRecord(fields, required) {
+  return function (v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+    var out = {};
+    for (var k in fields) {
+      var c = v[k] == null ? undefined : fields[k](v[k]);
+      if (c !== undefined) out[k] = c;
+      else if (v[k] != null || required.indexOf(k) >= 0) return undefined;
+    }
+    return out;
+  };
+}
+function stateList(item, maxItems) {
+  return function (v) {
+    if (!Array.isArray(v)) return undefined;
+    var out = [];
+    v.slice(-maxItems).forEach(function (x) {
+      var c = item(x);
+      if (c !== undefined) out.push(c);
+    });
+    return out;
+  };
+}
+// Ids, dates and "lesson|question" keys: no spaces, quotes or angle brackets.
+var STATE_KEY = /^[^\s<>"'&`]{1,120}$/;
+function stateMap(value) {
+  return function (v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var c = STATE_KEY.test(k) ? value(v[k]) : undefined;
+      if (c !== undefined) out[k] = c;
+    });
+    return out;
+  };
+}
+var stateDate = stateText(STATE_DATE, 10),
+  stateCount = stateNum(0, 1e9),
+  statePct = stateNum(0, 100);
+var STATE_FIELDS = {
+  startDate: stateDate,
+  days: stateList(stateNum(0, 6), 7),
+  minutes: stateNum(1, 1440),
+  time: stateText(/^\d{2}:\d{2}$/, 5),
+  done: stateMap(stateDate),
+  ex: stateMap(stateDate),
+  peek: stateMap(stateDate),
+  wt: stateMap(stateDate),
+  dbg: stateMap(stateDate),
+  notes: stateMap(stateText(null, 100000)),
+  wtc: stateMap(stateText(null, 200000)),
+  log: stateMap(stateCount),
+  hint: stateMap(stateCount),
+  skel: stateMap(stateCount),
+  qc: stateMap(stateCount),
+  qcOut: stateMap(stateCount),
+  chk: stateMap(stateList(stateCount, 1000)),
+  rev: stateMap(stateRecord({ stage: stateNum(0, 100), due: stateDate }, ["stage", "due"])),
+  fc: stateMap(stateRecord({ box: stateNum(0, 100), due: stateDate, last: stateDate }, ["box"])),
+  auto: stateMap(stateRecord({ p: stateCount, t: stateCount, at: stateDate }, ["p", "t"])),
+  ta: stateMap(stateRecord({ score: statePct, last: statePct, at: stateDate }, ["score"])),
+  quiz: stateMap(stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate }, ["best"])),
+  exam: stateMap(
+    stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate, secs: stateCount }, ["best"]),
+  ),
+  // [date, exercise id, tests passed, tests in all, file name]
+  alog: stateList(function (a) {
+    return Array.isArray(a) &&
+      stateDate(a[0]) !== undefined &&
+      stateText(STATE_KEY, 120)(a[1]) !== undefined &&
+      stateCount(a[2]) !== undefined &&
+      stateCount(a[3]) !== undefined &&
+      (a[4] == null || stateText(null, 80)(a[4]) !== undefined)
+      ? a.slice(0, 5)
+      : undefined;
+  }, 600),
+  ivlog: stateList(stateRecord({ d: stateDate, n: stateCount, p: stateCount, m: stateCount }, ["d"]), 20),
+  path: stateText(/^[A-Z]{1,4}$/, 4),
+  track: stateText(/^[A-Z]$/, 1),
+  mapTrack: stateText(/^[A-Z]$/, 1),
+  wgoal: stateNum(1, 30),
+  lvf: stateNum(0, 10),
+  taOff: stateNum(0, 1),
+  ts: stateNum(0, 1e15),
+  codeResetAt: stateNum(0, 1e15),
+  migA: stateDate,
+  migP: stateNum(0, 1),
+};
+function cleanState(raw) {
+  var out = defaults();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  Object.keys(raw).forEach(function (k) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+    if (!(k in STATE_FIELDS)) {
+      out[k] = raw[k];
+      return;
+    }
+    var c = raw[k] == null ? undefined : STATE_FIELDS[k](raw[k]);
+    if (c !== undefined) out[k] = c;
+  });
+  return out;
+}
+// Code drafts: {exercise id: code}.
+function cleanCode(raw) {
+  return stateMap(stateText(null, 200000))(raw) || {};
+}
+
 var S = defaults();
 try {
   var raw = localStorage.getItem(KEY);
   if (raw) {
-    S = Object.assign(defaults(), JSON.parse(raw));
+    S = cleanState(JSON.parse(raw));
   } else {
     // New curriculum: start fresh but keep the schedule chosen in the first version
     var old = localStorage.getItem("pycc.v1");
@@ -16981,7 +17105,7 @@ var CODEKEY = "rscc.code",
   codeDb = null,
   codeUid = null;
 try {
-  CODE = JSON.parse(localStorage.getItem(CODEKEY) || "{}");
+  CODE = cleanCode(JSON.parse(localStorage.getItem(CODEKEY) || "{}"));
 } catch (e) {
   CODE = {};
 }
@@ -18502,7 +18626,7 @@ function viewGrades() {
     '<p class="note" style="margin:-8px 0 16px">Lecture courses: exercises 30%, chapter quizzes 20%, midterm 20%, final 30%. Studio courses: project work 70% (tests and TA reviews), completion 30%. Letter grades on a 4.0 scale; 60% passes. Exercises score 100 when solved unaided, 70 when you used the solution, or your TA score if higher.</p>' +
     years +
     '<p class="note" style="margin-top:16px">Grades here track your own progress. Rust has no widely recognised certification, so employers judge Rust skills by your code: the Track 3 projects and the minigrep and web server repositories are what to show.</p>' +
-    '<section class="panel" style="margin-top:20px"><h2>Back up your progress</h2><p class="note" style="margin:6px 0 10px">Save a copy of your progress and code drafts as a file, or load one back in. Use it to move between the online page and the app on your computer.</p><div class="row"><button class="btn primary small" data-act="export">Export progress</button><button class="btn small" data-act="zipcode">Download my answers (.zip)</button><label class="btn small" style="display:inline-flex;align-items:center">Import progress<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>' +
+    '<section class="panel" style="margin-top:20px"><h2>Back up your progress</h2><p class="note" style="margin:6px 0 10px">Save a copy of your progress and code drafts as a file, or load one back in. Use it to move between the online page and the app on your computer.</p><div class="row"><button class="btn primary small" data-act="export">Export progress</button><button class="btn small" data-act="zipcode">Download my answers (.zip)</button><label class="btn small" style="display:inline-flex;align-items:center">Import progress<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div id="importbox" class="resetbox" hidden><p class="imp-what"></p><div class="row"><button class="btn small" data-act="export">Download a backup first</button><button class="btn small resetgo" data-act="importgo">Replace my progress</button><button class="btn small" data-act="importcancel">Cancel</button></div></div></section>' +
     '<section class="panel" id="resetp" style="margin-top:20px"><h2>Start over</h2><p class="note" style="margin:6px 0 10px">Erase your progress and begin again at the first lesson. Your study schedule and display settings stay.</p><div class="row"><button class="btn small" data-act="resetask">Reset progress</button></div><div id="resetbox" class="resetbox" hidden><p><strong>This erases everything you have done in this course:</strong> lessons marked done, exercise results, notes, code drafts and the review schedule, on this device and wherever it is saved (your account online, or my-progress.json in the offline app). It can\'t be undone, except from a backup.</p><div class="row"><button class="btn small" data-act="export">Download a backup first</button><button class="btn small resetgo" data-act="resetgo">Erase my progress</button><button class="btn small" data-act="resetcancel">Cancel</button></div></div></section>'
   );
 }
@@ -19519,6 +19643,14 @@ document.addEventListener("click", function (e) {
       var ic = exInfo(id);
       if (ic) refreshItem(ic.it.id);
     }
+  } else if (a === "importgo" || a === "importcancel") {
+    var ib = document.getElementById("importbox");
+    if (ib) ib.hidden = true;
+    if (a === "importgo" && pendingImport) {
+      applyBackup(pendingImport);
+      toast("Progress imported");
+    }
+    pendingImport = null;
   } else if (a === "resetask" || a === "resetcancel") {
     var rb = document.getElementById("resetbox");
     if (rb) rb.hidden = a === "resetcancel";
@@ -19591,12 +19723,9 @@ document.addEventListener("change", function (e) {
     var f = e.target.files && e.target.files[0];
     if (!f) return;
     f.text()
-      .then(function (t) {
-        applyBackup(JSON.parse(t));
-        toast("Progress imported");
-      })
+      .then(askImport)
       .catch(function () {
-        toast("That file is not a progress backup.");
+        toast("That file couldn't be read.");
       });
     e.target.value = "";
     return;
@@ -19765,14 +19894,61 @@ window.addEventListener("hashchange", function () {
 });
 
 /* ---------- backup + standalone mode ---------- */
+var APP_ID = "rust-course";
 function applyBackup(b) {
   if (!b || !b.state || typeof b.state !== "object") throw new Error("bad backup");
-  S = Object.assign(defaults(), b.state);
-  Object.keys(b.code || {}).forEach(function (k) {
-    codeSave(k, b.code[k]);
+  S = cleanState(b.state);
+  var code = cleanCode(b.code);
+  Object.keys(code).forEach(function (k) {
+    codeSave(k, code[k]);
   });
   save();
   render();
+}
+// A file picked with "Import progress": checked, then shown in #importbox until the learner confirms.
+var pendingImport = null;
+function askImport(text) {
+  var b;
+  try {
+    b = JSON.parse(text);
+  } catch (e) {
+    b = null;
+  }
+  if (!b || !b.state || typeof b.state !== "object" || Array.isArray(b.state)) {
+    toast("That file is not a progress backup.");
+    return;
+  }
+  // Backups from before the "app" field was added have none: accept those.
+  if (b.app != null && b.app !== APP_ID) {
+    toast("That backup is from another course (" + String(b.app).slice(0, 40) + "), so it wasn't loaded.");
+    return;
+  }
+  var incoming = cleanState(b.state);
+  pendingImport = { app: APP_ID, state: incoming, code: cleanCode(b.code) };
+  var box = document.getElementById("importbox");
+  if (!box) return;
+  var plural = function (n, word) {
+    return n + " " + word + (n === 1 ? "" : "s");
+  };
+  var count = function (st) {
+    return (
+      plural(Object.keys(st.done || {}).length, "lesson") +
+      " and " +
+      plural(Object.keys(st.ex || {}).length, "exercise")
+    );
+  };
+  var when =
+    typeof b.exported === "string" && STATE_DATE.test(b.exported.slice(0, 10)) ? b.exported.slice(0, 10) : "";
+  box.querySelector(".imp-what").textContent =
+    "The file" +
+    (when ? " from " + when : "") +
+    " has " +
+    count(incoming) +
+    " done. " +
+    "Loading it replaces your progress here (" +
+    count(S) +
+    " done).";
+  box.hidden = false;
 }
 // Erase this course's progress everywhere it is kept, then reload so every view starts clean.
 // Kept: the study schedule (days, time, minutes) and display settings (stored separately).
@@ -19983,7 +20159,7 @@ async function initCloud() {
     if (snap.exists) {
       var d = snap.data();
       if ((d.ts || 0) > S.ts) {
-        S = Object.assign(defaults(), JSON.parse(JSON.stringify(d)));
+        S = cleanState(JSON.parse(JSON.stringify(d)));
         try {
           localStorage.setItem(KEY, JSON.stringify(S));
         } catch (e) {}
