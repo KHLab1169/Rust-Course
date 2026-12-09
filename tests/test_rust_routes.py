@@ -83,6 +83,32 @@ class OutputLimitTest(unittest.TestCase):
         self.assertEqual((reply["stdout"], reply["stderr"], reply["code"]), ("hello\n", "", 0))
 
 
+@unittest.skipUnless(rsgrade.status().get("rust"), "Rust isn't installed")
+class ErrorLocationTest(unittest.TestCase):
+    """Compiler errors say where the line really is: the learner's code or the course's hidden tests."""
+
+    SPEC = {"cases": [{"name": "Adds", "body": 'assert_eq!(add(2, 3), 5, "add(2, 3)");'}]}
+
+    def locations(self, error):
+        return [line.strip() for line in error.splitlines() if line.strip().startswith(("-->", ":::"))]
+
+    def test_error_in_the_tests_is_not_called_your_code(self):
+        # The learner's add takes one argument; the hidden test calls it with two.
+        error = rsgrade.grade("pub fn add(a: i32) -> i32 { a }", self.SPEC)["error"]
+        self.assertIn("--> the course's tests", self.locations(error))
+        self.assertIn("--> your code:1:8", self.locations(error))  # the note points at their function
+        self.assertNotIn("exercise.rs", error)
+
+    def test_error_in_the_learner_code(self):
+        reply = rsgrade.grade("\npub fn add(a: i32, b: i32) -> i32 {\n    a + c\n}", self.SPEC)
+        self.assertEqual(self.locations(reply["error"]), ["--> your code:3:9"])
+        self.assertEqual(reply["errline"], 3)
+
+    def test_run_errors_are_all_your_code(self):
+        error = rsgrade.run('fn main() {\n    let number: i32 = "no";\n}')["error"]
+        self.assertEqual(self.locations(error), ["--> your code:2:23"])
+
+
 del ServerTest  # only the base class here; test_courseapp runs it on its own
 
 if __name__ == "__main__":
