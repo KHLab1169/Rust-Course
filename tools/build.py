@@ -32,6 +32,20 @@ def data(name: str) -> str:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
+def exercise_count() -> int:
+    """How many exercises the course has: every exercise listed in Track 1, 2 and 3."""
+    tracks = [json.loads((PAGE / "data" / f"track{n}.json").read_text(encoding="utf-8")) for n in (1, 2, 3)]
+    return sum(len(item.get("ex", [])) for track in tracks for module in track for item in module["items"])
+
+
+def course_settings() -> dict:
+    """page/course.json, with {exercises} in the subtitle replaced by the real count, so the number in
+    the page's header can't fall behind the content (it once said 514 when there were 574)."""
+    course = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))
+    course["subtitle"] = course["subtitle"].replace("{exercises}", str(exercise_count()))
+    return course
+
+
 def render() -> str:
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(PAGE),
@@ -39,8 +53,7 @@ def render() -> str:
         keep_trailing_newline=True,
         undefined=jinja2.StrictUndefined,
     )
-    course = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))
-    return env.get_template("template.html.j2").render(file=file, data=data, course=course)
+    return env.get_template("template.html.j2").render(file=file, data=data, course=course_settings())
 
 
 def worker() -> None:
