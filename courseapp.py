@@ -20,10 +20,13 @@ import hashlib
 import http.server
 import json
 import os
+import shutil
 import signal
 import sys
+import tempfile
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 import webbrowser
 
@@ -43,31 +46,59 @@ class ProgressStore:
     """my-progress.json in the course folder. The page sends the whole state each time it saves."""
 
     def __init__(self, folder: str):
+        self.folder = folder
         self.path = os.path.join(folder, "my-progress.json")
         self.backup_path = os.path.join(folder, "my-progress.bak.json")
+        # The server answers requests on several threads, so two saves can arrive at once (two tabs,
+        # or the save on closing a tab). One at a time keeps the file and its backup consistent.
+        self.lock = threading.Lock()
 
     def load(self) -> dict:
-        """{"data": saved state or None}, plus a warning if the file exists but can't be read."""
-        try:
-            with open(self.path, encoding="utf-8") as f:
-                return {"data": json.load(f)}
-        except FileNotFoundError:
+        """{"data": saved state or None}, plus a warning if the file exists but can't be read.
+        If my-progress.json is missing or damaged, the backup is used instead."""
+        with self.lock:
+            data, problem = self._read(self.path)
+            if data is not None:
+                return {"data": data}
+            backup, _ = self._read(self.backup_path)
+            if backup is not None:
+                return {
+                    "data": backup,
+                    "warning": "my-progress.json was missing or damaged; loaded the backup",
+                }
+            if problem:
+                return {"data": None, "warning": "my-progress.json could not be read"}
             return {"data": None}
+
+    @staticmethod
+    def _read(path):
+        """(data, problem): data is None if the file is missing (problem False) or unreadable (True)."""
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f), False
+        except FileNotFoundError:
+            return None, False
         except (ValueError, OSError):
-            return {"data": None, "warning": "my-progress.json could not be read"}
+            return None, True
 
     def save(self, data: dict) -> None:
-        # Write to a temporary file first and swap it in, so a crash mid-write never leaves a
-        # half-written progress file. The old copy becomes the backup.
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-        if os.path.exists(self.path):
+        # Write to a temporary file of its own first and swap it in, so a crash mid-write never leaves
+        # a half-written progress file. The old copy is copied (not moved) to the backup first, so
+        # my-progress.json exists at every moment.
+        with self.lock:
+            fd, tmp = tempfile.mkstemp(prefix="my-progress.", suffix=".tmp", dir=self.folder)
             try:
-                os.replace(self.path, self.backup_path)
-            except OSError:
-                pass  # no backup this time; the new progress still gets saved
-        os.replace(tmp, self.path)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False)
+                if os.path.exists(self.path):
+                    try:
+                        shutil.copyfile(self.path, self.backup_path)
+                    except OSError:
+                        pass  # no backup this time; the new progress still gets saved
+                os.replace(tmp, self.path)
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
 
 
 class PidFile:
@@ -77,10 +108,11 @@ class PidFile:
     def __init__(self, folder: str):
         self.path = os.path.join(folder, ".server.pid")
 
-    def write(self) -> None:
+    def write(self, port: int) -> None:
+        """Remember "<process id> <port>"; the port lets --stop check who it is talking to."""
         try:
             with open(self.path, "w") as f:
-                f.write(str(os.getpid()))
+                f.write(f"{os.getpid()} {port}")
         except OSError:
             pass  # a read-only folder only means --stop won't work; the course still runs
 
@@ -91,14 +123,30 @@ class PidFile:
             pass
 
     def stop_server(self) -> bool:
-        """Stop the server this file names. True if there was one to stop."""
+        """Stop the server this file names. True if there was one to stop.
+
+        The file can outlive its server (a crash, a power cut), and the system may since have given
+        that process id to another program. So the server on the remembered port is asked for its
+        process id first, and only a match is stopped."""
         try:
             with open(self.path) as f:
-                pid = int(f.read().strip())
-            os.kill(pid, signal.SIGTERM)
-            stopped = True
+                pid, port = (int(x) for x in f.read().split())
         except (OSError, ValueError):
-            stopped = False
+            self.clear()
+            return False
+        try:
+            url = f"http://127.0.0.1:{port}/api/pid"
+            with urllib.request.urlopen(url, timeout=3) as reply:
+                running = json.load(reply).get("pid")
+        except (OSError, ValueError, AttributeError):
+            running = None
+        stopped = False
+        if running == pid:
+            try:
+                os.kill(pid, signal.SIGTERM)
+                stopped = True
+            except OSError:
+                pass
         self.clear()
         return stopped
 
@@ -124,8 +172,7 @@ class LocalTA:
     ]
 
     def __init__(self, environ=os.environ):
-        host = environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
-        self.ollama_url = host if host.startswith("http") else "http://" + host
+        self.ollama_url = ollama_url(environ.get("OLLAMA_HOST", ""))
         self.wanted_model = environ.get("COURSE_TA_MODEL")
 
     def status(self) -> dict:
@@ -138,13 +185,15 @@ class LocalTA:
         if not models:
             return {"ok": False, "reason": "no_models"}
         if self.wanted_model:
-            found = self.wanted_model in models
-            return {
-                "ok": found or any(m.split(":")[0] == self.wanted_model for m in models),
-                "model": self.wanted_model,
-                "models": models,
-                "reason": "" if found else "model_missing",
-            }
+            # A name without a tag ("qwen2.5-coder") means the tag Ollama calls "latest", which may not
+            # be installed; use an installed variant of it instead ("qwen2.5-coder:14b").
+            match = next(
+                (m for m in models if m == self.wanted_model),
+                next((m for m in models if m.split(":")[0] == self.wanted_model), None),
+            )
+            if match is None:
+                return {"ok": False, "model": self.wanted_model, "models": models, "reason": "model_missing"}
+            return {"ok": True, "model": match, "models": models}
         # Ollama names variants like "qwen3:8b-q4_K_M"; count those as the model they vary.
         pick = next((p for p in self.PREFERRED for m in models if m == p or m.startswith(p + "-")), None)
         return {"ok": True, "model": pick or models[0], "models": models}
@@ -176,6 +225,29 @@ class LocalTA:
         except (OSError, ValueError) as e:
             raise BadRequest(502, "couldn't reach Ollama: " + str(e)[:200]) from None
         return {"text": (answer.get("message") or {}).get("content", ""), "model": status["model"]}
+
+
+def ollama_url(host: str) -> str:
+    """The address to reach Ollama at, from OLLAMA_HOST as Ollama itself reads it.
+
+    Ollama fills in what is left out: no scheme means http on port 11434 (an explicit http:// or
+    https:// means its usual port, 80 or 443), and 0.0.0.0 (the usual setting for "listen on every
+    network") means this computer."""
+    host = (host or "127.0.0.1").strip().rstrip("/")
+    explicit = "://" in host
+    parts = urllib.parse.urlsplit(host if explicit else "http://" + host)
+    name = parts.hostname or "127.0.0.1"
+    if name == "0.0.0.0":
+        name = "127.0.0.1"
+    if ":" in name:
+        name = f"[{name}]"  # an IPv6 address
+    try:
+        port = parts.port
+    except ValueError:  # not a number
+        port = None
+    if port is None:
+        port = {"http": 80, "https": 443}.get(parts.scheme, 11434) if explicit else 11434
+    return f"{parts.scheme}://{name}:{port}{parts.path}"
 
 
 class VoicePack:
@@ -375,6 +447,7 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         ("POST", "/api/ta"): "post_ta",
         ("GET", "/api/voicepack"): "get_voicepack",
         ("POST", "/api/voicepack"): "post_voicepack",
+        ("GET", "/api/pid"): "get_pid",
     }
 
     # Python's defaults miss or vary on these depending on the system, and browsers refuse to run
@@ -394,12 +467,32 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         pass  # keep the learner's terminal window quiet
 
     def do_GET(self):
+        if self.refuse_foreign_host():
+            return
         if not self.route("GET"):
             super().do_GET()  # a file from the course folder
 
+    def do_HEAD(self):
+        if not self.refuse_foreign_host():
+            super().do_HEAD()
+
     def do_POST(self):
+        if self.refuse_foreign_host():
+            return
         if not self.route("POST"):
             self.send_json(404, {"error": "not found"})
+
+    def refuse_foreign_host(self) -> bool:
+        """Refuse (and return True) unless the request names this server's own address.
+
+        A website can point a name it controls at 127.0.0.1 ("DNS rebinding"); the browser then treats
+        this server as part of that website and lets its page read the replies, progress included.
+        Such requests still carry the website's name in the Host header, so they are refused here."""
+        port = self.server.port
+        if self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            return False
+        self.send_json(403, {"error": "forbidden"})
+        return True
 
     def route(self, method: str) -> bool:
         """Answer the request if ROUTES has it; False if it doesn't."""
@@ -457,6 +550,10 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             raise BadRequest(400, "bad request") from None
 
     # ---- routes
+    def get_pid(self):
+        """This server's process id, so "Stop the course" can make sure it stops the right one."""
+        return 200, {"pid": os.getpid()}
+
     def get_progress(self):
         return 200, self.server.progress.load()
 
@@ -515,7 +612,7 @@ class CourseServer(http.server.ThreadingHTTPServer):
 
     def run(self, open_browser: bool = True) -> None:
         """Serve until Ctrl+C or --stop, opening the course in the browser first if asked."""
-        self.pidfile.write()
+        self.pidfile.write(self.port)
         # "Stop the course" (start.py --stop) sends SIGTERM; treat it like Ctrl+C, so the pid file is
         # cleaned up and the start script sees a normal exit rather than an error.
         signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
