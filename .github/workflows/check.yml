@@ -29,6 +29,8 @@ jobs:
         run: uv run python -m tools.check_all
       - name: Every lesson uses only what earlier lessons taught
         run: uv run python -m tools.dep_audit index.html rs
+      - name: Offline packages build from HEAD, unpack and start
+        run: uv run python -m tools.package --out build/packages
       - name: Install a browser for the smoke test
         run: npx playwright install --with-deps chromium
       - name: Browser smoke test
