@@ -92,16 +92,20 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     if args.stop:
-        stopped = courseapp.PidFile(HERE).stop_server()
-        print(f"The {NAME} {'stopped' if stopped else 'does not seem to be running'}.")
+        if courseapp.PidFile(HERE).stop_server(PORT):
+            print(f"The {NAME} stopped.")
+        elif courseapp.course_at(PORT):
+            print(
+                f"A copy of the {NAME} is running at http://127.0.0.1:{PORT}/, but it was started from"
+                " another folder. Run start.py --stop in that folder, or close its terminal window."
+            )
+        else:
+            print(f"The {NAME} does not seem to be running.")
         return 0
     try:
         server = courseapp.CourseServer(HERE, PORT, RustCourseHandler)
     except OSError:
-        url = f"http://127.0.0.1:{PORT}/"
-        print(f"Port {PORT} is busy. The course may already be running: {url}")
-        webbrowser.open(url)
-        return 0
+        return port_busy(open_browser=not args.no_browser)
     rust = rsgrade.status()
     print(f"{NAME} is running at {server.url}")
     if server.voicepack.installed():
@@ -118,6 +122,26 @@ def main(argv=None):
         )
     print("Leave this window open while you study. Press Ctrl+C to stop.")
     server.run(open_browser=not args.no_browser)
+    return 0
+
+
+def port_busy(open_browser=True):
+    """Explain why the course can't start: its port is taken. Usually that's another copy of the
+    course, often an older version still running after a new one was installed."""
+    url = f"http://127.0.0.1:{PORT}/"
+    running = courseapp.course_at(PORT)
+    if not running:
+        print(f"Port {PORT} is used by another program, so the {NAME} can't start. Close it and try again.")
+        return 1
+    older = "an older version of " if running == "older" else ""
+    print(f"Port {PORT} is busy: {older}the {NAME} is already running at {url}")
+    print(
+        "If that is an older copy, stop it first, then start this one again: run start.py --stop in"
+        " the folder it was started from (or use its app menu's Stop the course), or close its"
+        " terminal window."
+    )
+    if open_browser:
+        webbrowser.open(url)
     return 0
 
 
