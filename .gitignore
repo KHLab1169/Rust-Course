@@ -3,7 +3,8 @@ __pycache__/
 tools/_verify/
 my-progress.json
 my-progress.bak.json
-my-progress.json.tmp
+# A save interrupted by a crash leaves its temporary file (see ProgressStore.save in courseapp.py).
+my-progress.*.tmp
 .server.pid
 node_modules/
 build/
