@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Three fetches take 80, 50 and 60 ms and run with `join!`. About how long does the whole thing take?",
+    "options": [
+      "`concurrent: about 50 ms, not 190`",
+      "`concurrent: about 80 ms, not 190`",
+      "`concurrent: about 190 ms, not 80`"
+    ],
+    "answer": 1,
+    "explain": "`join!` runs the futures concurrently, so the total is roughly the slowest one, not the sum."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How do you fix a spawned task that borrows the local `names`?",
+    "options": [
+      "Await the task before creating `names`.",
+      "Use `join!` instead of `spawn`.",
+      "Declare `names` as `mut`.",
+      "Use an `async move` block so the task owns `names`."
+    ],
+    "answer": 3,
+    "explain": "A spawned task may outlive the function, just like a thread, so it must own what it uses."
+  }
+}

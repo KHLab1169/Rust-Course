@@ -1,0 +1,41 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 38,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{first} {last} {} {} {}\", classify(-5), classify(2), classify(10));",
+      "options": [
+        "3 32 negative small even and big",
+        "2 33 negative small even and big",
+        "2 32 negative small even and big"
+      ],
+      "answer": 2,
+      "explain": "It prints 2 32 negative small even and big. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`classify` checks, in order: 0, then 1..=5 as \"small\", then a guard `n == lucky` (lucky = 13), then `d @ 6..=9`, then negatives, then anything else. It runs on 0, 3, 13, 7, -4 and 99. What is printed?",
+    "options": [
+      "`[\"zero\", \"small\", \"big\", \"single digit 7\", \"negative\", \"big\"]`",
+      "`[\"zero\", \"small\", \"13 is the lucky number\", \"single digit 7\", \"negative\", \"big\"]`",
+      "`[\"small\", \"small\", \"13 is the lucky number\", \"single digit 7\", \"negative\", \"big\"]`",
+      "`[\"zero\", \"small\", \"13 is the lucky number\", \"small\", \"negative\", \"big\"]`"
+    ],
+    "answer": 1,
+    "explain": "Arms are tried top to bottom. 13 reaches the guard that compares with the outer `lucky`, and 7 matches `d @ 6..=9`, which binds the value for the message."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In `match value { Some(expected) => ..., _ => ... }`, with an outer variable also named `expected`, what does `Some(expected)` do?",
+    "options": [
+      "It creates a new variable that matches any value and shadows the outer one.",
+      "It compares the value with the outer `expected`.",
+      "It matches only `Some(0)`.",
+      "It fails to compile."
+    ],
+    "answer": 0,
+    "explain": "A name in a pattern always binds. To compare against an outer value, use a guard: `Some(x) if x == expected`."
+  }
+}

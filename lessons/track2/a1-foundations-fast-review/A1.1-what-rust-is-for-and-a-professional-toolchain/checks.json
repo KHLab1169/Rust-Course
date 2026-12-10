@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Which command makes CI fail on any Clippy warning?",
+    "options": [
+      "`cargo build --warnings`",
+      "`cargo clippy -- -D warnings`",
+      "`cargo fmt --check`",
+      "`cargo clippy --fix`"
+    ],
+    "answer": 1,
+    "explain": "`-D warnings` turns every warning into an error, so the CI step fails. `--fix` applies suggestions locally, and `cargo fmt --check` checks layout, not lints."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is `fn mean(values: &[f64])` better than `fn mean(values: &Vec<f64>)`?",
+    "options": [
+      "A slice accepts vectors, arrays and sub-slices, so callers aren't forced to build a Vec.",
+      "Slices can be resized inside the function.",
+      "Slices are faster to index.",
+      "`&Vec` can't be iterated."
+    ],
+    "answer": 0,
+    "explain": "A `&Vec<T>` coerces to `&[T]` automatically, but not the other way round. Taking the slice keeps the function as flexible as possible."
+  }
+}

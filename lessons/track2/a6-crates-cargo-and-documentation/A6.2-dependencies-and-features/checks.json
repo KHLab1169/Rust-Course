@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What does the requirement `chrono = \"0.4\"` accept?",
+    "options": [
+      "Any 0.x version.",
+      "Any version from 0.4.0 to 1.0.0.",
+      "Any version from 0.4.0 up to, but not including, 0.5.0.",
+      "Exactly 0.4.0."
+    ],
+    "answer": 2,
+    "explain": "For 0.x crates the minor number is the breaking one, so the compatible range stops below 0.5.0. For 1.x crates it stops below 2.0.0."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why must Cargo features be additive?",
+    "options": [
+      "crates.io rejects non-additive features.",
+      "Features can't be turned off.",
+      "Additive features compile faster.",
+      "Cargo unifies features across the whole dependency graph, so any crate may end up with a feature enabled by someone else."
+    ],
+    "answer": 3,
+    "explain": "If enabling a feature broke code that worked without it, two dependencies asking for different combinations would conflict. Features should only add."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Which command brings your installed Rust toolchain up to the latest stable release?",
+    "options": ["`cargo install rust`", "`rustc --upgrade`", "`cargo update`", "`rustup update`"],
+    "answer": 3,
+    "explain": "rustup manages toolchains, so `rustup update` upgrades rustc, cargo and the docs together. `cargo update` only refreshes a project's dependencies in Cargo.lock."
+  }
+}

@@ -1,0 +1,2 @@
+server received one undelimited stream: "helloworldagain"
+framed with newlines it could be split: ["hello", "world", "again"]

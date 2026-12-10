@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "The `Messenger` trait's `send` takes `&self`. How does the mock still record messages?",
+    "options": [
+      "It uses a global variable without any wrapper.",
+      "It stores them in a `RefCell<Vec<String>>` and borrows it mutably inside `send`.",
+      "It changes the trait to take `&mut self`.",
+      "It prints them instead of storing them."
+    ],
+    "answer": 1,
+    "explain": "Interior mutability lets a method with `&self` change data in a controlled way: RefCell checks the borrowing rules at run time instead of compile time."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What happens when you call `borrow_mut()` on a RefCell that is already borrowed?",
+    "options": [
+      "The program panics with \"already borrowed\".",
+      "It waits until the other borrow ends.",
+      "The compiler rejects the program.",
+      "It returns a copy of the data."
+    ],
+    "answer": 0,
+    "explain": "RefCell enforces the borrowing rules at run time. `try_borrow_mut` returns an error instead of panicking when you want to handle the conflict."
+  }
+}

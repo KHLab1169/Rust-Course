@@ -1,0 +1,12 @@
+error[E0597]: `name` does not live long enough
+ --> main.rs:7:26
+  |
+6 |     let name = String::from("Ferris");
+  |         ---- binding `name` declared here
+7 |     let borrowed: &str = &name;
+  |                          ^^^^^ borrowed value does not live long enough
+8 |     keep_forever(borrowed).join().unwrap();
+  |     ---------------------- argument requires that `name` is borrowed for `'static`
+9 | }
+  | - `name` dropped here while still borrowed
+  ...

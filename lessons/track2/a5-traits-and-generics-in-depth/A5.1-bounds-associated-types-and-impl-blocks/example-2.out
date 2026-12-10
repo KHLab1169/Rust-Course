@@ -1,0 +1,12 @@
+error[E0308]: mismatched types
+ --> main.rs:6:26
+  |
+6 |     println!("{}", total(&[1, 2, 3]));
+  |                    ----- ^^^^^^^^^^ expected `&Vec<u32>`, found `&[{integer}; 3]`
+  |                    |
+  |                    arguments to this function are incorrect
+  |
+  = note: expected reference `&Vec<u32>`
+ --> main.rs:1:4
+  |
+  ...

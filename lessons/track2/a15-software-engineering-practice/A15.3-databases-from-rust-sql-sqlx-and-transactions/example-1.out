@@ -1,0 +1,9 @@
+input "Ada"
+  formatted:    SELECT * FROM staff WHERE name = 'Ada'
+  parameterised: SELECT * FROM staff WHERE name = ?1   params=["Ada"]
+input "x' OR '1'='1"
+  formatted:    SELECT * FROM staff WHERE name = 'x' OR '1'='1'
+  parameterised: SELECT * FROM staff WHERE name = ?1   params=["x' OR '1'='1"]
+input "x'; DROP TABLE staff;--"
+  formatted:    SELECT * FROM staff WHERE name = 'x'; DROP TABLE staff;--'
+  parameterised: SELECT * FROM staff WHERE name = ?1   params=["x'; DROP TABLE staff;--"]

@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 29,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} {} {}\", words[\"a\"], chars[&'l'], frequencies(&set).len());",
+      "options": ["4 2 3", "3 3 3", "3 2 3", "6 0.75"],
+      "answer": 2,
+      "explain": "It prints 3 2 3. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 30,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} {}\", total(vec![1u8, 2, 3]), total([0.5f32, 0.25]));",
+      "options": ["3 2 3", "7 0.75", "6 1.75", "6 0.75"],
+      "answer": 3,
+      "explain": "It prints 6 0.75. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`total` accepts any `IntoIterator<Item = u32>`. What do `total(vec![1, 2, 3])`, `total([10, 20])`, `total(1..=100)` and `total(BTreeSet::from([5, 5, 6]))` print?",
+    "options": ["`6 30 100 11`", "`6 30 5049 11`", "`6 30 5050 11`", "`6 30 5050 16`"],
+    "answer": 2,
+    "explain": "All four are iterable over u32. A set keeps one 5, so it sums to 11, and the inclusive range 1..=100 sums to 5050."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What parameter type lets a function accept arrays, vectors and ranges of u32 directly?",
+    "options": ["`impl IntoIterator<Item = u32>`", "`Vec<u32>`", "`&mut [u32]`", "`&Vec<u32>`"],
+    "answer": 0,
+    "explain": "`IntoIterator` covers anything iterable. A `&Vec<u32>` forces callers to allocate a Vec just to call the function."
+  }
+}

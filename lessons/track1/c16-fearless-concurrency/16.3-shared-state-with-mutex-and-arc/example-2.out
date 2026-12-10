@@ -1,0 +1,6 @@
+
+thread '<unnamed>' panicked at main.rs:10:9:
+crashed halfway through a transfer
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+worker thread failed: true
+lock is poisoned; the data may be inconsistent: 70

@@ -1,0 +1,3 @@
+[Version { major: 0, minor: 9, patch: 12 }, Version { major: 1, minor: 2, patch: 3 }, Version { major: 1, minor: 10, patch: 0 }]
+true Err("expected X.Y.Z, got 1.x")
+Version { major: 0, minor: 0, patch: 0 }

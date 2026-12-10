@@ -1,0 +1,5 @@
+  15% -> Percent(15); tip on 84.50 = 12.68
+  100 -> Percent(100); tip on 84.50 = 84.50
+  250 -> rejected: TooLarge(250)
+ lots -> rejected: NotANumber("lots")
+127.0.0.1

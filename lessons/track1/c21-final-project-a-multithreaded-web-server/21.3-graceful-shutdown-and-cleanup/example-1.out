@@ -1,0 +1,4 @@
+all jobs submitted; leaving the scope drops the pool
+channel closed; waiting for 3 workers
+joined workers [0, 1, 2]
+every in-flight request finished before shutdown: ["/", "/", "/about", "/sleep"]

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does parse collect problems in a Vec instead of returning at the first one?",
+    "options": [
+      "Because ? cannot be used with HashMap.",
+      "To make the function faster.",
+      "Because Rust requires a Vec for errors.",
+      "So the operator sees every bad setting at once and fixes them all in one deploy."
+    ],
+    "answer": 3,
+    "explain": "Stopping at the first error means one failed start per mistake. Listing them all turns three restarts into one."
+  },
+  "example-2": {
+    "kind": "pick",
+    "q": "Which line shows the context of both spans at once?",
+    "options": [
+      "`INFO  [request_id=r-101] request started`",
+      "`DEBUG [request_id=r-102 user_id=9] querying database`",
+      "`WARN  [request_id=r-102] user not found`"
+    ],
+    "answer": 1,
+    "explain": "The DEBUG event happens inside load_user's span, which is inside the request's span, so both sets of fields are attached. Events after load_user returns only carry the request."
+  }
+}

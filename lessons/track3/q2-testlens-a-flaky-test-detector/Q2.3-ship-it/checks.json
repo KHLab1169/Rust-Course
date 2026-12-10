@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Two flaky tests are allow-listed; one new flaky test and one regression are not. What exit code does the gate return?",
+    "options": ["`exit code 2`", "`exit code 1`", "`exit code 0`"],
+    "answer": 1,
+    "explain": "Allow-listed tests are reported but don't block the build. The two new problems do, so the gate fails with 1."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What should each allow-list entry include, according to the lesson?",
+    "options": [
+      "Nothing but the test id.",
+      "The test's full source code.",
+      "An owner or ticket, so known flaky tests don't sit there forever.",
+      "The date the test was written."
+    ],
+    "answer": 2,
+    "explain": "An allow-list without owners becomes a graveyard. A ticket reference keeps each entry accountable."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 22,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{v:?} {}\", ages[\"grace\"]);",
+      "options": ["[2, 2, 3] 85", "[1, 3, 3] 85", "[1, 2, 3] 85"],
+      "answer": 2,
+      "explain": "It prints [1, 2, 3] 85. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "In `$( v.push($x); )+`, how many times does `v.push` appear in the expansion of `my_vec![1, 5, 16]`?",
+    "options": [
+      "Sixteen, the last value.",
+      "Once, with all three values.",
+      "None: macros can't call methods.",
+      "Three: once per expression matched by the repetition."
+    ],
+    "answer": 3,
+    "explain": "A repetition in the expansion repeats once per item captured by the matching repetition in the pattern."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "A macro uses its own `tmp` internally and is called with the caller's `tmp = 3` as `power4!(tmp + 1)`. What is printed?",
+    "options": [
+      "`(3 + 1)^4 = 256, and the caller's tmp is still 3`",
+      "`(3 + 1)^4 = 256, and the caller's tmp is still 4`",
+      "`(3 + 1)^4 = 13, and the caller's tmp is still 3`"
+    ],
+    "answer": 0,
+    "explain": "Hygiene keeps the macro's `tmp` separate from the caller's, and `$x:expr` captures `tmp + 1` as one whole expression, so it is 4 to the fourth power."
+  }
+}

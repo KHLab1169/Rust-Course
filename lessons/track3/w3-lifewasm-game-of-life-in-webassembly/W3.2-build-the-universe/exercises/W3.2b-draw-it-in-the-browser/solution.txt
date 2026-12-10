@@ -1,0 +1,31 @@
+<canvas id="c"></canvas>
+<button id="play">Play</button> <button id="step">Step</button>
+<script type="module">
+  import init, { Universe } from "./pkg/lifewasm.js";
+  const wasm = await init();
+  const size = 6, u = new Universe(96, 64, 42), w = u.width(), h = u.height();
+  const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+  canvas.width = w * size; canvas.height = h * size;
+  let running = false;
+
+  function draw() {
+    const cells = new Uint8Array(wasm.memory.buffer, u.cells_ptr(), w * h);
+    ctx.fillStyle = "#111"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#e8834f";
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i]) ctx.fillRect((i % w) * size, Math.floor(i / w) * size, size - 1, size - 1);
+    }
+  }
+  function loop() { if (running) { u.tick(); draw(); requestAnimationFrame(loop); } }
+
+  document.getElementById("play").onclick = (e) => {
+    running = !running; e.target.textContent = running ? "Pause" : "Play"; loop();
+  };
+  document.getElementById("step").onclick = () => { u.tick(); draw(); };
+  canvas.onclick = (e) => {
+    const r = canvas.getBoundingClientRect();
+    u.toggle(Math.floor((e.clientY - r.top) / size), Math.floor((e.clientX - r.left) / size));
+    draw();
+  };
+  draw();
+</script>

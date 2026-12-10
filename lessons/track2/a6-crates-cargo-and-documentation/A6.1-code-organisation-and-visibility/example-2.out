@@ -1,0 +1,10 @@
+error[E0603]: function `wipe` is private
+  --> main.rs:10:29
+   |
+10 |     println!("{}", app::db::wipe());
+   |                             ^^^^ private function
+   |
+  --> main.rs:3:9
+   |
+ 3 |         pub(super) fn wipe() -> &'static str {
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

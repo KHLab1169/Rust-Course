@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does this example print facts like \"between 1 and 100: true\" rather than the actual numbers?",
+    "options": [
+      "Printing random numbers would leak the secret to the compiler.",
+      "The numbers change on every run, but the facts are always true, so the printed output stays the same.",
+      "The numbers are only generated in release builds.",
+      "`rand` cannot print its numbers directly."
+    ],
+    "answer": 1,
+    "explain": "Random values differ on each run. Printing properties that always hold keeps the output repeatable while still showing what the code does."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which file records the exact versions of every crate used, including rand's own dependencies?",
+    "options": ["`Cargo.lock`", "`src/main.rs`", "`Cargo.toml`", "`target/debug/deps`"],
+    "answer": 0,
+    "explain": "Cargo.toml states the version range you accept. Cargo.lock records exactly what was chosen, so every build of an application uses the same code."
+  }
+}

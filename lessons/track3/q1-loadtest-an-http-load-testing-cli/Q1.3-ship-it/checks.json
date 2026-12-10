@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "The run's p99 is 412 ms. What exit code does `--max-p99 300` produce?",
+    "options": [
+      "`--max-p99 300 -> exit code 0`",
+      "`--max-p99 300 -> exit code 1`",
+      "`--max-p99 300 -> exit code 2`"
+    ],
+    "answer": 1,
+    "explain": "The threshold was missed, so the tool exits with 1 and a CI pipeline stops. With a 500 ms budget, the same run passes with 0."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does pushing a tag like `v0.1.0` trigger in the release workflow?",
+    "options": [
+      "A new crates.io version.",
+      "Builds for each platform, each uploading its binary to the same GitHub Release.",
+      "A rebuild of the documentation only.",
+      "Nothing until someone approves it."
+    ],
+    "answer": 1,
+    "explain": "The workflow runs on tags matching `v*`. A matrix builds Linux, macOS and Windows binaries in parallel and attaches them to the release."
+  }
+}

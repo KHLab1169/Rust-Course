@@ -1,0 +1,14 @@
+from TOML: Config { app_name: "bookshop", port: 8080, admins: ["ada"], database: Database { url: "sqlite://shop.db", pool: None } }
+as JSON:
+{
+  "appName": "bookshop",
+  "port": 8080,
+  "admins": [
+    "ada"
+  ],
+  "database": {
+    "url": "sqlite://shop.db"
+  }
+}
+payments: [Card { last4: "4242" }, Cash, GiftCard { code: "XMAS", balance_cents: 2500 }]
+back to JSON: {"type":"gift_card","code":"XMAS","balance_cents":2500}

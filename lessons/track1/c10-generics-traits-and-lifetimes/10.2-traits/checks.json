@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "`Post` does not override `summarize`; the default returns \"(Read more from \" plus `self.author()` plus \"...)\". What does `notify` print for the post, as part of the second line?",
+    "options": [
+      "`Breaking! @ferris: traits are great`",
+      "`Breaking! (Read more...)`",
+      "`Breaking! Rust 2026 edition announced, by Ada`",
+      "`Breaking! (Read more from @ferris...)`"
+    ],
+    "answer": 3,
+    "explain": "The default method calls `author`, which Post does implement, so the default text includes \"@ferris\". Article overrides `summarize`, which is why its line differs."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "You want to implement `Display` for `Vec<i32>`. What is the standard workaround?",
+    "options": [
+      "Copy the standard library's source into your crate.",
+      "Add `#[allow(orphan)]` above the impl.",
+      "Implement `Display` inside `main`.",
+      "Wrap it in your own type, such as `struct Numbers(Vec<i32>);`, and implement `Display` for that."
+    ],
+    "answer": 3,
+    "explain": "The orphan rule forbids implementing a foreign trait for a foreign type. A newtype is local to your crate, so you may implement any trait for it."
+  }
+}

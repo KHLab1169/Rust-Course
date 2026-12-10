@@ -1,0 +1,5 @@
+apply_twice: 20
+clicks: 3
+hello, Ferris
+make_adder(10)(32) = 42
+["fig", "banana", "cherry"] after 4 key calls

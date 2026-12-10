@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn parse_line(n: usize, line: &str) -> Result<i64, String> {\n    match line.parse() {\n        Ok(value) => Ok(value),\n        Err(_) => Err(format!(\"line {n}: '{line}' is not a number\")),\n    }\n}\n\npub fn sum_lines(text: &str) -> Result<i64, String> {\n    let mut total = 0;\n    for (i, line) in text.lines().enumerate() {\n        let line = line.trim();\n        if line.is_empty() {\n            continue;\n        }\n        total += parse_line(i, line)?;\n    }\n    Ok(total)\n}\n",
+  "bugLine": 15,
+  "mutants": [
+    "pub fn parse_line(n: usize, line: &str) -> Result<i64, String> {\n    match line.parse() {\n        Ok(value) => Ok(value),\n        Err(_) => Err(format!(\"line {n}: '{line}' is not a number\")),\n    }\n}\n\npub fn sum_lines(text: &str) -> Result<i64, String> {\n    let mut total = 0;\n    for (i, line) in text.lines().enumerate() {\n        let line = line.trim();\n        if line.is_empty() {\n            continue;\n        }\n        total += parse_line(i, line)?;\n    }\n    Ok(total)\n}\n",
+    "pub fn parse_line(n: usize, line: &str) -> Result<i64, String> {\n    match line.parse() {\n        Ok(value) => Ok(value),\n        Err(_) => Err(format!(\"line {n}: '{line}' is not a number\")),\n    }\n}\n\npub fn sum_lines(text: &str) -> Result<i64, String> {\n    let mut total = 0;\n    for (i, line) in text.lines().enumerate() {\n        let line = line.trim();\n        total += parse_line(i + 1, line)?;\n    }\n    Ok(total)\n}\n"
+  ]
+}

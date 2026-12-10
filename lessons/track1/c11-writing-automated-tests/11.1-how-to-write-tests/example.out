@@ -1,0 +1,6 @@
+running 3 tests
+test tests::greeting_contains_name ... ok
+test tests::larger_can_hold_smaller ... ok
+test tests::using_result ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored

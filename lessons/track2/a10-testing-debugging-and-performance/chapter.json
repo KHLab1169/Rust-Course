@@ -1,0 +1,14 @@
+{
+  "id": "a10",
+  "n": "A10",
+  "book": 0,
+  "title": "Testing, debugging and performance",
+  "goal": "Design testable code with trait-based mocks, find edge cases with property-based testing, debug with logs and debuggers, and measure performance properly.",
+  "resources": [
+    ["proptest book", "https://proptest-rs.github.io/proptest/"],
+    ["criterion.rs", "https://bheisler.github.io/criterion.rs/book/"],
+    ["tracing", "https://docs.rs/tracing"],
+    ["The Rust Performance Book", "https://nnethercote.github.io/perf-book/"]
+  ],
+  "lessons": ["A10.1", "A10.2", "A10.3"]
+}

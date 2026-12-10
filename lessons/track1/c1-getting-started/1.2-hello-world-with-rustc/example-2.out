@@ -1,0 +1,5 @@
+error: 2 positional arguments in format string, but there is 1 argument
+ --> main.rs:3:15
+  |
+3 |     println!("{} has {} people", city);
+  |               ^^     ^^          ----

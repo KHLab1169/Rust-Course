@@ -1,0 +1,12 @@
+Detects
+  - Repeated failed passwords from one IP (brute force)
+  - Many "invalid user" attempts from one IP (user enumeration)
+Does not detect
+  - Distributed attempts below the per-IP threshold
+  - Attacks that leave no auth log entries
+False positives
+  - A real user who forgot their password; mitigated by a threshold
+    such as 5 failures in 60 s and by resetting on a successful login
+Alert contents
+  - IP, failure count, window, usernames tried, first and last time,
+    and whether any login from that IP later succeeded (critical)

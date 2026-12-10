@@ -1,0 +1,3 @@
+in-flight request finished: "report ready"
+server exited after the request completed: true
+new connections refused: true

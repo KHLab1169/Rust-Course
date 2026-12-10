@@ -1,0 +1,5 @@
+ok   cargo fmt --check
+FAIL cargo clippy -- -D warnings
+ok   cargo test
+FAIL cargo deny check
+blocked: 2 check(s) failed: cargo clippy -- -D warnings (needless_return in src/api.rs:41), cargo deny check (license GPL-3.0 not allowed for crate foo)

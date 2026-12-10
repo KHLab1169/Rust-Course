@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "In the `?` version, `missing.txt` does not exist. What does that line print?",
+    "options": [
+      "`?:     missing.txt -> error: No such file or directory (os error 2)`",
+      "`?:     missing.txt -> 100`",
+      "`?:     missing.txt -> 0`",
+      "`?:     missing.txt -> error: invalid digit found in string`"
+    ],
+    "answer": 0,
+    "explain": "The `?` version returns the first error it meets, converted to `Box<dyn Error>`; for a missing file that is the I/O error. Only the `match` version substitutes a default."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What makes `?` usable inside `main`?",
+    "options": [
+      "Putting the `?` on its own line.",
+      "Adding `#[allow(question_mark)]`.",
+      "Nothing: `?` works in every function.",
+      "Declaring `fn main() -> Result<(), Box<dyn std::error::Error>>` and ending with `Ok(())`."
+    ],
+    "answer": 3,
+    "explain": "`?` returns the error to the caller, so the function must return a `Result` (or `Option`) for the error to go somewhere. `main` is allowed to return a `Result`."
+  }
+}

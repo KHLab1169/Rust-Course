@@ -1,0 +1,12 @@
+{
+  "id": "c4",
+  "n": "04",
+  "book": 4,
+  "title": "Understanding ownership",
+  "goal": "Understand ownership, moves, borrowing and slices well enough to predict what the borrow checker will accept.",
+  "resources": [
+    ["Chapter 4 in the book", "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html"],
+    ["Rust by Example, scoping rules", "https://doc.rust-lang.org/rust-by-example/scope.html"]
+  ],
+  "lessons": ["4.1", "4.2", "4.3", "4.4"]
+}

@@ -1,0 +1,8 @@
+{
+  "bug": "const SECONDS_PER_MINUTE: u32 = 60;\nconst SECONDS_PER_HOUR: u32 = 3600;\n\nfn to_seconds(hours: u32, minutes: u32, seconds: u32) -> u32 {\n    hours * SECONDS_PER_MINUTE + minutes * SECONDS_PER_HOUR + seconds\n}\n\nfn trimmed_len(text: &str) -> usize {\n    let text = text.trim();\n    text.len()\n}\n",
+  "bugLine": 5,
+  "mutants": [
+    "const SECONDS_PER_MINUTE: u32 = 60;\nconst SECONDS_PER_HOUR: u32 = 3600;\n\nfn to_seconds(hours: u32, minutes: u32, seconds: u32) -> u32 {\n    hours * SECONDS_PER_MINUTE + minutes * SECONDS_PER_HOUR + seconds\n}\n\nfn trimmed_len(text: &str) -> usize {\n    let text = text.trim();\n    text.len()\n}\n",
+    "const SECONDS_PER_MINUTE: u32 = 60;\nconst SECONDS_PER_HOUR: u32 = 3600;\n\nfn to_seconds(hours: u32, minutes: u32, seconds: u32) -> u32 {\n    hours * SECONDS_PER_HOUR + minutes * SECONDS_PER_MINUTE + seconds\n}\n\nfn trimmed_len(text: &str) -> usize {\n    text.len()\n}\n"
+  ]
+}

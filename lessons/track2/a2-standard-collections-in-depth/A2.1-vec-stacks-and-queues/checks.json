@@ -1,0 +1,51 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 12,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"pop: {:?}\", stack.pop());",
+      "options": ["pop: Some(\"c\")", "pop: Some(c)", "len 3 capacity 4", "pop: None"],
+      "answer": 0,
+      "explain": "It prints pop: Some(\"c\"). Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 18,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?} then {:?}\", queue.pop_front(), queue);",
+      "options": [
+        "Some(urgent) then [first, second]",
+        "None then [\"first\", \"second\"]",
+        "Some(\"urgent\") then [\"first\", \"second\"]",
+        "len 2 capacity 4"
+      ],
+      "answer": 2,
+      "explain": "It prints Some(\"urgent\") then [\"first\", \"second\"]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "The sorted vector is `[3, 7, 12]`. What does the `binary_search` line print?",
+    "options": [
+      "`binary_search(7) = Ok(2), (8) = Err(3)`",
+      "`binary_search(7) = Ok(1), (8) = Err(2)`",
+      "`binary_search(7) = Ok(1), (8) = Err(1)`",
+      "`binary_search(7) = Some(1), (8) = None`"
+    ],
+    "answer": 1,
+    "explain": "`Ok(index)` means found. `Err(i)` means not found, with `i` the position where the value would be inserted to keep the order: 8 belongs between 7 and 12, at index 2."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is draining a queue with `Vec::remove(0)` slow?",
+    "options": [
+      "Vec doesn't allow removing the first element.",
+      "`remove(0)` allocates a new Vec each time.",
+      "It locks the Vec on every call.",
+      "Each removal shifts every remaining element, so draining is O(n²); VecDeque pops the front in O(1)."
+    ],
+    "answer": 3,
+    "explain": "A Vec stores elements contiguously from the start. VecDeque's ring buffer can move its start point instead of moving the data."
+  }
+}

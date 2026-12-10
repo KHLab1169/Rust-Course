@@ -1,0 +1,3 @@
+areas 1500 and 100; big holds small? true
+after scaling: Rectangle { width: 60, height: 100 }, area 6000
+Rectangle { width: 10, height: 10 }

@@ -1,0 +1,8 @@
+{
+  "bug": "pub async fn price_with_tax(cents: u64) -> u64 {\n    cents * 115 / 100 + 1\n}\n\npub async fn basket_total(prices: Vec<u64>) -> u64 {\n    let mut total = 0;\n    for p in prices {\n        total += price_with_tax(p).await;\n    }\n    total\n}\n\npub async fn first_over(prices: Vec<u64>, limit: u64) -> Option<u64> {\n    for p in prices {\n        if price_with_tax(p).await > limit {\n            return Some(p);\n        }\n    }\n    None\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "pub async fn price_with_tax(cents: u64) -> u64 {\n    cents * 115 / 100 + 1\n}\n\npub async fn basket_total(prices: Vec<u64>) -> u64 {\n    let mut total = 0;\n    for p in prices {\n        total += price_with_tax(p).await;\n    }\n    total\n}\n\npub async fn first_over(prices: Vec<u64>, limit: u64) -> Option<u64> {\n    for p in prices {\n        if price_with_tax(p).await > limit {\n            return Some(p);\n        }\n    }\n    None\n}\n",
+    "pub async fn price_with_tax(cents: u64) -> u64 {\n    cents * 115 / 100\n}\n\npub async fn basket_total(prices: Vec<u64>) -> u64 {\n    let mut total = 0;\n    for p in prices {\n        total += price_with_tax(p).await;\n    }\n    total\n}\n\npub async fn first_over(prices: Vec<u64>, limit: u64) -> Option<u64> {\n    for p in prices {\n        if p > limit {\n            return Some(p);\n        }\n    }\n    None\n}\n"
+  ]
+}

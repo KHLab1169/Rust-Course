@@ -1,0 +1,4 @@
+rule: 5 failures within 60 s
+fixed one-minute buckets alert? false
+sliding window alerts?          true
+slow trickle, sliding window?   false

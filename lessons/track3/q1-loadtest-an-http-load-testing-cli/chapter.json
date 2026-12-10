@@ -1,0 +1,14 @@
+{
+  "id": "q1",
+  "n": "Q1",
+  "book": 0,
+  "title": "loadtest: an HTTP load-testing CLI",
+  "goal": "Build a command-line load tester that fires concurrent HTTP requests at a target, measures latency percentiles and error rates, and prints a clear report, the kind of tool performance testers use every day.",
+  "resources": [
+    ["tokio", "https://docs.rs/tokio"],
+    ["reqwest", "https://docs.rs/reqwest"],
+    ["clap", "https://docs.rs/clap"],
+    ["hdrhistogram", "https://docs.rs/hdrhistogram"]
+  ],
+  "lessons": ["Q1.1", "Q1.2", "Q1.3"]
+}

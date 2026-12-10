@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "In the real program, how are the arguments collected?",
+    "options": [
+      "`let args = io::stdin().read_line();`",
+      "`let args = std::args();`",
+      "`let args = env::var(\"ARGS\");`",
+      "`let args: Vec<String> = env::args().collect();`"
+    ],
+    "answer": 3,
+    "explain": "`env::args()` returns an iterator over the arguments, starting with the program name, and `collect` gathers them into a Vec."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is wrong with indexing `args[2]` to get the file path?",
+    "options": [
+      "Indexing a Vec copies all its elements.",
+      "With too few arguments it panics with an index error that tells the user nothing about how to run the program.",
+      "It returns the wrong argument.",
+      "It only works on Windows."
+    ],
+    "answer": 1,
+    "explain": "A missing argument is a normal user mistake, so it deserves a clear message. The next step replaces indexing with a `Config::build` that returns an error."
+  }
+}

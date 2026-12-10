@@ -1,0 +1,71 @@
+[
+  {
+    "id": "a2-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which collection pops from both ends in O(1)?",
+    "options": ["VecDeque", "Vec", "BTreeSet", "BinaryHeap"],
+    "answer": [0],
+    "explain": "Vec is O(1) only at the back."
+  },
+  {
+    "id": "a2-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What must a type implement to be a HashMap key?",
+    "options": ["Hash and Eq", "Ord only", "Clone and Debug", "Copy"],
+    "answer": [0],
+    "explain": "BTreeMap keys need Ord instead."
+  },
+  {
+    "id": "a2-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which pops the smallest item first?",
+    "options": ["A BinaryHeap of Reverse(x)", "A BinaryHeap of x", "A HashSet", "A VecDeque"],
+    "answer": [0],
+    "explain": "BinaryHeap is a max-heap by default."
+  },
+  {
+    "id": "a2-04",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "When is BTreeMap a better choice than HashMap?",
+    "options": [
+      "You need keys in sorted order",
+      "You need range queries",
+      "You need the fastest possible lookups on random keys",
+      "You want deterministic iteration order"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "HashMap usually wins on raw lookup speed."
+  },
+  {
+    "id": "a2-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why is LinkedList rarely the right choice in Rust?",
+    "options": [
+      "Vec and VecDeque are usually faster because their data is contiguous in memory",
+      "It is unsafe",
+      "It cannot store Strings",
+      "It was removed from std"
+    ],
+    "answer": [0],
+    "explain": "Contiguous memory is cache-friendly."
+  },
+  {
+    "id": "a2-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does Vec::with_capacity(n) do?",
+    "options": [
+      "Allocates room for n items up front, avoiding reallocations",
+      "Creates n default items",
+      "Limits the vector to n items",
+      "Makes the vector immutable"
+    ],
+    "answer": [0],
+    "explain": "len is still 0; only capacity changes."
+  }
+]

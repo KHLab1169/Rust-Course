@@ -1,0 +1,12 @@
+error: future cannot be sent between threads safely
+   --> main.rs:9:5
+    |
+  9 | /     tokio::spawn(async move {
+ 10 | |         let mut guard = s.lock().unwrap();
+ 11 | |         *guard += 1;
+ 12 | |         save(*guard).await;               // the guard is still alive here
+ 13 | |     })
+    | |______^ future created by async block is not `Send`
+    |
+    = help: within `{async block@src/main.rs:9:18: 9:28}`, the trait `Send` is not implemented for `std::sync::MutexGuard<'_, u32>`
+  ...

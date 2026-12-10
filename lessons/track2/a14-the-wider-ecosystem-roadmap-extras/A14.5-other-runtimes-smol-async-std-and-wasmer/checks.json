@@ -1,0 +1,9 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "What does the first line print?",
+    "options": ["`poll 2: pending`", "`poll 1: pending`", "`poll 1: ready with \"data arrived\"`"],
+    "answer": 1,
+    "explain": "The first poll sets polled and returns Pending after asking to be woken; the second poll returns Ready."
+  }
+}

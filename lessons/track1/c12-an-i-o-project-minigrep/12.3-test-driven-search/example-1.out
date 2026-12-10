@@ -1,0 +1,6 @@
+running 4 tests
+test tests::no_results ... ok
+test tests::one_result ... ok
+test tests::search_is_case_sensitive ... ok
+test tests::several_results ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

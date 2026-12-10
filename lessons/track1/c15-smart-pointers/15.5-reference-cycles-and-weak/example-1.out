@@ -1,0 +1,6 @@
+leaf's parent before: None
+leaf's parent: Some("branch")
+branch strong = 1, weak = 1
+leaf strong = 2, weak = 0
+after branch is dropped, leaf's parent: None
+leaf strong = 1

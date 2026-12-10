@@ -1,0 +1,12 @@
+{
+  "id": "c18",
+  "n": "18",
+  "book": 18,
+  "title": "Object-oriented programming features",
+  "goal": "Map object-oriented ideas onto Rust, use trait objects for runtime polymorphism, and implement the state pattern two ways.",
+  "resources": [
+    ["Chapter 18 in the book", "https://doc.rust-lang.org/book/ch18-00-oop.html"],
+    ["The Rust Reference, trait objects", "https://doc.rust-lang.org/reference/types/trait-object.html"]
+  ],
+  "lessons": ["18.1", "18.2", "18.3"]
+}

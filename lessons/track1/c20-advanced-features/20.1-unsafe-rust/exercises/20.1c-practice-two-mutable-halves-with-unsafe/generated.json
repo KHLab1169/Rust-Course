@@ -1,0 +1,8 @@
+{
+  "bug": "use std::slice;\n\npub fn split_at_mut_raw(values: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {\n    let len = values.len();\n    assert!(mid <= len, \"mid out of range: {mid} > {len}\");\n    let ptr = values.as_mut_ptr();\n    // SAFETY: mid <= len, so both ranges lie inside the slice, and they don't\n    // overlap, so handing out two mutable slices never aliases.\n    unsafe { (slice::from_raw_parts_mut(ptr, mid), slice::from_raw_parts_mut(ptr.add(mid.saturating_sub(1)), len - mid)) }\n}\n",
+  "bugLine": 9,
+  "mutants": [
+    "use std::slice;\n\npub fn split_at_mut_raw(values: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {\n    let len = values.len();\n    assert!(mid <= len, \"mid out of range: {mid} > {len}\");\n    let ptr = values.as_mut_ptr();\n    // SAFETY: mid <= len, so both ranges lie inside the slice, and they don't\n    // overlap, so handing out two mutable slices never aliases.\n    unsafe { (slice::from_raw_parts_mut(ptr, mid), slice::from_raw_parts_mut(ptr.add(mid.saturating_sub(1)), len - mid)) }\n}\n",
+    "use std::slice;\n\npub fn split_at_mut_raw(values: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {\n    let len = values.len();\n    assert!(mid <= len + 1, \"mid out of range: {mid} > {len}\");\n    let ptr = values.as_mut_ptr();\n    // SAFETY: mid <= len, so both ranges lie inside the slice, and they don't\n    // overlap, so handing out two mutable slices never aliases.\n    unsafe { (slice::from_raw_parts_mut(ptr, mid), slice::from_raw_parts_mut(ptr.add(mid), len - mid)) }\n}\n"
+  ]
+}

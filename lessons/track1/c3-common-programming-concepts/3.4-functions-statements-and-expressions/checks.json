@@ -1,0 +1,37 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 11,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"y = {y}, area = {}\", area(3, 4));",
+      "options": ["y = 4, area = 13", "y = 4, area = 12", "y = 5, area = 12"],
+      "answer": 1,
+      "explain": "It prints y = 4, area = 12. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`grade` maps 95, 85, 72, 40 and 120 to letters, and anything above 100 is invalid. What is printed?",
+    "options": [
+      "`['A', 'B', 'C', 'D', '?']`",
+      "`['A', 'B', 'C', 'F', '?']`",
+      "`['A', 'B', 'C', 'F', 'A']`",
+      "`['A', 'A', 'B', 'F', '?']`"
+    ],
+    "answer": 1,
+    "explain": "The early `return '?'` handles invalid scores before the `match`, so 120 becomes '?'. The other scores fall into their ranges."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does `fn square(x: i32) -> i32 { x * x; }` fail to compile?",
+    "options": [
+      "`x * x` can overflow, so the compiler rejects it.",
+      "Parameters cannot be used in arithmetic without `mut`.",
+      "The semicolon makes `x * x;` a statement, so the body evaluates to `()`, not an `i32`.",
+      "Functions must always use the `return` keyword."
+    ],
+    "answer": 2,
+    "explain": "A block's value is its final expression. Adding a semicolon turns that expression into a statement, leaving the unit value `()`. Removing the semicolon fixes it."
+  }
+}

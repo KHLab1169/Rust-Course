@@ -1,0 +1,9 @@
+start, step 1! | tic-tac | ÉDLR
+cafe     bytes= 4 chars=4 first char='c'
+café     bytes= 5 chars=4 first char='c'
+naïve    bytes= 6 chars=5 first char='n'
+🦀rust    bytes= 8 chars=5 first char='🦀'
+日本       bytes= 6 chars=2 first char='日'
+bytes of 'é': [195, 169]
+reversed: laértnoM
+upper: MONTRÉAL, contains "réa": true, replaced: Montreal

@@ -1,0 +1,12 @@
+error[E0072]: recursive type `List` has infinite size
+ --> main.rs:2:1
+  |
+2 | enum List {
+  | ^^^^^^^^^
+3 |     Cons(i32, List),
+  |               ---- recursive without indirection
+  |
+help: insert some indirection (e.g., a `Box`, `Rc`, or `&`) to break the cycle
+  |
+3 |     Cons(i32, Box<List>),
+  ...

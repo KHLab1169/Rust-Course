@@ -1,0 +1,12 @@
+error[E0308]: `if` and `else` have incompatible types
+ --> main.rs:5:9
+  |
+2 | /     if kind == "add" {
+3 | |         move |x| x + n
+  | |         --------------
+  | |         |
+  | |         the expected closure
+  | |         expected because of this
+4 | |     } else {
+5 | |         move |x| x * n
+  ...

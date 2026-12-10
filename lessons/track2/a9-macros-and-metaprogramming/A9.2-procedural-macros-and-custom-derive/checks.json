@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "In a derive macro, what should happen when the input is an enum but only structs are supported?",
+    "options": [
+      "`panic!` with a message.",
+      "Return `syn::Error::new_spanned(...)` converted with `to_compile_error()`, so the compiler points at the user's code.",
+      "Print a warning with `println!`.",
+      "Return an empty token stream."
+    ],
+    "answer": 1,
+    "explain": "Panics give users \"proc macro panicked\" with no location. A syntax error with a span underlines exactly what's wrong."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does serde ship a separate `serde_derive` crate?",
+    "options": [
+      "So users can choose a different derive syntax.",
+      "Because derive macros are licensed differently.",
+      "Procedural macros must live in their own crate with `proc-macro = true`.",
+      "To make serde download faster."
+    ],
+    "answer": 2,
+    "explain": "A proc-macro crate is compiled for the compiler to run, so it can't also be a normal library. The trait stays in the main crate."
+  }
+}

@@ -1,0 +1,7 @@
+len 1 capacity 4
+len 2 capacity 4
+len 3 capacity 4
+len 4 capacity 4
+len 5 capacity 8
+pop: Some("c")
+Some("urgent") then ["first", "second"]

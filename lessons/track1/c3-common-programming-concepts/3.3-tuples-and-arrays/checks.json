@@ -1,0 +1,42 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 4,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{a} {b} {c} / first again: {}\", point.0);",
+      "options": [
+        "500 7.4 x / first again: 500",
+        "500 6.4 x / first again: 500",
+        "501 6.4 x / first again: 500",
+        "Jan has 3 items; zeros = [0, 0, 0, 0, 0]"
+      ],
+      "answer": 1,
+      "explain": "It prints 500 6.4 x / first again: 500. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "The readings array holds 3, -3, 4, -7 and 0. What does the lowest/highest line print?",
+    "options": [
+      "`lowest -7, highest 4, 5 readings`",
+      "`lowest 3, highest 0, 5 readings`",
+      "`lowest -3, highest 4, 5 readings`",
+      "`lowest 0, highest 4, 5 readings`"
+    ],
+    "answer": 0,
+    "explain": "Both start at the first reading, 3. The loop lowers `lo` to -3 and then -7, and raises `hi` to 4. Starting at 0 instead would be wrong for all-negative readings."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does Rust do when you index an array past its end, like `months[7]` on a 3-element array?",
+    "options": [
+      "It panics with \"index out of bounds\" and stops before touching memory it does not own.",
+      "It returns 0.",
+      "It returns whatever value is stored in memory after the array.",
+      "It wraps around and returns `months[1]`."
+    ],
+    "answer": 0,
+    "explain": "Every index is bounds-checked. A clear panic is far better than silently reading garbage, which is what the same mistake can do in C. Use `get` when an index might be out of range."
+  }
+}

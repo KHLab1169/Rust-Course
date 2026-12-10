@@ -1,0 +1,8 @@
+{
+  "bug": "#[derive(Debug, Clone, PartialEq)]\nstruct User {\n    name: String,\n    email: String,\n    active: bool,\n    logins: u32,\n}\n\nfn new_user(name: String, email: String) -> User {\n    User { name, email, active: false, logins: 0 }\n}\n\nfn deactivated(user: User) -> User {\n    User { active: false, ..user }\n}\n",
+  "bugLine": 10,
+  "mutants": [
+    "#[derive(Debug, Clone, PartialEq)]\nstruct User {\n    name: String,\n    email: String,\n    active: bool,\n    logins: u32,\n}\n\nfn new_user(name: String, email: String) -> User {\n    User { name, email, active: false, logins: 0 }\n}\n\nfn deactivated(user: User) -> User {\n    User { active: false, ..user }\n}\n",
+    "#[derive(Debug, Clone, PartialEq)]\nstruct User {\n    name: String,\n    email: String,\n    active: bool,\n    logins: u32,\n}\n\nfn new_user(name: String, email: String) -> User {\n    User { name, email, active: true, logins: 0 }\n}\n\nfn deactivated(user: User) -> User {\n    User { active: false, logins: 0, ..user }\n}\n"
+  ]
+}

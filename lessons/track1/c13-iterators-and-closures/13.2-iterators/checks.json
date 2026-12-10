@@ -1,0 +1,45 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 20,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{doubled:?} {total}\");",
+      "options": ["[3, 4, 6] 6", "[('a', 3), ('b', 2), ('c', 1)]", "[2, 5, 6] 6", "[2, 4, 6] 6"],
+      "answer": 3,
+      "explain": "It prints [2, 4, 6] 6. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 30,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{pairs:?}\");",
+      "options": [
+        "[('a', 3), ('b', 2), ('c', 1)]",
+        "[2, 4, 6] 6",
+        "[('c', 1), ('b', 2), ('a', 3)]",
+        "(('a', 3), ('b', 2), ('c', 1))"
+      ],
+      "answer": 0,
+      "explain": "It prints [('a', 3), ('b', 2), ('c', 1)]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "Four orders exist. `map` is created, then `take(2)` is collected. How many times did the closure run?",
+    "options": [
+      "`took [3, 1], closure calls now: 0`",
+      "`took [3, 1], closure calls now: 2`",
+      "`took [3, 1], closure calls now: 4`"
+    ],
+    "answer": 1,
+    "explain": "Iterators are lazy: creating `map` ran nothing, and `take(2)` pulled exactly two items through it, so the closure ran twice."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which single method do you have to write to get `filter`, `take`, `sum` and the other adaptors for your own iterator?",
+    "options": ["`map`", "`iter`", "`next`", "`collect`"],
+    "answer": 2,
+    "explain": "The `Iterator` trait requires only `next`; every adaptor is a provided method built on it."
+  }
+}

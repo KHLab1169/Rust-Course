@@ -1,0 +1,46 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 9,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", apply(add_offset, 5));",
+      "options": ["-15", "15", "14", "15.0"],
+      "answer": 1,
+      "explain": "It prints 15. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 14,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{list:?}\");",
+      "options": ["[4, 3, 2, 1]", "[1, 2, 3]", "(1, 2, 3, 4)", "[1, 2, 3, 4]"],
+      "answer": 3,
+      "explain": "It prints [1, 2, 3, 4]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`make_adder(10)` returns a closure that adds its captured `amount`. What does the fourth line print?",
+    "options": [
+      "`make_adder(10)(32) = 32`",
+      "`make_adder(10)(32) = 42`",
+      "`make_adder(10)(32) = 320`",
+      "`make_adder(10)(32) = 10`"
+    ],
+    "answer": 1,
+    "explain": "The returned closure carries its own copy of `amount` (10), captured with `move`, and adds it to the argument 32."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why can the `send` closure only be called once?",
+    "options": [
+      "It captures a reference that expires.",
+      "It moves `report` out of itself when it runs, so it implements only `FnOnce`.",
+      "It was declared with `let` instead of `let mut`.",
+      "Closures can only ever be called once."
+    ],
+    "answer": 1,
+    "explain": "After the first call the captured String is gone. Borrowing it inside the closure instead of moving it would make the closure callable many times."
+  }
+}

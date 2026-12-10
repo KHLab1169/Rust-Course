@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "A draft gets `approve()` before `request_review()`. What does the content line show right after that early approve?",
+    "options": [
+      "`draft           content: \"\"`",
+      "`published       content: \"I ate a salad for lunch today\"`",
+      "`pending review  content: \"\"`"
+    ],
+    "answer": 0,
+    "explain": "Each state decides what transitions mean. Approving a draft does nothing, so it stays a draft with no visible content."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In the typestate version, why does `draft.content()` fail to compile?",
+    "options": [
+      "The method is marked `#[deprecated]`.",
+      "Drafts are private.",
+      "`content` is only allowed inside `main`.",
+      "`content` exists only on `Post`, so a `DraftPost` has no such method."
+    ],
+    "answer": 3,
+    "explain": "Encoding each state as its own type turns invalid operations into compile errors instead of run-time checks."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What is the difference between `{:?}` and `{:#?}`?",
+    "options": [
+      "`{:#?}` prints in hexadecimal.",
+      "`{:#?}` prints only the type name.",
+      "`{:?}` prints the debug form on one line; `{:#?}` spreads it over several indented lines.",
+      "`{:?}` needs `Display`, `{:#?}` needs `Debug`."
+    ],
+    "answer": 2,
+    "explain": "Both use the `Debug` trait. The `#` flag asks for \"pretty\" output, which is easier to read for nested structs."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does `let w = dbg!(30 * scale);` assign to `w`, with `scale = 2`?",
+    "options": [
+      "Nothing: `dbg!` returns `()`",
+      "The string \"30 * scale = 60\"",
+      "60, the value of the expression, after printing it to standard error",
+      "A reference to the expression"
+    ],
+    "answer": 2,
+    "explain": "`dbg!` prints the file, line, expression and value, then returns the value, so it can be dropped into the middle of code without changing behaviour."
+  }
+}

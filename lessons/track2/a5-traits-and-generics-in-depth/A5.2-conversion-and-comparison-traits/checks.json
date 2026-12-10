@@ -1,0 +1,56 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 35,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} {:?}\", v > vs[2], \"1.x\".parse::<Version>());",
+      "options": [
+        "true Err(\"expected X.Y.Z, got 1.x\")",
+        "Version { major: 0, minor: 0, patch: 0 }",
+        "false Err(\"expected X.Y.Z, got 1.x\")",
+        "true Err(expected X.Y.Z, got 1.x)"
+      ],
+      "answer": 0,
+      "explain": "It prints true Err(\"expected X.Y.Z, got 1.x\"). Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 36,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?}\", Version::default());",
+      "options": [
+        "Version { major: 0, minor: 0, patch: 0 }",
+        "Version { major: 1, minor: 0, patch: 0 }",
+        "true Err(\"expected X.Y.Z, got 1.x\")",
+        "Version { major: 0, minor: 1, patch: 0 }"
+      ],
+      "answer": 0,
+      "explain": "It prints Version { major: 0, minor: 0, patch: 0 }. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "Versions are parsed from \"1.10.0\", \"v1.2.3\", \"1.2.10\" and \"0.9.9\", then sorted with derived `Ord` (fields major, minor, patch). What is printed?",
+    "options": [
+      "`0.9.9 < 1.2.10 < 1.2.3 < 1.10.0`",
+      "`0.9.9 < 1.2.3 < 1.2.10 < 1.10.0`",
+      "`1.10.0 < 1.2.10 < 1.2.3 < 0.9.9`",
+      "`0.9.9 < 1.10.0 < 1.2.10 < 1.2.3`"
+    ],
+    "answer": 1,
+    "explain": "Derived comparisons go field by field as numbers, so 1.2.10 comes after 1.2.3 and 1.10.0 is largest. Sorting the strings would give the wrong order."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why can a `HashMap<String, u32>` be queried with `stock.get(\"tea\")`?",
+    "options": [
+      "`get` converts the `&str` into a new String first.",
+      "`\"tea\"` is automatically a String.",
+      "HashMap keys are always compared as `&str`.",
+      "`String` implements `Borrow<str>`, with equal hashing and comparison, so a `&str` can look up a String key."
+    ],
+    "answer": 3,
+    "explain": "`Borrow` promises the borrowed form hashes and compares like the owned one, so no allocation is needed for lookups."
+  }
+}

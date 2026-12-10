@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What does `#[from]` on a thiserror variant generate?",
+    "options": [
+      "A test for the variant.",
+      "A `From` implementation, so `?` converts that error type into the variant.",
+      "A `Display` message.",
+      "A retry loop."
+    ],
+    "answer": 1,
+    "explain": "thiserror writes the boilerplate: `#[error(...)]` for Display, `#[from]` for From (and source), `#[source]` for the chain."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why do library callers benefit from a typed error enum rather than a String?",
+    "options": [
+      "Strings can't be returned in a Result.",
+      "Typed errors use less memory.",
+      "Typed errors are printed in colour.",
+      "They can match on variants to decide what to do (retry, skip, give up) without parsing messages."
+    ],
+    "answer": 3,
+    "explain": "Messages are for humans and can change. Variants are a stable contract that code can branch on."
+  }
+}

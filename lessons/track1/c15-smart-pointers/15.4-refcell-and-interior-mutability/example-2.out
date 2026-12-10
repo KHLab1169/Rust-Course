@@ -1,0 +1,6 @@
+try_borrow_mut while reading: Err("RefCell already borrowed")
+first entry: start
+
+thread 'main' panicked at main.rs:11:26:
+RefCell already borrowed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

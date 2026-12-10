@@ -1,0 +1,3 @@
+gaps between events: [1, 2] seconds
+without rollover handling the last gap is -31535998 seconds
+garbage line parses to None

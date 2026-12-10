@@ -1,0 +1,12 @@
+error[E0382]: borrow of moved value: `country`
+ --> main.rs:8:16
+  |
+5 |     let country = String::from("Canada");
+  |         ------- move occurs because `country` has type `String`, which does not implement the `Copy` trait
+6 |     let city = String::from("Ottawa");
+7 |     capitals.insert(country, city);
+  |                     ------- value moved here
+8 |     println!("{country}: {:?}", capitals.get("Canada"));
+  |                ^^^^^^^ value borrowed here after move
+  |
+  ...

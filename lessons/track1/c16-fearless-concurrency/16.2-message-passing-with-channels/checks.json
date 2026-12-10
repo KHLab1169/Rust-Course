@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does the receiving loop end after both producers finish?",
+    "options": [
+      "A timeout ends the loop.",
+      "Every transmitter has been dropped, including the original `tx`, so the channel is closed.",
+      "The receiver counts five messages and stops.",
+      "The producers send a special \"stop\" message."
+    ],
+    "answer": 1,
+    "explain": "`for r in rx` ends when all senders are gone. Forgetting to drop the original `tx` would leave the loop waiting forever."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "After `tx.send(message)`, how can the sending thread still print the text?",
+    "options": [
+      "Send it twice so one copy stays.",
+      "Call `tx.unsend()`.",
+      "Print it before sending, or send a clone.",
+      "Use `message` normally: send copies it."
+    ],
+    "answer": 2,
+    "explain": "`send` takes ownership because the receiver might change or drop the value at any moment. The sender keeps nothing unless it keeps a copy."
+  }
+}

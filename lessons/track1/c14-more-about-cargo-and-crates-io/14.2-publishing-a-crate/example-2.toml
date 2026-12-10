@@ -1,0 +1,18 @@
+[package]
+name = "billsplit"
+version = "0.2.1"
+edition = "2024"
+description = "Split restaurant bills to the cent, fairly."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/you/billsplit"
+readme = "README.md"
+keywords = ["money", "bill", "split", "restaurant"]
+categories = ["finance", "command-line-utilities"]
+rust-version = "1.85"
+exclude = ["tests/fixtures/big/*", ".github/*"]
+
+# then:
+#   cargo publish --dry-run      # build and check without uploading
+#   cargo package --list         # exactly which files ship
+#   cargo publish                # permanent!
+#   cargo yank --vers 0.2.0      # if 0.2.0 turns out to be broken

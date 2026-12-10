@@ -1,0 +1,8 @@
+[profile.release]
+opt-level = "z"     # optimise for size
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# before: lifewasm_bg.wasm  ~30 KB
+# after:  lifewasm_bg.wasm  ~15 KB (exact numbers vary)

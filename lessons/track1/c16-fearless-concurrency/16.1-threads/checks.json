@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why could the scoped threads borrow `data` without `move`?",
+    "options": [
+      "`data` was declared `static`.",
+      "`thread::scope` guarantees every thread finishes before the scope ends, so borrows can't outlive the data.",
+      "Scoped threads copy all the data they use.",
+      "Borrowing is always allowed in threads."
+    ],
+    "answer": 1,
+    "explain": "A plain `spawn` thread might outlive the function, so it needs owned data. A scope joins its threads before returning, which lets the compiler accept borrows."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does adding `move` to the thread's closure do?",
+    "options": [
+      "It copies `scores` into the thread and keeps the original.",
+      "It transfers ownership of `scores` into the thread, so `main` can no longer use it.",
+      "It makes `scores` immutable.",
+      "It makes the thread run immediately."
+    ],
+    "answer": 1,
+    "explain": "With `move`, the closure owns what it captures. The thread can then outlive `main`'s locals safely."
+  }
+}

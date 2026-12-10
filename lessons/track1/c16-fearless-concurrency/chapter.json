@@ -1,0 +1,13 @@
+{
+  "id": "c16",
+  "n": "16",
+  "book": 16,
+  "title": "Fearless concurrency",
+  "goal": "Run code on several threads, pass messages between them, share state safely with Arc and Mutex, and understand what Send and Sync guarantee.",
+  "resources": [
+    ["Chapter 16 in the book", "https://doc.rust-lang.org/book/ch16-00-concurrency.html"],
+    ["std::thread", "https://doc.rust-lang.org/std/thread/"],
+    ["std::sync", "https://doc.rust-lang.org/std/sync/"]
+  ],
+  "lessons": ["16.1", "16.2", "16.3", "16.4"]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "c20",
+  "n": "20",
+  "book": 20,
+  "title": "Advanced features",
+  "goal": "Read and write unsafe code responsibly, use advanced trait and type features, return closures, and write your own macros.",
+  "resources": [
+    ["Chapter 20 in the book", "https://doc.rust-lang.org/book/ch20-00-advanced-features.html"],
+    ["The Rustonomicon", "https://doc.rust-lang.org/nomicon/"],
+    ["The Little Book of Rust Macros", "https://veykril.github.io/tlborm/"]
+  ],
+  "lessons": ["20.1", "20.2", "20.3", "20.4"]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "a3",
+  "n": "A03",
+  "book": 0,
+  "title": "Ownership, memory and lifetimes in depth",
+  "goal": "Reason precisely about where data lives, use borrowing patterns that keep the borrow checker happy, and read complex lifetime signatures.",
+  "resources": [
+    ["The Rustonomicon, ownership", "https://doc.rust-lang.org/nomicon/ownership.html"],
+    [
+      "Common Rust lifetime misconceptions",
+      "https://github.com/pretzelhammer/rust-blog/blob/master/posts/common-rust-lifetime-misconceptions.md"
+    ],
+    ["std::borrow::Cow", "https://doc.rust-lang.org/std/borrow/enum.Cow.html"]
+  ],
+  "lessons": ["A3.1", "A3.2", "A3.3"]
+}

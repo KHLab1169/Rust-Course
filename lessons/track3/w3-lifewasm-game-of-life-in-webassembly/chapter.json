@@ -1,0 +1,16 @@
+{
+  "id": "w3",
+  "n": "W3",
+  "book": 0,
+  "title": "lifewasm: Game of Life in WebAssembly",
+  "goal": "Implement Conway's Game of Life in Rust, compile it to WebAssembly, render it in the browser with a canvas, and deploy it as a live demo on GitHub Pages.",
+  "resources": [
+    [
+      "Rust and WebAssembly book (Game of Life tutorial)",
+      "https://rustwasm.github.io/docs/book/game-of-life/introduction.html"
+    ],
+    ["wasm-bindgen", "https://docs.rs/wasm-bindgen"],
+    ["wasm-pack", "https://rustwasm.github.io/wasm-pack/"]
+  ],
+  "lessons": ["W3.1", "W3.2", "W3.3"]
+}

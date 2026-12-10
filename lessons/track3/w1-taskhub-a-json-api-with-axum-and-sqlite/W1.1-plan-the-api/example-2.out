@@ -1,0 +1,6 @@
+Ok(Task { id: 1, title: "Write the README", done: false })
+Err(Validation("title must not be empty"))
+Err(Validation("title must be at most 200 characters"))
+Ok(Task { id: 1, title: "Write the README", done: true })
+Err(NotFound(42))
+stored: Some(Task { id: 1, title: "Write the README", done: true })

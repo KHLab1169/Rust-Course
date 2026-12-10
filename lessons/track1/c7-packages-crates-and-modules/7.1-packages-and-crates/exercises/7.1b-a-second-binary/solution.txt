@@ -1,0 +1,10 @@
+// src/bin/stats.rs
+fn main() {
+    let mut total = 0;
+    for n in 1..=100 {
+        total = tally::add(total, n);
+    }
+    println!("sum = {total}");
+}
+
+// cargo run --bin stats  ->  sum = 5050

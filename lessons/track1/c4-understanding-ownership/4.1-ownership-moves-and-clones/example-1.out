@@ -1,0 +1,4 @@
+s2 = hello, s3 = hello, same heap data? false
+x = 5, y = 5
+inside the block: inner value
+after the block

@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Searching for \"duct\" in \"safe, fast, productive.\" and \"Duct tape.\", which lines match?",
+    "options": ["Only \"safe, fast, productive.\"", "Only \"Duct tape.\"", "Neither line.", "Both lines."],
+    "answer": 0,
+    "explain": "`contains` is case-sensitive, so \"duct\" matches inside \"productive\" but not \"Duct\". The case-insensitive version comes in the next lesson."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In `search<'a>(query: &str, contents: &'a str) -> Vec<&'a str>`, what does the lifetime say?",
+    "options": [
+      "The function may only be called once.",
+      "`query` and `contents` must be the same string.",
+      "The results are copied into new Strings.",
+      "The returned slices borrow from `contents`, not from `query`."
+    ],
+    "answer": 3,
+    "explain": "With two reference inputs the compiler can't guess which one the output borrows from. The annotation states it, and the compiler then checks callers keep `contents` alive."
+  }
+}

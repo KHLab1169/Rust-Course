@@ -1,0 +1,27 @@
+# .github/workflows/pages.yml
+name: Deploy demo
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+      - run: cargo test                          # native tests first: patterns must still pass
+      - run: wasm-pack build --target web --release
+      - run: mkdir site && cp index.html site/ && cp -r pkg site/ && rm site/pkg/.gitignore
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deployment
+        uses: actions/deploy-pages@v4
+# Settings > Pages > Source: "GitHub Actions". The demo appears at https://<user>.github.io/lifewasm/

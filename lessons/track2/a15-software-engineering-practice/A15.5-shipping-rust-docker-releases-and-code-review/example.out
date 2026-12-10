@@ -1,0 +1,9 @@
+$ docker build -t shiftboard .
+ => [build 4/6] RUN mkdir src && echo ... cargo build --release    74.3s
+ => [build 6/6] RUN touch src/main.rs && cargo build --release     9.8s
+$ docker build -t shiftboard .        # after editing only src/
+ => CACHED [build 4/6] RUN mkdir src && echo ... cargo build       0.0s
+ => [build 6/6] RUN touch src/main.rs && cargo build --release     9.6s
+$ docker images shiftboard
+REPOSITORY   TAG      SIZE
+shiftboard   latest   84.2MB

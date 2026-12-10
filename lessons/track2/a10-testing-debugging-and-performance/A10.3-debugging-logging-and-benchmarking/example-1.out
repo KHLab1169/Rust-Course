@@ -1,0 +1,6 @@
+DEBUG checkout{order_id=1}: reserved item="tea" qty=2 remaining=3
+DEBUG checkout{order_id=1}: reserved item="cake" qty=1 remaining=0
+ INFO checkout{order_id=1}: order placed total_cents=750
+ WARN checkout{order_id=2}: not enough stock item="cake" wanted=1 available=0
+[src/main.rs:38:17] stock["tea"] * 2 = 6
+dbg! returned 6

@@ -1,0 +1,3 @@
+average 80.00
+removed Some(80), average now 80.00
+after emptying: None, average 0.00

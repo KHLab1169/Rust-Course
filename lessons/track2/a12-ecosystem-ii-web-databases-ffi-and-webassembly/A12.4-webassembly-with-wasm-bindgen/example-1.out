@@ -1,0 +1,5 @@
+running 3 tests
+test tests::counts_words_and_headings ... ok
+test tests::ignores_code_blocks_and_symbols ... ok
+test tests::reading_time_rounds_up ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

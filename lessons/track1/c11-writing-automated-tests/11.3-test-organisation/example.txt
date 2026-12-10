@@ -1,0 +1,14 @@
+adder/
+├── Cargo.toml
+├── src/
+│   └── lib.rs        pub fn add_two(a: u64) -> u64 { internal_adder(a, 2) }
+│                     fn internal_adder(a: u64, b: u64) -> u64 { a + b }
+│                     #[cfg(test)] mod tests { use super::*;
+│                         #[test] fn internal() { assert_eq!(internal_adder(2, 2), 4); } }
+└── tests/
+    ├── common/
+    │   └── mod.rs    pub fn setup() { /* shared test setup */ }
+    └── integration_test.rs
+                      use adder::add_two;
+                      mod common;
+                      #[test] fn it_adds_two() { common::setup(); assert_eq!(add_two(2), 4); }

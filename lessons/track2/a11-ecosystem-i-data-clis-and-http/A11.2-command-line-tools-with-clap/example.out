@@ -1,0 +1,12 @@
+$ todo add "write tests" -p high
+add "write tests" (High) to todo.json
+$ todo --help
+A tiny todo manager
+
+Usage: todo [OPTIONS] <COMMAND>
+
+Commands:
+  add   Add a task
+  list  List tasks
+  done  Mark a task as done
+...

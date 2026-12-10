@@ -1,0 +1,5 @@
+running 3 tests
+test tests::big_prime ... ignored, slow: checks a large number
+test tests::one_and_zero_are_not_prime ... ok
+test tests::small_primes ... ok
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out

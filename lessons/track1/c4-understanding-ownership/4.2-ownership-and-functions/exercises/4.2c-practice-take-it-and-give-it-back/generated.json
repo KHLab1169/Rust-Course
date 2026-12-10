@@ -1,0 +1,8 @@
+{
+  "bug": "fn add_signature(mut text: String, name: &str) -> String {\n    text.push_str(\"-- \");\n    text.push_str(name);\n    text\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn add_signature(mut text: String, name: &str) -> String {\n    text.push_str(\"-- \");\n    text.push_str(name);\n    text\n}\n",
+    "fn add_signature(mut text: String, name: &str) -> String {\n    format!(\"{text}\\n-- {name}\")\n}\n"
+  ]
+}

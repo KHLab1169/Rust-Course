@@ -1,0 +1,4 @@
+Ok(Config { addr: 127.0.0.1:3000, db: "taskhub.db", max_body_kb: 64 })
+Ok(Config { addr: 0.0.0.0:8080, db: "/data/taskhub.db", max_body_kb: 64 })
+Err("TASKHUB_ADDR=\"localhost:http\" is not an address: invalid socket address syntax")
+Err("TASKHUB_MAX_BODY_KB must be between 1 and 10240, got 0")

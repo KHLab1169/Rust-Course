@@ -1,0 +1,15 @@
+# testlens
+Find flaky and broken tests across many CI runs from JUnit XML reports.
+
+## Install
+    cargo install --git https://github.com/your-name/testlens
+
+## Usage
+    testlens reports/ --min-runs 5 [--json] [--fail-on-flaky] [--allow-list FILE]
+
+## Definitions
+Flaky: passed at least once and failed at least once across the runs.
+Broken: failed in every run where it ran. Skipped results are ignored.
+
+## Exit codes
+0 OK, 1 new flaky tests (with --fail-on-flaky), 2 broken tests.

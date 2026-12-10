@@ -1,0 +1,10 @@
+my_tool/
+├── Cargo.toml
+└── src/
+    ├── lib.rs          <- library crate root (shared logic)
+    ├── main.rs         <- binary crate "my_tool"
+    └── bin/
+        └── report.rs   <- another binary: cargo run --bin report
+
+// src/main.rs uses the library by its package name:
+// fn main() { my_tool::run(); }

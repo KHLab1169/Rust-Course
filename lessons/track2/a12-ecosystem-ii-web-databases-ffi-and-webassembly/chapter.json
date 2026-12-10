@@ -1,0 +1,15 @@
+{
+  "id": "a12",
+  "n": "A12",
+  "book": 0,
+  "title": "Ecosystem II: web, databases, FFI and WebAssembly",
+  "goal": "Build a JSON web API with axum, store data in SQLite, call and expose C functions safely, and compile Rust to WebAssembly for the browser.",
+  "resources": [
+    ["axum", "https://docs.rs/axum"],
+    ["rusqlite", "https://docs.rs/rusqlite"],
+    ["sqlx", "https://docs.rs/sqlx"],
+    ["The Rustonomicon, FFI", "https://doc.rust-lang.org/nomicon/ffi.html"],
+    ["Rust and WebAssembly", "https://rustwasm.github.io/docs/book/"]
+  ],
+  "lessons": ["A12.1", "A12.2", "A12.3", "A12.4"]
+}

@@ -1,0 +1,10 @@
+By type:                     By feature:
+src/                         src/
+  models/{user,task,note}.rs   users/{mod,model,service,handler}.rs
+  services/{user,task,...}.rs  tasks/{mod,model,service,handler}.rs
+  handlers/{user,task,...}.rs  notifications/{mod,model,service}.rs
+  lib.rs                       lib.rs
+
+By type: easy to find "all the handlers"; fine for small crates.
+By feature: a change to tasks touches one folder, and pub(crate)
+can keep each feature's internals private from the others.

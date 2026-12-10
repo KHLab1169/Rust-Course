@@ -1,0 +1,4 @@
+DEBUG charge{customer="kev" cents=1999}: validating amount
+ INFO charge{customer="kev" cents=1999}: charged cents=1999
+DEBUG charge{customer="sam" cents=0}: validating amount
+ WARN charge{customer="sam" cents=0}: zero charge rejected customer="sam"

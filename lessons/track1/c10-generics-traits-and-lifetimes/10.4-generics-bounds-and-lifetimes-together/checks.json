@@ -1,0 +1,32 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 7,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"Announcement! {ann}\");",
+      "options": ["apples", "Announcement! 43", "Announcement! 42"],
+      "answer": 2,
+      "explain": "It prints Announcement! 42. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`largest(&[-7, 3, 1, -2])` returns a reference to the biggest item. What is printed?",
+    "options": ["`Some(-2)`", "`Some(1)`", "`Some(-7)`", "`Some(3)`"],
+    "answer": 3,
+    "explain": "`PartialOrd` compares the numbers directly, so 3 is the largest. The result is an Option because the slice could be empty."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "An impl block declares `impl<'a, T> Labelled<'a, T>` and a method uses `{}` on a `T`. What fixes the error?",
+    "options": [
+      "Add a second lifetime parameter.",
+      "Call the method only with integers.",
+      "Add a bound: `impl<'a, T: std::fmt::Display> Labelled<'a, T>`.",
+      "Change `{}` to `{:?}` without any bound."
+    ],
+    "answer": 2,
+    "explain": "Each part of a signature is checked on its own. Formatting with `{}` requires `Display`, and the impl must promise it for every `T`. (`{:?}` would need `Debug`.)"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "example-1": {
+    "q": "Alice sends Bob 1 coin 50 times while Bob sends Alice 2 coins 50 times. What is printed?",
+    "options": [
+      "`alice 150, bob 50, total 200`",
+      "`alice 50, bob 150, total 200`",
+      "Nothing: the two threads deadlock"
+    ],
+    "answer": 0,
+    "explain": "Alice gains 100 and loses 50. The lock order means both threads always finish, and the total of 200 never changes.",
+    "kind": "predict"
+  }
+}

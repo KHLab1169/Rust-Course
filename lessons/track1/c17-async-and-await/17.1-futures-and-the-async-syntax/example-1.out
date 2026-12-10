@@ -1,0 +1,6 @@
+future created, nothing printed yet
+  start teapot
+  done  teapot
+  start cups
+  done  cups
+total 1000 after about 100 ms (sequential)

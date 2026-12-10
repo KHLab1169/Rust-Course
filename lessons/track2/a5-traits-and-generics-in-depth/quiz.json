@@ -1,0 +1,71 @@
+[
+  {
+    "id": "a5-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why accept I: IntoIterator instead of &[T]?",
+    "options": [
+      "Callers can pass vectors, arrays, sets, ranges, iterators or references",
+      "It is required for generics",
+      "Slices cannot be iterated",
+      "It avoids all allocations automatically"
+    ],
+    "answer": [0],
+    "explain": "IntoIterator is the most flexible input."
+  },
+  {
+    "id": "a5-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What do you get for free by implementing FromStr?",
+    "options": ["The str::parse method for your type", "Display", "Serialization", "Hashing"],
+    "answer": [0],
+    "explain": "\"1.2.3\".parse::<Version>() calls your from_str."
+  },
+  {
+    "id": "a5-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "When should you implement TryFrom rather than From?",
+    "options": [
+      "When the conversion can fail",
+      "When the conversion is expensive",
+      "When converting to a String",
+      "Never"
+    ],
+    "answer": [0],
+    "explain": "From promises the conversion always succeeds."
+  },
+  {
+    "id": "a5-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does PhantomData<State> cost at run time?",
+    "options": ["Nothing; it is zero-sized", "One pointer", "One byte", "A heap allocation"],
+    "answer": [0],
+    "explain": "It exists only for the type checker."
+  },
+  {
+    "id": "a5-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which must agree with each other when you implement them by hand?",
+    "options": ["PartialEq and Eq", "Eq and Hash", "Ord and PartialOrd", "Debug and Display"],
+    "answer": [0, 1, 2],
+    "explain": "Debug and Display are independent formats."
+  },
+  {
+    "id": "a5-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does const generics make possible?",
+    "options": [
+      "Values such as array lengths as part of a type",
+      "Constant functions only",
+      "Generic constants in traits only",
+      "Runtime-sized arrays on the stack"
+    ],
+    "answer": [0],
+    "explain": "Matrix<2, 3> and Matrix<3, 2> are distinct types."
+  }
+]

@@ -1,0 +1,6 @@
+hi number 1 from the spawned thread!
+hi number 2 from the spawned thread!
+hi number 3 from the spawned thread!
+vector: [1, 2, 3]
+thread returned 3
+[10, 20, 4, 5]

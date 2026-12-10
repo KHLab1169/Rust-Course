@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "The program creates a future with `make_tea(\"teapot\")` but doesn't await it yet. What is printed first?",
+    "options": ["`  done  teapot`", "`  start teapot`", "`future created, nothing printed yet`"],
+    "answer": 2,
+    "explain": "Futures are lazy: calling an async function only builds the future. The work starts when it is awaited."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does `#[tokio::main]` do for you?",
+    "options": [
+      "It turns async code into threads automatically.",
+      "It runs `main` on every CPU core at once.",
+      "It makes every function in the file async.",
+      "It builds a runtime and blocks on the async `main` until it completes."
+    ],
+    "answer": 3,
+    "explain": "Futures need an executor to poll them. The attribute expands to code that creates a Tokio runtime and calls `block_on`."
+  }
+}

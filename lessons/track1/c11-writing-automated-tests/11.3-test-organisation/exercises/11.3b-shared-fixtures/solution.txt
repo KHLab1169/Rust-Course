@@ -1,0 +1,18 @@
+// tests/common/mod.rs
+pub fn sample_text() -> &'static str {
+    "It was the best of times, it was the worst of times"
+}
+
+// tests/words.rs
+mod common;
+#[test]
+fn sample_word_count() {
+    assert_eq!(textstats::word_count(common::sample_text()), 12);
+}
+
+// tests/chars.rs
+mod common;
+#[test]
+fn sample_char_count() {
+    assert!(textstats::char_count(common::sample_text()) > 40);
+}

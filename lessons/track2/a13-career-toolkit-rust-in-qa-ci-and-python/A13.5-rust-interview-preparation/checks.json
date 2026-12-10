@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "After `let m = take(a);`, what happens if the next line uses `a.len()`?",
+    "options": [
+      "It prints 3.",
+      "It doesn't compile: a was moved into take.",
+      "It prints 0, because take emptied the vector.",
+      "It panics at run time."
+    ],
+    "answer": 1,
+    "explain": "Passing a Vec by value moves ownership; the compiler rejects any later use of a. Borrowing with &a would have kept it usable."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "What does the line for the input \"abab\" print?",
+    "options": ["`\"abab\" -> None WRONG`", "`\"abab\" -> None ok`", "`\"abab\" -> Some('a') ok`"],
+    "answer": 1,
+    "explain": "Both characters appear twice, so no character is unique and find returns None, which matches the expected value."
+  }
+}

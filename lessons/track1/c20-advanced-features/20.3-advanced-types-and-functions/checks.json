@@ -1,0 +1,41 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 24,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{list:?}\");",
+      "options": ["[1, 2, 3]", "['1', '2']", "[\"1\", \"2\", \"3\"]", "['3', '2', '1']"],
+      "answer": 2,
+      "explain": "It prints [\"1\", \"2\", \"3\"]. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 25,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", make_adder(10)(5));",
+      "options": ["12", "-15", "15", "30"],
+      "answer": 2,
+      "explain": "It prints 15. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "What does `type Kilometers = u32;` create?",
+    "options": [
+      "A second name for `u32`: values mix freely with plain `u32`.",
+      "A wrapper struct around u32.",
+      "A constant equal to a u32.",
+      "A new type the compiler keeps separate from `u32`."
+    ],
+    "answer": 0,
+    "explain": "Aliases only shorten names. To get a distinct type the compiler checks, use a newtype struct."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "A function must return one of two capturing closures depending on a flag. What return type works?",
+    "options": ["`Box<dyn Fn(i32) -> i32>`", "`impl Fn(i32) -> i32`", "`fn(i32) -> i32`", "`Fn(i32) -> i32`"],
+    "answer": 0,
+    "explain": "Each closure has its own type, and `impl Fn` promises a single concrete type. Boxing both behind a trait object gives them one common type."
+  }
+}

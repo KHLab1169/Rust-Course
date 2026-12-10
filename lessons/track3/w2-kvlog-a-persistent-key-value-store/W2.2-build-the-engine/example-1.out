@@ -1,0 +1,3 @@
+before compaction: 892 bytes, 860 stale, 2 live keys
+after compaction:  32 bytes, 0 stale
+reopened: counter=Some("49") name=Some("Ada") temp=None

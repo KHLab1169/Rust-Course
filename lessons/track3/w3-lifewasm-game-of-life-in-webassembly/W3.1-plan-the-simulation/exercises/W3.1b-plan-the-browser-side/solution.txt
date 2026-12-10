@@ -1,0 +1,11 @@
+Rust (wasm-bindgen exports):
+  Universe::new(width, height)       random or patterned start
+  tick()                             advance one generation
+  toggle(row, col)                   flip a cell on click
+  width(), height()
+  cells_ptr() -> *const u8           pointer into WASM memory
+JavaScript:
+  requestAnimationFrame loop: tick(), then draw from
+  new Uint8Array(memory.buffer, cells_ptr(), width * height)
+  canvas clicks -> toggle(row, col)
+  buttons: play/pause, step, clear, speed slider

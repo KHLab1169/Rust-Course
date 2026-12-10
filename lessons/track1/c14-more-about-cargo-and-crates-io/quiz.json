@@ -1,0 +1,71 @@
+[
+  {
+    "id": "c14-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does the code inside an Examples block in a /// comment do during cargo test?",
+    "options": [
+      "It runs as a documentation test",
+      "Nothing; it is only documentation",
+      "It replaces the unit tests",
+      "It is compiled but never run"
+    ],
+    "answer": [0],
+    "explain": "Doc tests keep examples correct."
+  },
+  {
+    "id": "c14-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which comment style documents the crate or module that contains it?",
+    "options": ["//!", "///", "/* */", "#!"],
+    "answer": [0],
+    "explain": "//! documents the enclosing item, usually at the top of lib.rs."
+  },
+  {
+    "id": "c14-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Can you delete a version you published to crates.io?",
+    "options": [
+      "No; you can only yank it so new projects cannot depend on it",
+      "Yes, with cargo delete",
+      "Yes, within 24 hours",
+      "Only with an admin request"
+    ],
+    "answer": [0],
+    "explain": "Publishing is permanent so existing builds never break."
+  },
+  {
+    "id": "c14-04",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "What do all crates in a workspace share?",
+    "options": ["One Cargo.lock", "One target folder", "One version number", "One src folder"],
+    "answer": [0, 1],
+    "explain": "Each member keeps its own Cargo.toml and version."
+  },
+  {
+    "id": "c14-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "How does cargo find a custom command like cargo watch?",
+    "options": [
+      "It runs a program named cargo-watch found on the PATH",
+      "It must be listed in Cargo.toml",
+      "It downloads it automatically",
+      "Custom commands are not possible"
+    ],
+    "answer": [0],
+    "explain": "Any cargo-xyz binary on the PATH becomes cargo xyz."
+  },
+  {
+    "id": "c14-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which profile does cargo build use by default?",
+    "options": ["dev", "release", "test", "bench"],
+    "answer": [0],
+    "explain": "Add --release for the release profile."
+  }
+]

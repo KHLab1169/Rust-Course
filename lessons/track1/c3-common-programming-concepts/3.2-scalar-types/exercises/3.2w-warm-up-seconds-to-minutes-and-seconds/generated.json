@@ -1,0 +1,9 @@
+{
+  "bug": "fn min_sec(total: u32) -> String {\n    let minutes = total % 60; // how many full bags of 60?\n    let seconds = total % 60; // what is left over?\n    format!(\"{minutes} min {seconds} s\")\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn min_sec(total: u32) -> String {\n    let minutes = total % 60; // how many full bags of 60?\n    let seconds = total % 60; // what is left over?\n    format!(\"{minutes} min {seconds} s\")\n}\n",
+    "fn min_sec(total: u32) -> String {\n    let minutes = total / 60; // how many full bags of 60?\n    let seconds = total / 60; // what is left over?\n    format!(\"{minutes} min {seconds} s\")\n}\n",
+    "fn min_sec(total: u32) -> String {\n    let minutes = total / 60; // how many full bags of 60?\n    let seconds = total - 60; // what is left over?\n    format!(\"{minutes} min {seconds} s\")\n}\n"
+  ]
+}

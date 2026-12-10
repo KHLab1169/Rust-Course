@@ -1,0 +1,6 @@
+1500 1500 1500
+Rectangle { width: 30, height: 50 }
+Rectangle {
+    width: 30,
+    height: 50,
+}

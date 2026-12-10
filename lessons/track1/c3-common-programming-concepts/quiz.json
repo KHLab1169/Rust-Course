@@ -1,0 +1,98 @@
+[
+  {
+    "id": "c3-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What happens when you compile this code?",
+    "options": [
+      "It fails to compile because x is immutable",
+      "x becomes 6",
+      "It panics at run time",
+      "It creates a second variable called x"
+    ],
+    "answer": [0],
+    "explain": "Variables are immutable by default; you need let mut x to change it.",
+    "code": "let x = 5;\nx = 6;"
+  },
+  {
+    "id": "c3-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does this program print?",
+    "options": ["11 then 10", "11 then 11", "6 then 10", "It does not compile"],
+    "answer": [0],
+    "explain": "Shadowing inside the block only lasts until the end of that block.",
+    "code": "let x = 5;\nlet x = x * 2;\n{\n    let x = x + 1;\n    println!(\"{x}\");\n}\nprintln!(\"{x}\");"
+  },
+  {
+    "id": "c3-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is the value of -7 / 2 for i32 values?",
+    "options": ["-3", "-4", "-3.5", "It does not compile"],
+    "answer": [0],
+    "explain": "Integer division truncates toward zero."
+  },
+  {
+    "id": "c3-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does this function fail to compile?",
+    "options": [
+      "The semicolon makes the body return () instead of i32",
+      "Functions cannot return literals",
+      "five needs a parameter",
+      "i32 is the wrong type for 5"
+    ],
+    "answer": [0],
+    "explain": "With the semicolon the last line is a statement, so nothing is returned.",
+    "code": "fn five() -> i32 {\n    5;\n}"
+  },
+  {
+    "id": "c3-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does this print?",
+    "options": ["12", "9", "10", "13"],
+    "answer": [0],
+    "explain": "c goes 3, 6, 9, 12, and break c returns 12 from the loop.",
+    "code": "let mut c = 0;\nlet r = loop {\n    c += 3;\n    if c > 10 { break c; }\n};\nprintln!(\"{r}\");"
+  },
+  {
+    "id": "c3-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which statements are true?",
+    "options": [
+      "A char is four bytes and holds a Unicode scalar value",
+      "The condition of an if can be any integer",
+      "An array's length is part of its type",
+      "Constants must have a type annotation"
+    ],
+    "answer": [0, 2, 3],
+    "explain": "if conditions must be bool; Rust never treats integers as true or false."
+  },
+  {
+    "id": "c3-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What happens when an index is past the end of an array, as in a[10] for a five-item array?",
+    "options": [
+      "The program panics",
+      "It returns 0",
+      "It reads whatever memory comes next",
+      "It returns None"
+    ],
+    "answer": [0],
+    "explain": "Rust checks the index and panics; use a.get(10) to get an Option instead."
+  },
+  {
+    "id": "c3-08",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "In a debug build, what does 255u8 + 1 do at run time?",
+    "options": ["Panics with an overflow error", "Wraps to 0", "Becomes 256", "Saturates at 255"],
+    "answer": [0],
+    "explain": "Debug builds panic on overflow; release builds wrap unless you use checked or saturating methods."
+  }
+]

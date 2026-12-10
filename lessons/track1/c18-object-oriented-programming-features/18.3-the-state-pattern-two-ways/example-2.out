@@ -1,0 +1,7 @@
+error[E0599]: no method named `content` found for struct `DraftPost` in the current scope
+  --> main.rs:22:26
+   |
+ 1 | pub struct DraftPost { text: String }
+   | -------------------- method `content` not found for this struct
+22 |     println!("{}", draft.content());                // drafts have no content() method
+   |                          ^^^^^^^ method not found in `DraftPost`

@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why keep the markdown statistics in a plain Rust function rather than behind `#[wasm_bindgen]`?",
+    "options": [
+      "Plain functions run faster in the browser.",
+      "WebAssembly can't use structs.",
+      "wasm-bindgen functions can't contain loops.",
+      "It can be tested natively with `cargo test`, and the wasm layer stays thin."
+    ],
+    "answer": 3,
+    "explain": "The browser-specific code is just a wrapper. All the logic gets fast, ordinary tests."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which Cargo setting is needed for a crate built with wasm-pack?",
+    "options": [
+      "`panic = \"unwind\"`",
+      "`crate-type = [\"cdylib\", \"rlib\"]` under `[lib]`",
+      "`edition = \"wasm\"`",
+      "`target = \"browser\"` under `[package]`"
+    ],
+    "answer": 1,
+    "explain": "`cdylib` produces the `.wasm` module; `rlib` keeps the crate usable by native tests and other Rust crates."
+  }
+}

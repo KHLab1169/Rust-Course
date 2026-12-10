@@ -1,0 +1,4 @@
+hits: 80000 (expected 80000)
+worker stopped cleanly after doing some work: true
+max reading: 99
+ids: [1, 2, 3]

@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn longest_word(text: &str) -> &str {\n    let bytes = text.as_bytes();\n    let mut best = &text[0..0];\n    let mut start = 0;\n    for (i, &item) in bytes.iter().enumerate() {\n        if item == b' ' {\n            if i - start >= best.len() {\n                best = &text[start..i];\n            }\n            start = i + 1;\n        }\n    }\n    if text.len() - start > best.len() {\n        best = &text[start..];\n    }\n    best\n}\n",
+  "bugLine": 7,
+  "mutants": [
+    "pub fn longest_word(text: &str) -> &str {\n    let bytes = text.as_bytes();\n    let mut best = &text[0..0];\n    let mut start = 0;\n    for (i, &item) in bytes.iter().enumerate() {\n        if item == b' ' {\n            if i - start > best.len() {\n                best = &text[start..i];\n            }\n            start = i + 1;\n        }\n    }\n    best\n}\n",
+    "pub fn longest_word(text: &str) -> &str {\n    let bytes = text.as_bytes();\n    let mut best = &text[0..0];\n    let mut start = 0;\n    for (i, &item) in bytes.iter().enumerate() {\n        if item == b' ' {\n            if i - start >= best.len() {\n                best = &text[start..i];\n            }\n            start = i + 1;\n        }\n    }\n    if text.len() - start > best.len() {\n        best = &text[start..];\n    }\n    best\n}\n"
+  ]
+}

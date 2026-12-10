@@ -1,0 +1,6 @@
+[[package]]
+name = "rand"
+version = "0.8.5"
+...
+Commit Cargo.lock for programs (binaries) so everyone who builds
+the project gets exactly the same dependency versions.

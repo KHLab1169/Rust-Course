@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "The countdown is `(1..=10).rev().step_by(3)`. What does the countdown line print?",
+    "options": [
+      "`countdown: 10 7 4`",
+      "`countdown: 1 4 7 10`",
+      "`countdown: 9 6 3`",
+      "`countdown: 10 7 4 1`"
+    ],
+    "answer": 3,
+    "explain": "`rev()` starts at 10 and `step_by(3)` keeps every third value: 10, 7, 4, 1. The range is inclusive, so 1 is reached."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is the idiomatic way to write `if unread { ... }` when `unread` is a number?",
+    "options": [
+      "`if bool(unread) { ... }`",
+      "`if unread > 0 { ... }`",
+      "`if unread as bool { ... }`",
+      "`if !!unread { ... }`"
+    ],
+    "answer": 1,
+    "explain": "Rust has no truthiness: conditions must be `bool`. A comparison states the intent exactly. Casting an integer to bool with `as` is not allowed either."
+  }
+}

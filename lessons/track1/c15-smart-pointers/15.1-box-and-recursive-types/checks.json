@@ -1,0 +1,50 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 18,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"b = {b}\");",
+      "options": ["Cons(1, Cons(2, Cons(3, Nil))) sums to 6", "b = 5", "b = 6"],
+      "answer": 1,
+      "explain": "It prints b = 5. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 20,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{list:?} sums to {}\", sum(&list));",
+      "options": [
+        "b = 5",
+        "Cons(2, Cons(2, Cons(3, Nil))) sums to 6",
+        "Cons(1, Cons(2, Cons(3, Nil))) sums to 6",
+        "Cons(1, Cons(3, Cons(3, Nil))) sums to 6"
+      ],
+      "answer": 2,
+      "explain": "It prints Cons(1, Cons(2, Cons(3, Nil))) sums to 6. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "How big is an `Option<Box<Node>>` on a 64-bit machine, compared with a plain Box (8 bytes)?",
+    "options": [
+      "`a Box is 8 bytes, an Option<Box<Node>> too: 8`",
+      "`a Box is 8 bytes, an Option<Box<Node>> too: 9`",
+      "`a Box is 8 bytes, an Option<Box<Node>> too: 16`"
+    ],
+    "answer": 0,
+    "explain": "A Box can never be null, so Rust uses the null value to represent `None`. The Option costs no extra space."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does `enum List { Cons(i32, List), Nil }` fail to compile?",
+    "options": [
+      "A List would contain a List directly, so its size would be infinite; a Box adds a fixed-size pointer instead.",
+      "Enums can't contain integers.",
+      "Recursive types are not allowed in Rust at all.",
+      "`Nil` must come first."
+    ],
+    "answer": 0,
+    "explain": "The compiler must know each type's size. `Box<List>` is always one pointer, which breaks the infinite nesting."
+  }
+}

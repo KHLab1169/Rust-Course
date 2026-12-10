@@ -1,0 +1,6 @@
+running 4 tests
+test tests::ips_are_independent_including_ipv6 ... ok
+test tests::slow_attempts_never_alert ... ok
+test tests::success_resets_history ... ok
+test tests::window_boundary_is_exclusive ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

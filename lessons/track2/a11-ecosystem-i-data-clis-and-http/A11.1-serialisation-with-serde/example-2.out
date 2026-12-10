@@ -1,0 +1,6 @@
+ok:    Item { name: "tea", price_cents: 450, tags: None }
+error: missing field `price_cents` at line 1 column 15
+error: invalid value: integer `-5`, expected u32 at line 1 column 33
+error: unknown field `colour`, expected one of `name`, `price_cents`, `tags` at line 1 column 44
+error: EOF while parsing a value at line 1 column 35
+dynamic access: 3

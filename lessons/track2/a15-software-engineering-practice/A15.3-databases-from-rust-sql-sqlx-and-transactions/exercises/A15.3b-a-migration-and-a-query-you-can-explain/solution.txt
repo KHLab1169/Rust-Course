@@ -1,0 +1,6 @@
+migrations/1_create_staff.sql: CREATE TABLE staff (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+migrations/2_create_shifts.sql: CREATE TABLE shifts (id INTEGER PRIMARY KEY, staff_id INTEGER NOT NULL REFERENCES staff(id), hours INTEGER NOT NULL CHECK (hours > 0));
+
+Query: SELECT s.name, SUM(sh.hours) FROM staff s JOIN shifts sh ON sh.staff_id = s.id GROUP BY s.id;
+
+Before the index the plan shows SCAN sh: every shift row is read for the join. After CREATE INDEX idx_shifts_staff ON shifts(staff_id) it shows SEARCH sh USING INDEX idx_shifts_staff (staff_id=?): the database looks up each person's shifts directly. Reads go from O(n) to O(log n) per lookup; every INSERT or UPDATE now also has to update the index, so writes get slightly slower and the database a little larger.

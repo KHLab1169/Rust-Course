@@ -1,0 +1,32 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 18,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"* {s} *\");",
+      "options": ["* (4, 3) *", "* (3, 3) *", "**********", "* (3, 4) *"],
+      "answer": 1,
+      "explain": "It prints * (3, 3) *. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "How did the `Csv` newtype get around the orphan rule?",
+    "options": [
+      "The orphan rule doesn't apply to Display.",
+      "It implemented Display for Vec directly inside a module.",
+      "`Csv` is defined in this crate, so implementing `Display` for it is allowed, even though it wraps a `Vec<String>`.",
+      "It used `unsafe impl`."
+    ],
+    "answer": 2,
+    "explain": "The orphan rule needs either the trait or the type to be local. A newtype is a local type, at zero run-time cost."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "A type has its own `fly` method and also implements `Pilot::fly`. How do you call the Pilot version?",
+    "options": ["`person.fly()`", "`person.Pilot.fly()`", "`Pilot::fly(&person)`", "`fly::<Pilot>(person)`"],
+    "answer": 2,
+    "explain": "Method syntax picks the type's own method first. Naming the trait explicitly selects its version."
+  }
+}

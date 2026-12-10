@@ -1,0 +1,2 @@
+error[E0277]: `Rc<i32>` cannot be sent between threads safely
+   = help: within `{closure}`, the trait `Send` is not implemented for `Rc<i32>`

@@ -1,0 +1,7 @@
+finished: thumbnail
+
+thread 'tokio-rt-worker' panicked at src/main.rs:12:17:
+SMTP server unreachable
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+a task panicked
+finished: report

@@ -1,0 +1,13 @@
+{
+  "id": "c1",
+  "n": "01",
+  "book": 1,
+  "title": "Getting started",
+  "goal": "Install Rust with rustup, compile a program by hand with rustc, and create, build and run projects with Cargo.",
+  "resources": [
+    ["Chapter 1 in the book", "https://doc.rust-lang.org/book/ch01-00-getting-started.html"],
+    ["Install Rust", "https://www.rust-lang.org/tools/install"],
+    ["The Cargo Book", "https://doc.rust-lang.org/cargo/"]
+  ],
+  "lessons": ["1.1", "1.2", "1.3"]
+}

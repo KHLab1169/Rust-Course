@@ -1,0 +1,95 @@
+[
+  {
+    "id": "c9-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does the ? operator do when the Result is Err?",
+    "options": [
+      "Returns the error from the current function, converting it with From",
+      "Panics with the error",
+      "Replaces it with a default value",
+      "Ignores the error and continues"
+    ],
+    "answer": [0],
+    "explain": "? is an early return for errors."
+  },
+  {
+    "id": "c9-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Where can you use ? on a Result?",
+    "options": [
+      "In a function whose return type is Result (or another type that supports it)",
+      "Anywhere",
+      "Only in main",
+      "Only inside match arms"
+    ],
+    "answer": [0],
+    "explain": "The function must be able to return the error."
+  },
+  {
+    "id": "c9-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is the difference between unwrap and expect?",
+    "options": [
+      "expect lets you give the panic message",
+      "expect never panics",
+      "unwrap returns an Option",
+      "There is none"
+    ],
+    "answer": [0],
+    "explain": "Both panic on Err or None; expect adds your message."
+  },
+  {
+    "id": "c9-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which is the best fit for Result rather than panic?",
+    "options": [
+      "A user types a word where a number was expected",
+      "An internal index that your own code computed is out of range",
+      "A test assertion fails",
+      "A hard-coded constant is invalid"
+    ],
+    "answer": [0],
+    "explain": "Bad user input is an expected failure."
+  },
+  {
+    "id": "c9-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What type lets main return any kind of error with ??",
+    "options": ["Result<(), Box<dyn Error>>", "Option<()>", "Result<(), String>", "Box<Error>"],
+    "answer": [0],
+    "explain": "Box<dyn Error> is a trait object that any error type converts into."
+  },
+  {
+    "id": "c9-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does RUST_BACKTRACE=1 do?",
+    "options": [
+      "Prints the chain of function calls when a panic happens",
+      "Makes panics recoverable",
+      "Turns on optimisations",
+      "Logs every function call"
+    ],
+    "answer": [0],
+    "explain": "It shows a backtrace on panic."
+  },
+  {
+    "id": "c9-07",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which statements about panic = 'abort' in a release profile are true?",
+    "options": [
+      "The program stops without unwinding",
+      "The binary can be smaller",
+      "Destructors (Drop) still run during the panic",
+      "Panics turn into Result values"
+    ],
+    "answer": [0, 1],
+    "explain": "Abort skips unwinding, so Drop code does not run during a panic."
+  }
+]

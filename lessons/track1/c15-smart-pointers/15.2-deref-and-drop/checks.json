@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "Connections A, B and C are created in that order, and `drop(b)` is called early. Which connection is closed last?",
+    "options": ["`  closing connection A`", "`  closing connection C`", "`  closing connection B`"],
+    "answer": 0,
+    "explain": "B was dropped explicitly. At the end of `main`, the remaining values drop in reverse order of creation: C first, then A."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How do you drop a value early?",
+    "options": [
+      "Call the method `g.drop()`.",
+      "Assign `g = null`.",
+      "Call `std::mem::forget(g)`.",
+      "Call the function `drop(g)`, which takes ownership."
+    ],
+    "answer": 3,
+    "explain": "`drop(g)` moves `g` into a function that does nothing, so its destructor runs once and the automatic call at the end of scope never happens. `forget` would skip the destructor entirely."
+  }
+}

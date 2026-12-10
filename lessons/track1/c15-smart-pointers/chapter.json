@@ -1,0 +1,13 @@
+{
+  "id": "c15",
+  "n": "15",
+  "book": 15,
+  "title": "Smart pointers",
+  "goal": "Use Box, Rc and RefCell for heap data, shared ownership and interior mutability, understand Deref and Drop, and avoid reference cycles with Weak.",
+  "resources": [
+    ["Chapter 15 in the book", "https://doc.rust-lang.org/book/ch15-00-smart-pointers.html"],
+    ["std::rc", "https://doc.rust-lang.org/std/rc/"],
+    ["std::cell", "https://doc.rust-lang.org/std/cell/"]
+  ],
+  "lessons": ["15.1", "15.2", "15.3", "15.4", "15.5"]
+}

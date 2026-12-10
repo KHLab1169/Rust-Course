@@ -1,0 +1,4 @@
+["a", "b"], buffer now [], flushed 2
+draft -> published
+"no tabs" owned=false
+"one    tab" owned=true

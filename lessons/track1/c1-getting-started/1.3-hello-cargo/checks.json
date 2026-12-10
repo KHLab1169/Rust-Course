@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "You only want to know whether your code compiles, as fast as possible. Which command fits best?",
+    "options": ["`cargo build --release`", "`cargo run`", "`cargo check`", "`cargo new`"],
+    "answer": 2,
+    "explain": "`cargo check` type-checks without producing an executable, which is much faster than a full build. A release build is the slowest option, because it optimises."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "You change `version = \"0.1.0\"` to `version = \"0.2.0\"` in Cargo.toml and type `cargo run` again. What does the second line print?",
+    "options": [
+      "`version: 0.2.0`",
+      "`version: 0.1.0`",
+      "An error: you must run `cargo build` by hand first.",
+      "`version: 0.1.0 -> 0.2.0`"
+    ],
+    "answer": 0,
+    "explain": "`cargo run` checks whether anything changed since the last build. Cargo.toml changed, so it rebuilds, and `env!(\"CARGO_PKG_VERSION\")` picks up 0.2.0."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 38,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?}\", m.transpose());",
+      "options": [
+        "Matrix([[2, 4], [2, 5], [3, 6]])",
+        "sent \"SELECT 1\" to db:5432",
+        "Matrix([[1, 4], [2, 5], [3, 6]])",
+        "Matrix([[1, 5], [2, 5], [3, 6]])"
+      ],
+      "answer": 2,
+      "explain": "It prints Matrix([[1, 4], [2, 5], [3, 6]]). Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 39,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"size of Connection<Open>: {}\", std::mem::size_of::<Connection<Open>>());",
+      "options": [
+        "Matrix([[1, 4], [2, 5], [3, 6]])",
+        "size of Connection<Open>: 24",
+        "size of Connection<Open>: 25"
+      ],
+      "answer": 1,
+      "explain": "It prints size of Connection<Open>: 24. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`Length<U>` stores one `f64` plus a `PhantomData<U>`. What does the first line print?",
+    "options": [
+      "`total run: 1152.4 m; size of Length: 8 bytes`",
+      "`total run: 1152.4 m; size of Length: 16 bytes`",
+      "`total run: 1500.0 m; size of Length: 8 bytes`",
+      "`total run: 1152.4 m; size of Length: 9 bytes`"
+    ],
+    "answer": 0,
+    "explain": "PhantomData is zero-sized, so the unit costs nothing at run time. 500 feet were converted (152.4 m) before adding, because only same-unit lengths can be added."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is multiplying a 2×3 matrix by another 2×3 matrix a compile error here?",
+    "options": [
+      "Const generics only work with `u8`.",
+      "Matrices can't be multiplied in Rust.",
+      "The arrays are too small.",
+      "The dimensions are const generic parameters, and `mul` requires the left's columns to equal the right's rows."
+    ],
+    "answer": 3,
+    "explain": "With `Matrix<R, K>` times `Matrix<K, C>`, the shared `K` must match. 3 columns and 2 rows don't, and the compiler says so."
+  }
+}

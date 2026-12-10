@@ -1,0 +1,4 @@
+["tea", "cake", "scones", "jam"]
+background thread owns "an owned String is 'static"
+background thread owns [1, 2, 3]
+background thread owns "lives for the whole program"

@@ -1,0 +1,3 @@
+equal? true
+buggy set contains the equal value? false
+fixed set contains it? true

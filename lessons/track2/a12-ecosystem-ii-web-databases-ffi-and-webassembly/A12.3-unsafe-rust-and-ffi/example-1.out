@@ -1,0 +1,4 @@
+strlen("ferris") = Ok(6)
+strlen with an inner NUL: Err("nul byte found in provided data at position: 3")
+qsort: [-7, 0, 3, 19, 42]
+getenv("DEFINITELY_UNSET_VAR") = None

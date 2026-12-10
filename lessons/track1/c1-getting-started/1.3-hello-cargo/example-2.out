@@ -1,0 +1,3 @@
+package: hello_cargo
+version: 0.1.0
+built from: src/main.rs

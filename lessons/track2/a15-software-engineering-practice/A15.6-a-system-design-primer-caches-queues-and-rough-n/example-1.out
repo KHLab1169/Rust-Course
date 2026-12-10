@@ -1,0 +1,7 @@
+average 174 req/s, peak about 868 req/s
+app servers needed: 3
+hit rate   0%: average read  30.5 ms, database sees 100% of reads
+hit rate  50%: average read  15.5 ms, database sees  50% of reads
+hit rate  90%: average read   3.5 ms, database sees  10% of reads
+hit rate  99%: average read   0.8 ms, database sees   1% of reads
+storage: about 146 GB a year

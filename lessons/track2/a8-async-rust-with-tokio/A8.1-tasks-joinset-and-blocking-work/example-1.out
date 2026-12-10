@@ -1,0 +1,3 @@
+error: bad.example: connection refused
+finished, in completion order: ["a.io (400 B)", "bee.io (600 B)", "longer-site.example (1900 B)"]
+checksum d50991610ee15543; the ticker task also finished: 5 ticks

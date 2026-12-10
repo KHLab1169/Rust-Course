@@ -1,0 +1,13 @@
+{
+  "id": "w1",
+  "n": "W1",
+  "book": 0,
+  "title": "taskhub: a JSON API with axum and SQLite",
+  "goal": "Build a production-shaped REST API for tasks with axum and SQLite, with validation, consistent errors, pagination, tests at every layer, structured logs and a Docker image.",
+  "resources": [
+    ["axum examples", "https://github.com/tokio-rs/axum/tree/main/examples"],
+    ["rusqlite", "https://docs.rs/rusqlite"],
+    ["tower-http", "https://docs.rs/tower-http"]
+  ],
+  "lessons": ["W1.1", "W1.2", "W1.3"]
+}

@@ -1,0 +1,4 @@
+good.cfg: port 8080
+bad.cfg: [parse] line 2: expected a number: invalid digit found in string
+empty.cfg: [missing] missing required key "port"
+nope.cfg: [io] cannot read the config file: No such file or directory (os error 2)

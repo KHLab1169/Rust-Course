@@ -1,0 +1,37 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 23,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", e.eval());",
+      "options": ["20", "-20", "-21", "-19"],
+      "answer": 1,
+      "explain": "It prints -20. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`people` is 0 in the variables. What does evaluating `(price + 2) * 1.15 / people` give?",
+    "options": [
+      "`(price + 2) * 1.15 / people = Ok(inf)`",
+      "`(price + 2) * 1.15 / people = Err(DivisionByZero)`",
+      "`(price + 2) * 1.15 / people = Ok(23.0)`",
+      "`(price + 2) * 1.15 / people = Err(UnknownVariable(\"people\"))`"
+    ],
+    "answer": 1,
+    "explain": "The evaluator checks the divisor and returns a typed error instead of producing infinity or panicking. `?` carries the error up from the sub-expression."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does idiomatic code avoid a `_ =>` catch-all when matching on its own enums?",
+    "options": [
+      "Catch-alls disable exhaustiveness checking for the whole crate.",
+      "Catch-alls are slower.",
+      "Without it, adding a variant makes the compiler flag every match that must handle the new case.",
+      "`_` can't be used with enums."
+    ],
+    "answer": 2,
+    "explain": "A catch-all silently absorbs new variants. Listing variants explicitly turns the compiler into a checklist of places to update."
+  }
+}

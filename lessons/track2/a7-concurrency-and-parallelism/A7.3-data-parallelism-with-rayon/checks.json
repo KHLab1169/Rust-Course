@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What do you change to make `(1..limit).map(f).max()` run on all cores with rayon?",
+    "options": [
+      "Add `#[parallel]` above the function.",
+      "Wrap the chain in `thread::spawn`.",
+      "Use `(1..limit).into_par_iter().map(f).max()` after `use rayon::prelude::*;`.",
+      "Replace `map` with `par_map` only."
+    ],
+    "answer": 2,
+    "explain": "Rayon's parallel iterators mirror the standard adaptors, so converting the source is usually the only change."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How should you sum numbers in a rayon chain?",
+    "options": [
+      "With a reduction: `(1..1000u64).into_par_iter().sum::<u64>()`.",
+      "By adding to an outer `let mut total` in `for_each`.",
+      "By wrapping `total` in `Rc<RefCell<_>>`.",
+      "By collecting into a Vec and summing on each thread."
+    ],
+    "answer": 0,
+    "explain": "Parallel closures run on several threads and must be `Fn`, so mutating an outer variable is rejected. Reductions combine partial results safely."
+  }
+}

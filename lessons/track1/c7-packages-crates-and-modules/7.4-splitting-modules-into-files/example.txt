@@ -1,0 +1,8 @@
+src/
+├── main.rs            mod garden;            fn main() { garden::vegetables::plant(); }
+├── garden.rs          pub mod vegetables;
+└── garden/
+    └── vegetables.rs  pub fn plant() { println!("planted"); }
+
+// mod garden;  (with a semicolon) means: load the module body from
+// src/garden.rs or src/garden/mod.rs (older style).

@@ -1,0 +1,17 @@
+Dockerfile: the two-stage file from the example; final image about 85 MB on debian-slim (about 12 MB static on scratch).
+
+.github/workflows/ci.yml:
+on: [pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: 'rustfmt, clippy' }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+PR: 'fix(parser): reject empty shift names'. Review comments: blocking: the new check trims the name but the stored value is not trimmed, so ' Ada' and 'Ada' become two people. question: should an all-space name be an error or be ignored? suggestion: name the error variant EmptyName instead of Invalid. praise: the test table covers the edge cases clearly.

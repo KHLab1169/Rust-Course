@@ -1,0 +1,8 @@
+{
+  "bug": "fn binary_path(name: &str, profile: &str) -> String {\n    format!(\"target/{name}/{profile}\")\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn binary_path(name: &str, profile: &str) -> String {\n    format!(\"target/{name}/{profile}\")\n}\n",
+    "fn binary_path(name: &str, profile: &str) -> String {\n    format!(\"target/{name}\")\n}\n"
+  ]
+}

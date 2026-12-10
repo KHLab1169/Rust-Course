@@ -1,0 +1,8 @@
+A2 booked by Some("ben"), B1 by None
+both: ["cy", "dee"]
+either: ["ada", "ben", "cy", "dee", "eve"]
+python only: ["ada", "ben"]
+exactly one: ["ada", "ben", "eve"]
+core is subset of rust: true
+duplicates: ["a@x.com", "b@x.com"], unique count 3
+seats in a stable order: [Seat { row: 'A', number: 1 }, Seat { row: 'A', number: 2 }]

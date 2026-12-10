@@ -1,0 +1,50 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 11,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"The maximum is configured to be {max}\");",
+      "options": [
+        "The maximum is configured to be 3",
+        "The maximum is configured to be 4",
+        "Some(8080) None"
+      ],
+      "answer": 0,
+      "explain": "It prints The maximum is configured to be 3. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 16,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?} {:?}\", parse_port(\"8080\"), parse_port(\"eighty\"));",
+      "options": [
+        "Some(8080) Some(0)",
+        "Some(8080) 0",
+        "Some(8080) None",
+        "The maximum is configured to be 3"
+      ],
+      "answer": 2,
+      "explain": "It prints Some(8080) None. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "pick",
+    "q": "Tasks are pushed as \"write tests\", \"fix bug\", \"review PR\", and `while let Some(t) = tasks.pop()` processes them. Which task is done first?",
+    "options": ["`doing: fix bug`", "`doing: review PR`", "`doing: write tests`"],
+    "answer": 1,
+    "explain": "`pop` removes the last element, so a Vec used this way is a stack: the last task pushed comes out first. The loop ends when `pop` returns `None`."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which `else` block is valid in `let Ok(p) = text.parse::<u16>() else { ... };`?",
+    "options": [
+      "`else { 8080 }`",
+      "`else { return 8080; }`",
+      "`else { p = 8080; }`",
+      "`else { println!(\"bad port\"); }`"
+    ],
+    "answer": 1,
+    "explain": "When the pattern fails there is no `p`, so the else block must leave the current flow: return, break, continue or panic. An expression or a print alone falls through."
+  }
+}

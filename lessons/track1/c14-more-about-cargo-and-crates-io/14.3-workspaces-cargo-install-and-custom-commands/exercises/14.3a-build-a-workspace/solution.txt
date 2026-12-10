@@ -1,0 +1,17 @@
+# Cargo.toml (workspace root)
+[workspace]
+resolver = "3"
+members = ["textstats", "wc-cli"]
+
+# wc-cli/Cargo.toml
+[dependencies]
+textstats = { path = "../textstats" }
+
+// wc-cli/src/main.rs
+fn main() {
+    let path = std::env::args().nth(1).expect("usage: wc-cli FILE");
+    let text = std::fs::read_to_string(&path).expect("cannot read file");
+    println!("{} words, {} chars", textstats::word_count(&text), textstats::char_count(&text));
+}
+
+# $ cargo run -p wc-cli -- poem.txt

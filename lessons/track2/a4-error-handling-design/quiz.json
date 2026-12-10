@@ -1,0 +1,86 @@
+[
+  {
+    "id": "a4-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does implementing From<io::Error> for your error type enable?",
+    "options": [
+      "Using ? on io results inside functions returning your error type",
+      "Printing the error",
+      "Cloning the error",
+      "Nothing useful"
+    ],
+    "answer": [0],
+    "explain": "? calls From::from on the error."
+  },
+  {
+    "id": "a4-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "When should a library prefer thiserror over anyhow?",
+    "options": [
+      "When callers need to match on specific error cases",
+      "Always in binaries",
+      "When errors should be strings",
+      "Never"
+    ],
+    "answer": [0],
+    "explain": "anyhow erases the type; thiserror keeps a matchable enum."
+  },
+  {
+    "id": "a4-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does {:#} print for an anyhow::Error?",
+    "options": [
+      "The error with its whole chain of causes on one line",
+      "Only the root cause",
+      "A backtrace",
+      "The Debug format"
+    ],
+    "answer": [0],
+    "explain": "The alternate format joins the context chain with colons."
+  },
+  {
+    "id": "a4-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What is the purpose of Error::source?",
+    "options": [
+      "To expose the lower-level error that caused this one",
+      "To print the file name",
+      "To convert the error to a String",
+      "To retry the operation"
+    ],
+    "answer": [0],
+    "explain": "It forms the error chain."
+  },
+  {
+    "id": "a4-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are good practices for error messages?",
+    "options": [
+      "Say what was being attempted",
+      "Include the identifying data such as a file name",
+      "Repeat the cause's message inside Display when source already returns it",
+      "Start with lowercase and no trailing period, the Rust convention"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Repeating the cause duplicates text when the chain is printed."
+  },
+  {
+    "id": "a4-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does bail!(\"x\") do in a function returning anyhow::Result?",
+    "options": [
+      "Returns early with an error built from the message",
+      "Panics",
+      "Logs and continues",
+      "Exits the process"
+    ],
+    "answer": [0],
+    "explain": "It is shorthand for return Err(anyhow!(\"x\"))."
+  }
+]

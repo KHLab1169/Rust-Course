@@ -1,0 +1,6 @@
+ok     https://docs.rs/tokio (200)
+BROKEN https://example.com/old-page: HTTP 404
+BROKEN https://unreachable.test/: dns error
+BROKEN https://slow.example/: no answer in time
+4 checked, 3 broken
+exit code 1

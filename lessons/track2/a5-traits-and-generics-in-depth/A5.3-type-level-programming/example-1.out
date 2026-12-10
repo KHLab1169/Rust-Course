@@ -1,0 +1,3 @@
+total run: 1152.4 m; size of Length: 8 bytes
+brew took 240 s; back to idle: true
+2x3 * 3x2 = Matrix([[7, 8], [16, 17]])

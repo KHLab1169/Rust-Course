@@ -1,0 +1,21 @@
+{
+  "impl": "#[allow(clippy::manual_is_multiple_of)]\npub fn is_leap_year(year: u32) -> bool {\n    (year % 4 == 0 && year % 100 != 0) || year % 400 == 0\n}\n",
+  "mutants": [
+    {
+      "desc": "ignores the 100-year rule",
+      "code": "pub fn is_leap_year(year: u32) -> bool {\n    year % 4 == 0\n}\n"
+    },
+    {
+      "desc": "ignores the 400-year rule",
+      "code": "pub fn is_leap_year(year: u32) -> bool {\n    year % 4 == 0 && year % 100 != 0\n}\n"
+    },
+    {
+      "desc": "treats every 100th year as a leap year",
+      "code": "pub fn is_leap_year(year: u32) -> bool {\n    year % 4 == 0 || year % 100 == 0\n}\n"
+    },
+    {
+      "desc": "says every year is a leap year",
+      "code": "pub fn is_leap_year(_year: u32) -> bool {\n    true\n}\n"
+    }
+  ]
+}

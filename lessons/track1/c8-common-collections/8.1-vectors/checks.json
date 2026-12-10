@@ -1,0 +1,51 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 11,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"third is {third}, maybe tenth: {:?}\", w.get(9));",
+      "options": [
+        "third is 4, maybe tenth: None",
+        "third is 3, maybe tenth: Some(0)",
+        "third is 3, maybe tenth: None",
+        "third is 3, maybe tenth: 0"
+      ],
+      "answer": 2,
+      "explain": "It prints third is 3, maybe tenth: None. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 19,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{row:?}\");",
+      "options": ["[Int(3), Text(blue)]", "[Int(3), Text(\"blue\")]", "[5, 6] [10, 20] popped Some(30)"],
+      "answer": 1,
+      "explain": "It prints [Int(3), Text(\"blue\")]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "The scores 72, 95, 88, 61 and 100 are stored in a Vec. What does the second line print?",
+    "options": [
+      "`third: 61, get(10): None, last: Some(100)`",
+      "`third: 88, get(10): None, last: 100`",
+      "`third: 88, get(10): None, last: Some(100)`",
+      "`third: 88, get(10): Some(0), last: Some(100)`"
+    ],
+    "answer": 2,
+    "explain": "Indexes start at 0, so `scores[2]` is the third value, 88. `get` and `last` return Options: `None` for a missing index, `Some(100)` for the last element."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "When is direct indexing `v[i]` a better choice than `v.get(i)`?",
+    "options": [
+      "When the index comes from user input.",
+      "Always: `get` is slower and should be avoided.",
+      "When you want the program to keep running after a bad index.",
+      "When an out-of-range index would mean a bug, so stopping with a panic is the right reaction."
+    ],
+    "answer": 3,
+    "explain": "`get` is for situations where a missing element is normal and must be handled. Indexing states \"this index is always valid\", and a panic exposes the bug if it isn't."
+  }
+}

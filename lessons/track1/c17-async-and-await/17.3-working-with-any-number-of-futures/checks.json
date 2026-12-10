@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Two mirrors race in `select!`. What happens to the future that loses?",
+    "options": [
+      "Its result is printed afterwards.",
+      "It is dropped, so its remaining work is cancelled.",
+      "The program waits for it before continuing.",
+      "It keeps running in the background and its result is discarded."
+    ],
+    "answer": 1,
+    "explain": "`select!` completes with the first branch to finish and drops the others. In async Rust, dropping a future cancels it."
+  },
+  "example-2": {
+    "kind": "pick",
+    "q": "Tasks are added to a JoinSet in this order: report (slow), email (panics), thumbnail (fast). Which finished line is printed first?",
+    "options": ["`finished: report`", "`finished: thumbnail`", "`a task panicked`"],
+    "answer": 1,
+    "explain": "`join_next` returns results in completion order, not spawn order, and a panicking task is reported as an error without stopping the others."
+  }
+}

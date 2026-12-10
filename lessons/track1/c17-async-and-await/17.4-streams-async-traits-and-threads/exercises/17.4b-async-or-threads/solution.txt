@@ -1,0 +1,6 @@
+1. Threads (or rayon): pure CPU work that should use every core.
+2. Async: thousands of connections that mostly wait; one thread each
+   would waste memory.
+3. Async: the time is network waiting, so overlapping requests helps.
+4. A dedicated thread (or spawn_blocking) for compression so the UI
+   or async runtime stays responsive.

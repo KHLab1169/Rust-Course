@@ -1,0 +1,6 @@
+skipped "height": expected key=value
+skipped "depth = deep": value is not a number
+width is set to 80
+doing: review PR
+doing: fix bug
+doing: write tests

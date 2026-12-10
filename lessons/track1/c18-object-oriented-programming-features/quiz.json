@@ -1,0 +1,81 @@
+[
+  {
+    "id": "c18-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How does Rust share behaviour between types instead of inheritance?",
+    "options": ["Traits with default methods, plus composition", "Base classes", "Macros only", "It cannot"],
+    "answer": [0],
+    "explain": "Default trait methods give reuse; struct fields give composition."
+  },
+  {
+    "id": "c18-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does Vec<Box<dyn Draw>> allow that Vec<T> with T: Draw does not?",
+    "options": [
+      "Holding different types that implement Draw in one vector",
+      "Faster method calls",
+      "Storing values on the stack",
+      "Calling generic methods"
+    ],
+    "answer": [0],
+    "explain": "Trait objects erase the concrete type."
+  },
+  {
+    "id": "c18-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is the run-time cost of calling a method on a trait object?",
+    "options": [
+      "A pointer lookup in a vtable, which also prevents inlining",
+      "A heap allocation per call",
+      "Nothing at all",
+      "A thread switch"
+    ],
+    "answer": [0],
+    "explain": "This is dynamic dispatch."
+  },
+  {
+    "id": "c18-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which trait cannot be used as dyn Trait?",
+    "options": [
+      "One with a method that returns Self",
+      "One with a default method",
+      "One with a method taking &self",
+      "One implemented for String"
+    ],
+    "answer": [0],
+    "explain": "The size of Self is unknown behind a trait object."
+  },
+  {
+    "id": "c18-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What is the main benefit of encoding states as separate types?",
+    "options": [
+      "Invalid transitions become compile errors",
+      "It uses less memory",
+      "States can be added at run time",
+      "It avoids ownership"
+    ],
+    "answer": [0],
+    "explain": "Methods simply do not exist on the wrong state."
+  },
+  {
+    "id": "c18-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why does the state field use Option<Box<dyn State>> with take()?",
+    "options": [
+      "To move the old state out through a mutable reference and replace it",
+      "Because states can be null",
+      "To make the struct Copy",
+      "To avoid heap allocation"
+    ],
+    "answer": [0],
+    "explain": "take leaves None behind temporarily so the old box can be consumed."
+  }
+]

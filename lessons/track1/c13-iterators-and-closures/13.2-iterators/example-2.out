@@ -1,0 +1,4 @@
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]
+first over 1000: Some(1597)
+sum of even ones below 4 million: 4613732
+how many fit in a u64: 92

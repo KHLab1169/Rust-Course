@@ -1,0 +1,2 @@
+Plan { url: "http://localhost:3000/health", requests: 1000, concurrency: 50, timeout: 5s }
+Response { status: 200, latency: 12ms }

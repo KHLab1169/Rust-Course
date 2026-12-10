@@ -1,0 +1,18 @@
+{
+  "id": "a15",
+  "n": "A15",
+  "book": 0,
+  "title": "Software engineering practice",
+  "goal": "The skills every software team expects beyond the language: choosing data structures by cost, linked structures and ownership, querying a database, configuring and observing a service, shipping it, working through code review, and reasoning about a system's design.",
+  "resources": [
+    ["std::collections: when to use which", "https://doc.rust-lang.org/std/collections/index.html"],
+    ["Learn Rust With Entirely Too Many Linked Lists", "https://rust-unofficial.github.io/too-many-lists/"],
+    ["sqlx", "https://docs.rs/sqlx"],
+    ["rusqlite", "https://docs.rs/rusqlite"],
+    ["tracing", "https://docs.rs/tracing"],
+    ["The Twelve-Factor App", "https://12factor.net/"],
+    ["Conventional Commits", "https://www.conventionalcommits.org/"],
+    ["Google Engineering Practices: code review", "https://google.github.io/eng-practices/review/"]
+  ],
+  "lessons": ["A15.1", "A15.2", "A15.3", "A15.4", "A15.5", "A15.6"]
+}

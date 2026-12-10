@@ -1,0 +1,10 @@
+POST /tasks
+  invalid JSON            400 (axum default, wrapped into {"error": ...})
+  missing title           422 {"error":"title is required"}
+  title > 200 chars       422
+  unknown fields          ignored (documented)
+GET /tasks/abc            400 {"error":"id must be a number"}
+GET /tasks?page=999       200 {"items":[], "page":999, ...}
+PATCH /tasks/{id} {}      200, unchanged task (no-op)
+PATCH done: "yes"         422 (wrong type)
+DELETE twice              204 then 404

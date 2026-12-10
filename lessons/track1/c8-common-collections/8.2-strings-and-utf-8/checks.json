@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does Rust refuse `s[0]` on a String but allow `s.chars().nth(0)`?",
+    "options": [
+      "Indexing would copy the whole string.",
+      "Characters can take several bytes in UTF-8, so a plain number has no single meaning; `chars()` walks real characters.",
+      "Strings are stored backwards in memory.",
+      "`chars()` only works on ASCII text."
+    ],
+    "answer": 1,
+    "explain": "\"café\" is 5 bytes but 4 characters. Rust makes you say whether you want bytes (`as_bytes()`), characters (`chars()`) or a byte range slice."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How do you get the first character of a String as a `char`?",
+    "options": ["`greeting.chars().next()`", "`greeting[0]`", "`greeting.first()`", "`greeting.get(0)`"],
+    "answer": 0,
+    "explain": "`chars()` iterates over characters and `next()` returns the first one as an `Option<char>` (None for an empty string). Strings can't be indexed by an integer."
+  }
+}

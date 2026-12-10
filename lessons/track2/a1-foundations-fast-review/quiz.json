@@ -1,0 +1,76 @@
+[
+  {
+    "id": "a1-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which tool formats Rust code to the community style?",
+    "options": ["rustfmt (cargo fmt)", "clippy", "rust-analyzer", "rustdoc"],
+    "answer": [0],
+    "explain": "clippy lints, rust-analyzer powers editors, rustdoc builds docs."
+  },
+  {
+    "id": "a1-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does cargo clippy -- -D warnings do?",
+    "options": [
+      "Runs clippy and fails if any warning is reported",
+      "Deletes warnings from the code",
+      "Disables all warnings",
+      "Only shows deprecated items"
+    ],
+    "answer": [0],
+    "explain": "-D warnings denies warnings, turning them into errors."
+  },
+  {
+    "id": "a1-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does peekable() add to an iterator?",
+    "options": [
+      "A peek method to look at the next item without consuming it",
+      "Random access by index",
+      "The ability to go backwards",
+      "Parallel iteration"
+    ],
+    "answer": [0],
+    "explain": "Useful for run-length encoding and parsers."
+  },
+  {
+    "id": "a1-04",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are main reasons teams adopt Rust?",
+    "options": [
+      "Memory safety without a garbage collector",
+      "Performance close to C and C++",
+      "Data races caught at compile time",
+      "No need to learn about ownership"
+    ],
+    "answer": [0, 1, 2],
+    "explain": "Ownership is exactly what makes those guarantees possible."
+  },
+  {
+    "id": "a1-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why does a recursive enum like Expr need Box?",
+    "options": [
+      "Without indirection the type would have infinite size",
+      "Box makes it faster",
+      "Enums cannot hold structs",
+      "To make it Copy"
+    ],
+    "answer": [0],
+    "explain": "Box has a fixed pointer size."
+  },
+  {
+    "id": "a1-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "In for &n in nums where nums is &[i32], what is the type of n?",
+    "options": ["i32", "&i32", "&&i32", "usize"],
+    "answer": [0],
+    "explain": "The &n pattern dereferences each &i32."
+  }
+]

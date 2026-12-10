@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Jobs 1, 2 and 3 arrive, one is served, then job 4 arrives. What is printed?",
+    "options": [
+      "`first served: Some(3), then: [2, 1, 4]`",
+      "`first served: Some(1), then: [4, 2, 3]`",
+      "`first served: Some(1), then: [2, 3, 4]`"
+    ],
+    "answer": 2,
+    "explain": "Moving the inbox stack onto the outbox reverses it, so items leave in arrival order. Job 4 waits in the inbox until the outbox is empty."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why store the graph as indices into a Vec instead of Box pointers between nodes?",
+    "options": [
+      "Box gives each node one owner, and the cycle (mail points back to api) would need two; indices have no ownership at all.",
+      "Indices are always faster than pointers.",
+      "Vec sorts the nodes automatically.",
+      "Box cannot hold strings."
+    ],
+    "answer": 0,
+    "explain": "Single ownership cannot express cycles or shared nodes. An arena owns every node and the links are plain numbers, which also keeps nodes together in memory."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "c14",
+  "n": "14",
+  "book": 14,
+  "title": "More about Cargo and crates.io",
+  "goal": "Tune release builds, document and publish a crate, organise several crates in a workspace, and install and extend Cargo.",
+  "resources": [
+    ["Chapter 14 in the book", "https://doc.rust-lang.org/book/ch14-00-more-about-cargo.html"],
+    ["The Cargo Book, profiles", "https://doc.rust-lang.org/cargo/reference/profiles.html"],
+    ["The rustdoc book", "https://doc.rust-lang.org/rustdoc/"]
+  ],
+  "lessons": ["14.1", "14.2", "14.3"]
+}

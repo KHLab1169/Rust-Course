@@ -1,0 +1,37 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 20,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", guess.value());",
+      "options": ["50", "Ok(50)", "51"],
+      "answer": 0,
+      "explain": "It prints 50: `expect` took the Guess out of `Ok`, and `value()` reads the number. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`Percent::new` accepts 0 to 100. What does the line for the input `250` print?",
+    "options": [
+      "`  250 -> rejected: TooLarge(250)`",
+      "`  250 -> Percent(250); tip on 84.50 = 211.25`",
+      "`  250 -> rejected: NotANumber(\"250\")`",
+      "`  250 -> Percent(100); tip on 84.50 = 84.50`"
+    ],
+    "answer": 0,
+    "explain": "The value parses as a number but fails the range check in `new`, which returns a descriptive error instead of building an invalid `Percent`."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why can't code outside the module write `Percent(250)`?",
+    "options": [
+      "`Percent` must be built with `Default`.",
+      "Tuple structs can never be built with literals.",
+      "The tuple field is private, so the only way to build a Percent is `Percent::new`, which validates.",
+      "250 doesn't fit in a `u8`."
+    ],
+    "answer": 2,
+    "explain": "A private field makes the constructor private too. Validation in `new` then guarantees that every `Percent` in the program holds a valid value."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "bug": "fn longest(words: Vec<String>) -> String {\n    let mut best = String::new();\n    for word in words {\n        if word.len() >= best.len() {\n            best = word;\n        }\n    }\n    best\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "fn longest(words: Vec<String>) -> String {\n    let mut best = String::new();\n    for word in words {\n        if word.len() >= best.len() {\n            best = word;\n        }\n    }\n    best\n}\n",
+    "fn longest(words: Vec<String>) -> String {\n    let mut best = String::new();\n    for word in words {\n        if word.len() > best.len() {\n            best.push_str(&word);\n        }\n    }\n    best\n}\n"
+  ]
+}

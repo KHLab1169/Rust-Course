@@ -1,0 +1,14 @@
+{
+  "id": "a1",
+  "n": "A01",
+  "book": 0,
+  "title": "Foundations, fast review",
+  "goal": "Check that the Track 1 basics are solid, set up a professional toolchain, and write small correct programs quickly.",
+  "resources": [
+    ["roadmap.sh/rust", "https://roadmap.sh/rust"],
+    ["Rust Playground", "https://play.rust-lang.org/"],
+    ["rust-analyzer", "https://rust-analyzer.github.io/"],
+    ["Rust by Example", "https://doc.rust-lang.org/rust-by-example/"]
+  ],
+  "lessons": ["A1.1", "A1.2", "A1.3"]
+}

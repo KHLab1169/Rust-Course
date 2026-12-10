@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "How many `Cargo.lock` files does a workspace with two members have?",
+    "options": [
+      "One per member",
+      "None: workspaces don't use lock files",
+      "One, at the workspace root",
+      "One per dependency"
+    ],
+    "answer": 2,
+    "explain": "A workspace shares a single lock file and a single `target/` folder, so all members agree on dependency versions and reuse each other's build output."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How does a binary member of a workspace depend on a library member?",
+    "options": [
+      "Automatically: every member sees every other member.",
+      "By publishing the library to crates.io first.",
+      "By copying the library's source into its folder.",
+      "With a path dependency, such as `add_one = { path = \"../add_one\" }`."
+    ],
+    "answer": 3,
+    "explain": "Members don't depend on each other implicitly; a path dependency in Cargo.toml declares the relationship, and Cargo builds them together."
+  }
+}

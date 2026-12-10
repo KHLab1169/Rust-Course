@@ -1,0 +1,4 @@
+no cycle: Ada alone
+  freeing Ada
+cycle: Ben strong = 2, Cy strong = 2
+end of main: Ben and Cy were never freed (a leak)

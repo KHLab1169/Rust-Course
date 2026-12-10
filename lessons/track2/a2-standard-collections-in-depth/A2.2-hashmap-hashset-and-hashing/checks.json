@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What do you need to use your own `Seat` struct as a HashMap key?",
+    "options": [
+      "Nothing: any struct can be a key.",
+      "Implement `Display`.",
+      "Derive `Debug` and `Clone`.",
+      "Derive `Hash`, `PartialEq` and `Eq`."
+    ],
+    "answer": 3,
+    "explain": "The map hashes keys to find a bucket and compares them for equality, so it needs `Hash` and `Eq` that agree with each other."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Two values compare equal but hash differently. What happens with a HashSet?",
+    "options": [
+      "Lookups work, but more slowly.",
+      "The set merges them automatically.",
+      "The compiler rejects the program.",
+      "Lookups fail: the set can't find an equal value because it searches the wrong bucket."
+    ],
+    "answer": 3,
+    "explain": "The rule is that equal values must have equal hashes. Normalising data in a constructor and deriving both traits keeps them consistent."
+  }
+}

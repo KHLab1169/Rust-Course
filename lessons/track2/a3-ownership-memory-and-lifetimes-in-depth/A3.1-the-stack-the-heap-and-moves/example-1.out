@@ -1,0 +1,6 @@
+u8 1, i32 4, f64 8, char 4, bool 1
+String 24, Vec<u64> 24, &str 16, &[u8] 16
+Box<u64> 8, &u64 8, Option<Box<u64>> 8, Option<u64> 16
+Shape enum 24 (largest variant + tag)
+heap buffer unchanged by the move: true
+boxing moves the 24-byte header to the heap; data still at the same place: true

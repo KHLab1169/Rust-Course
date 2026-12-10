@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Where does the compiler look for `mod hosting;` declared inside `src/front_of_house.rs`?",
+    "options": [
+      "`src/lib/hosting.rs`",
+      "`src/hosting.rs`",
+      "`src/front_of_house/hosting.rs`",
+      "`src/front_of_house.rs/hosting`"
+    ],
+    "answer": 2,
+    "explain": "A child module's file lives in a folder named after its parent. The path in code, `crate::front_of_house::hosting`, matches the folders."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "If you move an inline `mod hosting { ... }` into its own file, what changes for code that calls it?",
+    "options": [
+      "Callers must add `use file::hosting`.",
+      "Nothing: the module path stays exactly the same.",
+      "The functions become private.",
+      "Callers must use `crate::files::hosting`."
+    ],
+    "answer": 1,
+    "explain": "Inline modules and file modules produce the same tree. Splitting files is purely organisational, so no calling code changes."
+  }
+}

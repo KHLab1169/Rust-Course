@@ -1,0 +1,13 @@
+{
+  "id": "a4",
+  "n": "A04",
+  "book": 0,
+  "title": "Error handling design",
+  "goal": "Design error types that callers can act on, use thiserror in libraries and anyhow in applications, and add context to failures.",
+  "resources": [
+    ["std::error::Error", "https://doc.rust-lang.org/std/error/trait.Error.html"],
+    ["thiserror", "https://docs.rs/thiserror"],
+    ["anyhow", "https://docs.rs/anyhow"]
+  ],
+  "lessons": ["A4.1", "A4.2", "A4.3"]
+}

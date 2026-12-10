@@ -1,0 +1,11 @@
+1. String owns its text on the heap and can grow; &str is a borrowed view into text owned by someone else, such as a String or a literal. Functions usually take &str so they accept both.
+
+2. Box puts one value on the heap with a single owner, for recursive types or large values. Rc shares ownership inside one thread; Arc does the same across threads using atomic counts, so it costs a little more.
+
+3. Send means a value can be moved to another thread; Sync means it can be shared between threads by reference. Rc is neither, Arc<Mutex<T>> is both, and the compiler checks this when you spawn threads.
+
+4. Return Result for failures a caller can expect and handle, such as bad input or a missing file. Panic for bugs, where continuing would be wrong, such as a broken invariant inside your own code.
+
+5. Generics are resolved at compile time and are fastest, but every item must have the same type. Trait objects allow mixing types in one collection at the cost of an indirect call, so I use them for plugin lists and generics elsewhere.
+
+STAR: Situation: a release candidate passed every functional test. Task: I owned the final regression pass. Action: I added a test that ran the import with a file twice the usual size and found the progress screen froze; I reduced it to a minimal case, filed it with the steps and a timing comparison, and worked with the developer to confirm the fix. Result: the fix shipped before release, and the large-file test became part of the regression suite.

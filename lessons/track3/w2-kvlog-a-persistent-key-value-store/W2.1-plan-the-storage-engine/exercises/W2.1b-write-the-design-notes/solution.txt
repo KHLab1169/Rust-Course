@@ -1,0 +1,10 @@
+# kvlog design
+Log: append-only file of records [crc][kind][klen][vlen][key][value].
+Index: HashMap<Vec<u8>, u64> from key to the offset of its latest Set.
+Startup: read records from offset 0, applying Set and Remove to the
+index; stop at the first torn or corrupt record and truncate there.
+Get: look up the offset, seek, decode one record.
+Compaction: when dead bytes exceed 50% of the file, write every live
+key to kvlog.compact, fsync it, rename it over kvlog.data, reopen.
+Durability: set returns after write_all; with --sync it also calls
+sync_data, surviving power loss at the cost of speed.

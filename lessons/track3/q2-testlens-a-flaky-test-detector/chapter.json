@@ -1,0 +1,13 @@
+{
+  "id": "q2",
+  "n": "Q2",
+  "book": 0,
+  "title": "testlens: a flaky test detector",
+  "goal": "Parse JUnit XML test reports from many CI runs, compute pass rates per test, flag flaky tests and slowest suites, and print a report a QA lead can act on.",
+  "resources": [
+    ["roxmltree", "https://docs.rs/roxmltree"],
+    ["JUnit XML format overview", "https://github.com/testmoapp/junitxml"],
+    ["walkdir", "https://docs.rs/walkdir"]
+  ],
+  "lessons": ["Q2.1", "Q2.2", "Q2.3"]
+}

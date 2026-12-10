@@ -1,0 +1,14 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "The secret is \"s3cr3t-token\". Which guess takes the most steps with the early-exit comparison?",
+    "options": [
+      "\"s3cr9t-token\", because it differs in the middle",
+      "\"x3cr3t-token\", because it is longest",
+      "\"s3cr3t-tokex\", because its first 11 bytes are right",
+      "All guesses take the same number of steps"
+    ],
+    "answer": 2,
+    "explain": "Early exit stops at the first wrong byte, so more correct leading bytes means more time. That timing difference is the leak; the constant-time version takes 12 steps for every guess."
+  }
+}

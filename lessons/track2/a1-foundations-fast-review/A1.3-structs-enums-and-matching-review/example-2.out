@@ -1,0 +1,12 @@
+error[E0004]: non-exhaustive patterns: `&Payment::GiftCard(_)` not covered
+  --> main.rs:8:11
+   |
+ 8 |     match p {
+   |           ^ pattern `&Payment::GiftCard(_)` not covered
+   |
+  --> main.rs:1:6
+   |
+ 1 | enum Payment {
+   |      ^^^^^^^
+ 4 |     GiftCard(u32),
+  ...

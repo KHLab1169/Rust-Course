@@ -1,0 +1,8 @@
+{
+  "bug": "fn bmi(weight_kg: f64, height_m: f64) -> f64 {\n    weight_kg / (height_m * height_m)\n}\n\nfn bmi_category(weight_kg: f64, height_m: f64) -> &'static str {\n    let value = bmi(weight_kg, height_m);\n    if value < 18.5 {\n        \"underweight\"\n    } else if value <= 25.0 {\n        \"normal\"\n    } else if value < 30.0 {\n        \"overweight\"\n    } else {\n        \"obese\"\n    }\n}\n",
+  "bugLine": 9,
+  "mutants": [
+    "fn bmi(weight_kg: f64, height_m: f64) -> f64 {\n    weight_kg / (height_m * height_m)\n}\n\nfn bmi_category(weight_kg: f64, height_m: f64) -> &'static str {\n    let value = bmi(weight_kg, height_m);\n    if value < 18.5 {\n        \"underweight\"\n    } else if value <= 25.0 {\n        \"normal\"\n    } else if value < 30.0 {\n        \"overweight\"\n    } else {\n        \"obese\"\n    }\n}\n",
+    "fn bmi(weight_kg: f64, height_m: f64) -> f64 {\n    weight_kg / height_m * height_m\n}\n\nfn bmi_category(weight_kg: f64, height_m: f64) -> &'static str {\n    let value = bmi(weight_kg, height_m);\n    if value < 18.5 {\n        \"underweight\"\n    } else if value < 25.0 {\n        \"normal\"\n    } else if value < 30.0 {\n        \"overweight\"\n    } else {\n        \"obese\"\n    }\n}\n"
+  ]
+}

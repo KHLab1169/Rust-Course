@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Which of these uses a pattern?",
+    "options": [
+      "All of them: `let (a, b) = pair;`, `for (i, x) in v.iter().enumerate()`, and `fn f(&(x, y): &(i32, i32))`.",
+      "Only `let` statements.",
+      "Only `match` arms.",
+      "Only `if let` and `while let`."
+    ],
+    "answer": 0,
+    "explain": "Patterns appear in `let`, function parameters, `for` loops, closures, `match`, `if let` and `while let`, with the same syntax everywhere."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How can you bind the name from an `Option<&str>` with `let` when `None` is possible?",
+    "options": [
+      "`let Some(name) = maybe else { return; };`",
+      "`let Some(name) = maybe;`",
+      "`let name = maybe as Some;`",
+      "`let Some(name) = maybe.unwrap_or_none();`"
+    ],
+    "answer": 0,
+    "explain": "A plain `let` needs an irrefutable pattern. `let ... else` says what to do when the pattern doesn't match, so the binding is guaranteed afterwards."
+  }
+}

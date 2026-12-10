@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What should an accept loop do with each new connection?",
+    "options": [
+      "Start a new OS thread for every byte read.",
+      "Close it immediately and reopen it in a task.",
+      "Spawn a task per connection, so one slow client doesn't block the others.",
+      "Handle it fully before accepting the next one."
+    ],
+    "answer": 2,
+    "explain": "Tasks are cheap, so thousands of mostly idle connections can be served concurrently."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "A client writes \"hello\", \"world\" and \"again\" in three separate writes, then closes. What does the server receive?",
+    "options": [
+      "`server received one undelimited stream: \"helloworldagain\"`",
+      "`server received one undelimited stream: \"hello world again\"`",
+      "`server received one undelimited stream: \"hello\"`"
+    ],
+    "answer": 0,
+    "explain": "TCP is a byte stream with no message boundaries, which is why protocols frame their messages with newlines or length prefixes."
+  }
+}

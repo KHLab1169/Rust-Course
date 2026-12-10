@@ -1,0 +1,8 @@
+error[E0038]: the trait `Clone` is not dyn compatible
+ --> main.rs:2:28
+  |
+2 |     let items: Vec<Box<dyn Clone>> = Vec::new();
+  |                            ^^^^^ `Clone` is not dyn compatible
+  |
+  = note: the trait is not dyn compatible because it requires `Self: Sized`
+  = note: for a trait to be dyn compatible it needs to allow building a vtable

@@ -1,0 +1,76 @@
+[
+  {
+    "id": "a9-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which fragment specifier matches any single token tree?",
+    "options": ["tt", "expr", "ident", "ty"],
+    "answer": [0],
+    "explain": "tt is the most flexible and is used for munching."
+  },
+  {
+    "id": "a9-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why must a procedural macro live in its own crate?",
+    "options": [
+      "It runs inside the compiler at build time, so it is compiled separately with proc-macro = true",
+      "For licensing reasons",
+      "Because it uses unsafe code",
+      "It does not; it can be in any crate"
+    ],
+    "answer": [0],
+    "explain": "The compiler loads proc-macro crates as plugins."
+  },
+  {
+    "id": "a9-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does $crate refer to inside an exported macro_rules macro?",
+    "options": [
+      "The crate where the macro is defined",
+      "The crate where it is used",
+      "The standard library",
+      "The current module"
+    ],
+    "answer": [0],
+    "explain": "It keeps paths correct wherever the macro is invoked."
+  },
+  {
+    "id": "a9-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does macro hygiene prevent?",
+    "options": [
+      "Variables created inside a macro clashing with the caller's variables",
+      "Macros calling other macros",
+      "Using macros in tests",
+      "Recursion in macros"
+    ],
+    "answer": [0],
+    "explain": "Names introduced by the macro live in their own syntax context."
+  },
+  {
+    "id": "a9-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which tools help when writing procedural macros?",
+    "options": ["syn", "quote", "cargo expand", "rustfmt only"],
+    "answer": [0, 1, 2],
+    "explain": "syn parses, quote generates, cargo expand shows the result."
+  },
+  {
+    "id": "a9-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "When is a macro a better choice than a function?",
+    "options": [
+      "When you need to generate items such as types, impls or tests",
+      "When you need to add two numbers",
+      "Whenever code repeats twice",
+      "When you want better error messages"
+    ],
+    "answer": [0],
+    "explain": "Functions give better errors and tooling; macros generate code."
+  }
+]

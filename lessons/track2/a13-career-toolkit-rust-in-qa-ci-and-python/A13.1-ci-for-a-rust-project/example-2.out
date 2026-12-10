@@ -1,0 +1,4 @@
+format  cargo fmt --all --check
+lint    cargo clippy --all-targets -- -D warnings
+test    cargo test --quiet
+3 steps, stop at the first failure

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "How big is a `&dyn Draw` compared with a `&Button` (8 bytes)?",
+    "options": [
+      "`a &dyn Draw is 24 bytes (data pointer + vtable pointer), a &Button 8`",
+      "`a &dyn Draw is 8 bytes (data pointer + vtable pointer), a &Button 8`",
+      "`a &dyn Draw is 16 bytes (data pointer + vtable pointer), a &Button 8`"
+    ],
+    "answer": 2,
+    "explain": "A trait object reference is a fat pointer: one pointer to the data and one to the vtable of methods for its concrete type."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why can't `Clone` be used as `dyn Clone`?",
+    "options": [
+      "Trait objects can't have methods at all.",
+      "Clone is only for numbers.",
+      "Clone has too many methods.",
+      "`clone` returns `Self`, a concrete type that a vtable can't describe."
+    ],
+    "answer": 3,
+    "explain": "A trait object hides the concrete type, so methods that return or take `Self` by value can't be called through it."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "`kvlog get user:2` is run, but the key doesn't exist. What exit code does the CLI return?",
+    "options": [
+      "`$ kvlog get user:2               exit 0  [stderr] kvlog: key \"user:2\" not found`",
+      "`$ kvlog get user:2               exit 1  [stderr] kvlog: key \"user:2\" not found`",
+      "`$ kvlog get user:2               exit 0`"
+    ],
+    "answer": 1,
+    "explain": "A missing key exits with 1 and prints to stderr, so scripts can test for it with `if kvlog get ...` without the message polluting stdout."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In the benchmark, how does `set` with `sync_data` compare with `set` without it?",
+    "options": [
+      "Twice as slow.",
+      "Faster, because the OS cache is bypassed.",
+      "About the same speed.",
+      "It is roughly 200 times slower, because each write waits for the disk."
+    ],
+    "answer": 3,
+    "explain": "fsync waits until data is on the physical disk. That's the price of durability, which is why stores let users choose."
+  }
+}

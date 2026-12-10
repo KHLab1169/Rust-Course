@@ -1,0 +1,10 @@
+error[E0507]: cannot move out of `self.log` which is behind a mutable reference
+ --> main.rs:7:9
+  |
+7 |         self.log
+  |         ^^^^^^^^ move occurs because `self.log` has type `Vec<String>`, which does not implement the `Copy` trait
+  |
+help: consider cloning the value if the performance cost is acceptable
+  |
+7 |         self.log.clone()
+  |                 ++++++++

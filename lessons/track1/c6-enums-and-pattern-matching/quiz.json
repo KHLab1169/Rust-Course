@@ -1,0 +1,92 @@
+[
+  {
+    "id": "c6-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is wrong with this match?",
+    "options": [
+      "It is not exhaustive because None is not handled",
+      "Some(n) needs a type",
+      "match cannot be used on Option",
+      "Nothing"
+    ],
+    "answer": [0],
+    "explain": "match must cover every possibility, including None.",
+    "code": "let x: Option<i32> = Some(3);\nmatch x {\n    Some(n) => println!(\"{n}\"),\n}"
+  },
+  {
+    "id": "c6-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why can you not add an Option<i32> to an i32 directly?",
+    "options": [
+      "They are different types; you must handle None first",
+      "Option is always heap allocated",
+      "i32 does not implement Add",
+      "You need to clone the Option"
+    ],
+    "answer": [0],
+    "explain": "The type system forces you to deal with the missing case."
+  },
+  {
+    "id": "c6-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does the pattern other match in match roll { 3 => ..., other => ... }?",
+    "options": [
+      "Any value not matched earlier and binds it to other",
+      "Only the value 0",
+      "Nothing; it is a syntax error",
+      "Only negative numbers"
+    ],
+    "answer": [0],
+    "explain": "A variable name as a pattern matches anything and binds it."
+  },
+  {
+    "id": "c6-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What must the else block of a let...else do?",
+    "options": [
+      "Diverge, for example with return, break, continue or panic!",
+      "Provide a default value",
+      "Nothing special",
+      "Print an error"
+    ],
+    "answer": [0],
+    "explain": "The else branch cannot fall through, because the binding would not exist."
+  },
+  {
+    "id": "c6-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which can an enum variant hold?",
+    "options": ["Nothing", "Unnamed fields like a tuple", "Named fields like a struct", "Another enum"],
+    "answer": [0, 1, 2, 3],
+    "explain": "Variants can be unit-like, tuple-like or struct-like and hold any types."
+  },
+  {
+    "id": "c6-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does this print?",
+    "options": ["14", "7", "none", "Some(14)"],
+    "answer": [0],
+    "explain": "The pattern binds n to 7.",
+    "code": "let v = Some(7);\nif let Some(n) = v {\n    println!(\"{}\", n * 2);\n} else {\n    println!(\"none\");\n}"
+  },
+  {
+    "id": "c6-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "When is if let a better choice than match?",
+    "options": [
+      "When you only care about one pattern and can ignore the rest",
+      "When you need exhaustiveness checking",
+      "When matching integers",
+      "Never"
+    ],
+    "answer": [0],
+    "explain": "if let is shorter but gives up the exhaustiveness check."
+  }
+]

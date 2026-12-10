@@ -1,0 +1,95 @@
+[
+  {
+    "id": "c16-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does a closure passed to thread::spawn usually need move?",
+    "options": [
+      "The thread may outlive the variables it would borrow",
+      "Threads cannot read variables at all",
+      "move makes the thread start faster",
+      "It is required for join to work"
+    ],
+    "answer": [0],
+    "explain": "Ownership guarantees the data lives as long as the thread needs it."
+  },
+  {
+    "id": "c16-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "When does iterating over a channel receiver end?",
+    "options": ["When every sender has been dropped", "After the first message", "After a timeout", "Never"],
+    "answer": [0],
+    "explain": "The channel closes when no senders remain."
+  },
+  {
+    "id": "c16-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What unlocks a Mutex in Rust?",
+    "options": [
+      "Dropping the MutexGuard returned by lock",
+      "Calling unlock",
+      "The end of the program",
+      "Calling join on the thread"
+    ],
+    "answer": [0],
+    "explain": "The guard unlocks in its Drop implementation."
+  },
+  {
+    "id": "c16-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why can you not use Rc<T> with threads?",
+    "options": [
+      "Its reference count is not updated atomically, so it is not Send",
+      "It is too slow",
+      "It can only hold integers",
+      "Threads cannot hold pointers"
+    ],
+    "answer": [0],
+    "explain": "Arc uses atomic operations and is the thread-safe replacement."
+  },
+  {
+    "id": "c16-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does thread::scope allow that thread::spawn does not?",
+    "options": [
+      "Threads that borrow local variables without move",
+      "Threads that run forever",
+      "Threads without join",
+      "More than 8 threads"
+    ],
+    "answer": [0],
+    "explain": "The scope waits for its threads, so borrows stay valid."
+  },
+  {
+    "id": "c16-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which can Rust's type system not prevent?",
+    "options": [
+      "Deadlocks",
+      "Data races",
+      "Logic races such as checking then acting in two separate lock scopes",
+      "Sending an Rc to another thread"
+    ],
+    "answer": [0, 2],
+    "explain": "Data races and sending non-Send types are compile errors; deadlocks and logic races are design issues."
+  },
+  {
+    "id": "c16-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does it mean for a type to be Sync?",
+    "options": [
+      "A shared reference to it can be used from several threads",
+      "It can be sent to another thread",
+      "It synchronises its own clocks",
+      "It implements Mutex"
+    ],
+    "answer": [0],
+    "explain": "T is Sync if &T is Send."
+  }
+]

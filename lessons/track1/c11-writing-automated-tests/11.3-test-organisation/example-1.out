@@ -1,0 +1,4 @@
+running 2 tests
+test pricing::tests::private_tax_rounds_to_nearest_cent ... ok
+test pricing::tests::public_total ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

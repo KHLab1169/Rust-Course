@@ -1,0 +1,2 @@
+true false
+CaseResult { id: "login::sso", verdict: Skipped, seconds: 0.91 }

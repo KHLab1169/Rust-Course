@@ -1,0 +1,12 @@
+error[E0382]: borrow of moved value: `payload`
+ --> main.rs:8:40
+  |
+6 |     let payload = vec![1, 2, 3];
+  |         ------- move occurs because `payload` has type `Vec<u8>`, which does not implement the `Copy` trait
+7 |     let n = consume(payload);
+  |                     ------- value moved here
+8 |     println!("{n} bytes; first is {}", payload[0]);
+  |                                        ^^^^^^^ value borrowed here after move
+  |
+ --> main.rs:1:18
+  ...

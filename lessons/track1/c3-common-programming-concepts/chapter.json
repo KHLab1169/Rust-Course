@@ -1,0 +1,12 @@
+{
+  "id": "c3",
+  "n": "03",
+  "book": 3,
+  "title": "Common programming concepts",
+  "goal": "Use variables, constants, the built-in scalar and compound types, functions and control flow with confidence.",
+  "resources": [
+    ["Chapter 3 in the book", "https://doc.rust-lang.org/book/ch03-00-common-programming-concepts.html"],
+    ["Rust by Example, primitives", "https://doc.rust-lang.org/rust-by-example/primitives.html"]
+  ],
+  "lessons": ["3.1", "3.2", "3.3", "3.4", "3.5"]
+}

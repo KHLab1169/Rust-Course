@@ -1,0 +1,9 @@
+error[E0382]: borrow of moved value: `message`
+ --> main.rs:9:26
+  |
+7 |         let message = String::from("report ready");
+  |             ------- move occurs because `message` has type `String`, which does not implement the `Copy` trait
+8 |         tx.send(message).unwrap();
+  |                 ------- value moved here
+9 |         println!("sent: {message}");
+  |                          ^^^^^^^ value borrowed here after move

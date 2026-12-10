@@ -1,0 +1,2 @@
+property failed: average 0 outside [2106473266, 2188494030]
+minimal input after shrinking: 2 values, sum overflows u32: true

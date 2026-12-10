@@ -1,0 +1,26 @@
+[package]
+name = "lifewasm"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "s"        # optimise for size ("z" is smaller still, sometimes slower)
+lto = true             # remove unused code across crates
+codegen-units = 1      # better optimisation, slower build
+panic = "abort"        # no unwinding tables
+
+# $ wasm-pack build --target web --dev && ls -lh pkg/*.wasm
+# -rw-r--r-- 1 kev kev 1.4M lifewasm_bg.wasm        <- debug build
+# $ wasm-pack build --target web --release && ls -lh pkg/*.wasm
+# -rw-r--r-- 1 kev kev  16K lifewasm_bg.wasm        <- release + size settings + wasm-opt
+# $ twiggy top -n 3 pkg/lifewasm_bg.wasm
+#  Shallow Bytes │ Item
+#           4873 │ lifewasm::Universe::tick
+#           2210 │ data[0]
+#           1532 │ wasm_bindgen::externref table

@@ -1,0 +1,14 @@
+testlens: 20 runs, 412 test cases, 8,180 results
+Overall pass rate: 97.8%
+
+Flaky (passed and failed on the same code):
+  checkout::apply_coupon        fails 6/20  (30%)
+  search::autocomplete_latency  fails 2/20  (10%)
+
+Always failing:
+  payments::refund_partial      fails 20/20
+
+Slowest (average):
+  e2e::full_signup_flow         41.2 s
+  e2e::checkout_guest           33.9 s
+  ...

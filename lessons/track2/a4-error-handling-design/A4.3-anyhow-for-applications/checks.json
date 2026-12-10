@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Which anyhow macro returns an error early when a condition is false?",
+    "options": [
+      "`ensure!(workers <= 64, \"...\")`",
+      "`bail!(workers <= 64)`",
+      "`anyhow!(workers <= 64)`",
+      "`context!(workers <= 64)`"
+    ],
+    "answer": 0,
+    "explain": "`ensure!(cond, msg)` returns an error when the condition is false. `bail!(msg)` returns an error unconditionally, and `anyhow!` just builds one."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "`main` returns `anyhow::Result` and fails with context \"could not start the server\" over \"APP_PORT is not set\". What is the first line printed?",
+    "options": [
+      "`Error: APP_PORT is not set`",
+      "`Error: could not start the server`",
+      "`could not start the server: environment variable not found`",
+      "`thread 'main' panicked at main.rs`"
+    ],
+    "answer": 1,
+    "explain": "Returning an error from `main` prints \"Error:\" with the outermost context, followed by a \"Caused by:\" list down to the root cause."
+  }
+}

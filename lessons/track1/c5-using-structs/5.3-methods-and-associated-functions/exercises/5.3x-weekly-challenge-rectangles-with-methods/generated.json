@@ -1,0 +1,8 @@
+{
+  "bug": "struct Rect {\n    width: u32,\n    height: u32,\n}\n\nimpl Rect {\n    pub fn area(&self) -> u32 {\n        self.width * self.height\n    }\n\n    pub fn perimeter(&self) -> u32 {\n        self.width + self.height\n    }\n\n    pub fn can_hold(&self, other: &Rect) -> bool {\n        self.width > other.width && self.height > other.height\n    }\n\n    pub fn square(size: u32) -> Rect {\n        Rect { width: size, height: size }\n    }\n}\n",
+  "bugLine": 12,
+  "mutants": [
+    "struct Rect {\n    width: u32,\n    height: u32,\n}\n\nimpl Rect {\n    pub fn area(&self) -> u32 {\n        self.width * self.height\n    }\n\n    pub fn perimeter(&self) -> u32 {\n        self.width + self.height\n    }\n\n    pub fn can_hold(&self, other: &Rect) -> bool {\n        self.width > other.width && self.height > other.height\n    }\n\n    pub fn square(size: u32) -> Rect {\n        Rect { width: size, height: size }\n    }\n}\n",
+    "struct Rect {\n    width: u32,\n    height: u32,\n}\n\nimpl Rect {\n    pub fn area(&self) -> u32 {\n        self.width * self.height\n    }\n\n    pub fn perimeter(&self) -> u32 {\n        2 * (self.width + self.height)\n    }\n\n    pub fn can_hold(&self, other: &Rect) -> bool {\n        self.width >= other.width && self.height >= other.height\n    }\n\n    pub fn square(size: u32) -> Rect {\n        Rect { width: size, height: size }\n    }\n}\n"
+  ]
+}

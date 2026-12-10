@@ -1,0 +1,3 @@
+leaf parent = None
+leaf parent = Some(5)
+branch strong = 1, weak = 1

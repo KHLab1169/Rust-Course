@@ -1,0 +1,6 @@
+$ cargo clippy
+warning: unneeded `return` statement
+warning: redundant clone
+$ cargo clippy --fix --allow-dirty
+$ cargo clippy -- -D warnings
+    Finished `dev` profile ... (no warnings)

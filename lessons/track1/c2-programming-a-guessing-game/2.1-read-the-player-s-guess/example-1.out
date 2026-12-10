@@ -1,0 +1,4 @@
+Guess the number! Please input your guess.
+You guessed:   42
+
+read 5 bytes; debug form "  42\n"; trimmed "42"

@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "How do you run only the tests marked `#[ignore]`?",
+    "options": [
+      "`cargo test -- --show-output`",
+      "`cargo test -- --ignored`",
+      "`cargo test --ignored`",
+      "`cargo test --all`"
+    ],
+    "answer": 1,
+    "explain": "Options after `--` go to the test binary, and `--ignored` selects only ignored tests. `--include-ignored` runs everything."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In `cargo test add -- --show-output`, what is `add`?",
+    "options": [
+      "A feature to enable.",
+      "A filter: only tests whose names contain \"add\" run.",
+      "The name of the crate to test.",
+      "The name of a test file in `tests/`."
+    ],
+    "answer": 1,
+    "explain": "A plain word before `--` filters tests by name. The output reports how many tests were filtered out."
+  }
+}

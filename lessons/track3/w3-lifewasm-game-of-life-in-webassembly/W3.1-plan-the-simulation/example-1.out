@@ -1,0 +1,5 @@
+#...#   neighbours [3, 2, 0, 2, 3]
+.....   neighbours [2, 1, 0, 1, 2]
+.....   neighbours [2, 1, 0, 1, 2]
+#...#   neighbours [3, 2, 0, 2, 3]
+cell (1, 2) lives at index 7 of 20

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "The attacker fails six times within 15 seconds, with the rule at 5 failures per 60 s. How many alerts are printed?",
+    "options": [
+      "`ALERT 203.0.113.9: 6 failures in 14 s`",
+      "`ALERT 203.0.113.9: 5 failures in 11 s`",
+      "`ALERT 198.51.100.7: 1 failures in 0 s`"
+    ],
+    "answer": 1,
+    "explain": "The fifth failure raises one alert, and the sixth is part of the same burst, so the detector stays quiet. Kev's single mistake was cleared by his successful login."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "With a 10-second window, failures at t=0 and t=5 are stored. Is the t=0 failure still counted at t=10?",
+    "options": [
+      "It depends on the IP address.",
+      "Yes: events never expire until a success.",
+      "No: the test defines an event exactly W seconds old as expired.",
+      "Yes: it expires only at t=11."
+    ],
+    "answer": 2,
+    "explain": "The detector pops timestamps where `ts - t >= window`. The test documents that boundary decision so it can't change by accident."
+  }
+}

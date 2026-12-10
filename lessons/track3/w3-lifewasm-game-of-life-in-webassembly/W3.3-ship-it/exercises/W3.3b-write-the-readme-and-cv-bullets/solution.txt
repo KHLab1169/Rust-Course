@@ -1,0 +1,19 @@
+# lifewasm
+Conway's Game of Life in Rust, compiled to WebAssembly.
+**Live demo:** https://your-name.github.io/lifewasm
+
+![glider gun](docs/glider-gun.gif)
+
+## How it works
+The universe lives in Rust; each frame JavaScript calls tick() and
+draws straight from WASM memory through a Uint8Array view, so no
+data is copied across the boundary.
+
+## Build
+    cargo test
+    wasm-pack build --release --target web --out-dir www/pkg
+    python -m http.server -d www
+
+## Tests
+Blinker and glider patterns are checked natively against their
+known periods.

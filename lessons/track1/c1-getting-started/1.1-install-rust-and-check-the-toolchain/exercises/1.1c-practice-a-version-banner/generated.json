@@ -1,0 +1,8 @@
+{
+  "bug": "fn version_banner(major: u32, minor: u32, patch: u32) -> String {\n    format!(\"Rust {major}.{patch}.{minor}\")\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn version_banner(major: u32, minor: u32, patch: u32) -> String {\n    format!(\"Rust {major}.{patch}.{minor}\")\n}\n",
+    "fn version_banner(major: u32, minor: u32, patch: u32) -> String {\n    format!(\"rust {major}.{minor}.{patch}\")\n}\n"
+  ]
+}

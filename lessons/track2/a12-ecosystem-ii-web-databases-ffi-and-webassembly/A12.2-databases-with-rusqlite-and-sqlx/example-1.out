@@ -1,0 +1,4 @@
+Bug { id: 1, title: "Crash on save", severity: 1, assignee: Some("ada") }
+Bug { id: 3, title: "Slow search", severity: 2, assignee: Some("bo") }
+unassigned: 1
+severity 9 rejected: CHECK constraint failed: severity BETWEEN 1 AND 4

@@ -1,0 +1,5 @@
+"" -> None ok
+"a" -> Some('a') ok
+"aabbc" -> Some('c') ok
+"abab" -> None ok
+"éaé" -> Some('a') ok

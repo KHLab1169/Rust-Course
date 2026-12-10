@@ -1,0 +1,15 @@
+use hello::ThreadPool;
+use std::net::TcpListener;
+
+fn main() {
+    let limit: usize = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
+    let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
+    let pool = ThreadPool::new(4);
+    let mut served = 0;
+    for stream in listener.incoming().take(limit) {
+        let stream = stream.unwrap();
+        served += 1;
+        pool.execute(|| handle_connection(stream));
+    }
+    println!("Served {served} connections. Shutting down.");
+} // pool dropped here: every worker finishes and is joined

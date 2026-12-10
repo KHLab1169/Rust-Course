@@ -1,0 +1,46 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 32,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", p.distance_from_origin());",
+      "options": ["5.0", "10", "6", "5"],
+      "answer": 3,
+      "explain": "It prints 5. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 33,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?}\", Point { x: 5, y: 10.4 }.mixup(Point { x: \"Hello\", y: 'c' }));",
+      "options": ["Point { x: 6, y: 'c' }", "100 y", "Point { x: 5, y: 'c' }"],
+      "answer": 2,
+      "explain": "It prints Point { x: 5, y: 'c' }. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "Why can't you call `distance_from_origin()` on a `Point<i32>`?",
+    "options": [
+      "The method is private.",
+      "`Point<i32>` is not a valid type.",
+      "Integers can't be squared.",
+      "The method is defined only in `impl Point<f64>`, so it exists only for float points."
+    ],
+    "answer": 3,
+    "explain": "An `impl` block for a concrete type (`Point<f64>`) adds methods only to that type, while `impl<T> Point<T>` adds them to all points."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does the bound `T: PartialOrd` let `largest` do?",
+    "options": [
+      "Print `T` values with `{}`.",
+      "Compare two `T` values with `>` and `<`.",
+      "Copy `T` values freely.",
+      "Add two `T` values together."
+    ],
+    "answer": 1,
+    "explain": "A generic function may only use what its bounds promise. `PartialOrd` provides comparison; printing would need `Display`, copying `Copy`, adding `Add`."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 13,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"x = {x}, y = {y}, spaces = {spaces}, hour = {SECONDS_PER_HOUR}s\");",
+      "options": [
+        "x = 10, y = 7, spaces = 3, hour = 3600s",
+        "x = 10, y = 6, spaces = 3, hour = 3600s",
+        "x = 11, y = 6, spaces = 3, hour = 3600s"
+      ],
+      "answer": 1,
+      "explain": "It prints x = 10, y = 6, spaces = 3, hour = 3600s. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "After the inner block ends, what does the last line print?",
+    "options": ["`outer x: 10`", "`outer x: 50`", "`outer x: 0`", "`outer x: 5`"],
+    "answer": 3,
+    "explain": "The inner `let x` shadowed the outer one only inside its block. When the block ends, the outer `x` is visible again, unchanged at 5."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which fix does the compiler suggest for assigning to `speed` twice?",
+    "options": [
+      "Declare it with `let mut speed`.",
+      "Call `speed.set(...)` instead of assigning.",
+      "Use `const speed` instead.",
+      "Add a semicolon after the first assignment."
+    ],
+    "answer": 0,
+    "explain": "Variables are immutable by default, so a value that changes must be declared `mut`. Shadowing with a new `let` would also work if you want a new variable rather than a changed one."
+  }
+}

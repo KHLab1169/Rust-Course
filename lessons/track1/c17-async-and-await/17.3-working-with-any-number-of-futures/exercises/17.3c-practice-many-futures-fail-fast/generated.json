@@ -1,0 +1,8 @@
+{
+  "bug": "use std::future::Future;\n\npub async fn checked_div(a: i32, b: i32) -> Result<i32, String> {\n    if b == 0 {\n        return Err(String::from(\"divide by zero\"));\n    }\n    Ok(a / b)\n}\n\npub async fn try_all<F>(tasks: Vec<F>) -> Result<Vec<i32>, String>\nwhere\n    F: Future<Output = Result<i32, String>>,\n{\n    let mut out = Vec::with_capacity(tasks.len());\n    for task in tasks {\n        if let Ok(v) = task.await {\n            out.push(v);\n        }\n    }\n    Ok(out)\n}\n",
+  "bugLine": 16,
+  "mutants": [
+    "use std::future::Future;\n\npub async fn checked_div(a: i32, b: i32) -> Result<i32, String> {\n    if b == 0 {\n        return Err(String::from(\"divide by zero\"));\n    }\n    Ok(a / b)\n}\n\npub async fn try_all<F>(tasks: Vec<F>) -> Result<Vec<i32>, String>\nwhere\n    F: Future<Output = Result<i32, String>>,\n{\n    let mut out = Vec::with_capacity(tasks.len());\n    for task in tasks {\n        if let Ok(v) = task.await {\n            out.push(v);\n        }\n    }\n    Ok(out)\n}\n",
+    "use std::future::Future;\n\npub async fn checked_div(a: i32, b: i32) -> Result<i32, String> {\n    Ok(a.checked_div(b).unwrap_or(0))\n}\n\npub async fn try_all<F>(tasks: Vec<F>) -> Result<Vec<i32>, String>\nwhere\n    F: Future<Output = Result<i32, String>>,\n{\n    let mut out = Vec::with_capacity(tasks.len());\n    for task in tasks {\n        out.push(task.await?);\n    }\n    Ok(out)\n}\n"
+  ]
+}

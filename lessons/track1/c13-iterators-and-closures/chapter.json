@@ -1,0 +1,12 @@
+{
+  "id": "c13",
+  "n": "13",
+  "book": 13,
+  "title": "Iterators and closures",
+  "goal": "Write closures that capture their environment, understand the Fn traits, and process data with iterator adaptors instead of manual loops.",
+  "resources": [
+    ["Chapter 13 in the book", "https://doc.rust-lang.org/book/ch13-00-functional-features.html"],
+    ["std::iter::Iterator", "https://doc.rust-lang.org/std/iter/trait.Iterator.html"]
+  ],
+  "lessons": ["13.1", "13.2", "13.3"]
+}

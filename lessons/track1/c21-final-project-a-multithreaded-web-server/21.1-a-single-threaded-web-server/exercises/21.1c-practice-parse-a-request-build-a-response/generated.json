@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn parse_request_line(line: &str) -> Option<(&str, &str)> {\n    let parts: Vec<&str> = line.split_whitespace().collect();\n    match parts[..] {\n        [method, path, version] if !version.is_empty() => Some((method, path)),\n        _ => None,\n    }\n}\n\npub fn response(status: u16, body: &str) -> String {\n    let reason = match status {\n        200 => \"OK\",\n        404 => \"Not Found\",\n        _ => \"Internal Server Error\",\n    };\n    format!(\"HTTP/1.1 {status} {reason}\\r\\nContent-Length: {}\\r\\n\\r\\n{body}\", body.len())\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "pub fn parse_request_line(line: &str) -> Option<(&str, &str)> {\n    let parts: Vec<&str> = line.split_whitespace().collect();\n    match parts[..] {\n        [method, path, version] if !version.is_empty() => Some((method, path)),\n        _ => None,\n    }\n}\n\npub fn response(status: u16, body: &str) -> String {\n    let reason = match status {\n        200 => \"OK\",\n        404 => \"Not Found\",\n        _ => \"Internal Server Error\",\n    };\n    format!(\"HTTP/1.1 {status} {reason}\\r\\nContent-Length: {}\\r\\n\\r\\n{body}\", body.len())\n}\n",
+    "pub fn parse_request_line(line: &str) -> Option<(&str, &str)> {\n    let parts: Vec<&str> = line.split_whitespace().collect();\n    match parts[..] {\n        [method, path, version] if version.starts_with(\"HTTP/\") => Some((method, path)),\n        _ => None,\n    }\n}\n\npub fn response(status: u16, body: &str) -> String {\n    let reason = match status {\n        200 => \"OK\",\n        404 => \"Not Found\",\n        _ => \"Internal Server Error\",\n    };\n    format!(\"HTTP/1.1 {status} {reason}\\r\\nContent-Length: {}\\r\\n\\r\\n{body}\", body.chars().count())\n}\n"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "bug": "fn simple_roman(s: &str) -> u32 {\n    let mut total = 0;\n    for c in s.chars() {\n        total += match c {\n            'I' => 1,\n            'V' => 50,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => 0,\n        };\n    }\n    total\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "fn simple_roman(s: &str) -> u32 {\n    let mut total = 0;\n    for c in s.chars() {\n        total += match c {\n            'I' => 1,\n            'V' => 50,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => 0,\n        };\n    }\n    total\n}\n",
+    "fn simple_roman(s: &str) -> u32 {\n    let mut total = 0;\n    for c in s.chars() {\n        total = match c {\n            'I' => 1,\n            'V' => 5,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => 0,\n        };\n    }\n    total\n}\n"
+  ]
+}

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "c19-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which of these is a refutable pattern?",
+    "options": ["Some(x)", "x", "(a, b)", "_"],
+    "answer": [0],
+    "explain": "Some(x) does not match None."
+  },
+  {
+    "id": "c19-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does this print?",
+    "options": ["mid 5", "low", "high", "5"],
+    "answer": [0],
+    "explain": "@ binds the matched value to n.",
+    "code": "let x = 5;\nmatch x {\n    1..=4 => println!(\"low\"),\n    n @ 5..=9 => println!(\"mid {n}\"),\n    _ => println!(\"high\"),\n}"
+  },
+  {
+    "id": "c19-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does .. do in let (first, .., last) = t;?",
+    "options": [
+      "Ignores all the values in between",
+      "Creates a range",
+      "Collects the middle into a tuple",
+      "Is a syntax error"
+    ],
+    "answer": [0],
+    "explain": ".. can appear once in a tuple or struct pattern."
+  },
+  {
+    "id": "c19-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does the compiler not count arms with a match guard toward exhaustiveness?",
+    "options": [
+      "It cannot know in general whether the guard condition holds",
+      "Guards are always false",
+      "Guards are evaluated at compile time",
+      "It does count them"
+    ],
+    "answer": [0],
+    "explain": "You still need an arm without a guard to cover the rest."
+  },
+  {
+    "id": "c19-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which places require irrefutable patterns?",
+    "options": ["let statements (without else)", "for loops", "function parameters", "if let"],
+    "answer": [0, 1, 2],
+    "explain": "if let exists precisely for refutable patterns."
+  },
+  {
+    "id": "c19-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "In match xs { [first, rest @ ..] => ... }, what is rest?",
+    "options": [
+      "A slice of all the elements after the first",
+      "The last element",
+      "A Vec copy of the tail",
+      "The length of the slice"
+    ],
+    "answer": [0],
+    "explain": "rest @ .. binds the remaining elements as a sub-slice."
+  },
+  {
+    "id": "c19-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does matches!(c, 'a'..='z') return?",
+    "options": ["A bool saying whether c matches the pattern", "The matched char", "An Option", "A Result"],
+    "answer": [0],
+    "explain": "It is shorthand for a match returning true or false."
+  }
+]

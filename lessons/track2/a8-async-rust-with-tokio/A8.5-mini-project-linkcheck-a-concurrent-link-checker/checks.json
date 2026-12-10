@@ -1,0 +1,13 @@
+{
+  "example-1": {
+    "q": "Which hosts and counts are printed after the total?",
+    "options": [
+      "`docs.rs: 2` and `example.com: 1`",
+      "`docs.rs: 2`, `example.com: 1` and `about: 1`",
+      "`docs.rs: 1` and `example.com: 1`"
+    ],
+    "answer": 0,
+    "explain": "The relative /about link is filtered out; the two docs.rs links share a host.",
+    "kind": "predict"
+  }
+}

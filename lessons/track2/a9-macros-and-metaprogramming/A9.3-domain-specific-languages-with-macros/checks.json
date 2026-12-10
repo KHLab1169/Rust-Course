@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 25,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", dispatch(&table, \"GET\", \"/nope\", \"\"));",
+      "options": ["405 not found", "404 not found", "you said hi"],
+      "answer": 1,
+      "explain": "It prints 404 not found. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "pick",
+    "q": "The routing table has `GET \"/\"`, `GET \"/books/:id\"`, `POST \"/books\"` and `GET \"/books/:id/reviews/:n\"`. What does `DELETE /books/1` return?",
+    "options": [
+      "`POST   /books                 -> Ok(\"created\")`",
+      "`GET    /books/42              -> Ok(\"book 42\")`",
+      "`DELETE /books/1               -> NotFound`"
+    ],
+    "answer": 2,
+    "explain": "No route matches the DELETE method, so the closure falls through to `Response::NotFound`."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is the main advantage of a builder API over a macro DSL?",
+    "options": [
+      "It needs no types.",
+      "It's plain Rust, so errors are clearer and editors can complete it.",
+      "It can generate new syntax.",
+      "It runs faster."
+    ],
+    "answer": 1,
+    "explain": "Builders are ordinary methods, so the compiler and IDE understand them fully. That's why axum and most libraries choose them."
+  }
+}

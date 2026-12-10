@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Which property best tests an encoder and decoder pair?",
+    "options": [
+      "Encoding never panics on ASCII.",
+      "The encoder returns the same result twice.",
+      "The encoded output is shorter than the input.",
+      "Round trip: `decode(encode(s)) == s` for all inputs."
+    ],
+    "answer": 3,
+    "explain": "A round-trip property checks both functions together over hundreds of generated inputs, including empty strings and Unicode."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does proptest do after finding a failing input?",
+    "options": [
+      "It shrinks the input to a minimal case that still fails, and reports that.",
+      "It retries with a different seed until the test passes.",
+      "It stops and prints the first random input.",
+      "It deletes the failing case."
+    ],
+    "answer": 0,
+    "explain": "Shrinking turns a big random failure into the smallest example, often an empty string or two numbers, which makes the bug obvious."
+  }
+}

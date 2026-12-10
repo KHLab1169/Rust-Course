@@ -1,0 +1,8 @@
+{
+  "bug": "pub struct Percentage(u8);\n\nimpl Percentage {\n    pub fn new(value: i32) -> Result<Percentage, String> {\n        if (0..100).contains(&value) {\n            Ok(Percentage(value as u8))\n        } else {\n            Err(format!(\"{value} is not between 0 and 100\"))\n        }\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n\n    pub fn of(&self, amount: f64) -> f64 {\n        amount * f64::from(self.0) / 100.0\n    }\n}\n",
+  "bugLine": 5,
+  "mutants": [
+    "pub struct Percentage(u8);\n\nimpl Percentage {\n    pub fn new(value: i32) -> Result<Percentage, String> {\n        if (0..100).contains(&value) {\n            Ok(Percentage(value as u8))\n        } else {\n            Err(format!(\"{value} is not between 0 and 100\"))\n        }\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n\n    pub fn of(&self, amount: f64) -> f64 {\n        amount * f64::from(self.0) / 100.0\n    }\n}\n",
+    "pub struct Percentage(u8);\n\nimpl Percentage {\n    pub fn new(value: i32) -> Result<Percentage, String> {\n        if (0..=100).contains(&value) {\n            Ok(Percentage(value as u8))\n        } else {\n            Err(format!(\"{value} is not between 0 and 100\"))\n        }\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n\n    pub fn of(&self, amount: f64) -> f64 {\n        amount * f64::from(self.0)\n    }\n}\n"
+  ]
+}

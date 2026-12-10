@@ -1,0 +1,13 @@
+{
+  "id": "q3",
+  "n": "Q3",
+  "book": 0,
+  "title": "logwatch: a log-based intrusion detector",
+  "goal": "Watch authentication logs on your own server, detect repeated failed logins per IP within a time window, and raise alerts, with a design that is fast, testable and safe to run continuously.",
+  "resources": [
+    ["regex", "https://docs.rs/regex"],
+    ["chrono", "https://docs.rs/chrono"],
+    ["notify", "https://docs.rs/notify"]
+  ],
+  "lessons": ["Q3.1", "Q3.2", "Q3.3"]
+}

@@ -1,0 +1,12 @@
+error[E0382]: use of moved value: `send`
+ --> main.rs:8:5
+  |
+7 |     send();
+  |     ------ `send` moved due to this call
+8 |     send();
+  |     ^^^^ value used here after move
+  |
+ --> main.rs:4:20
+  |
+4 |         let sent = report;                   // moves the String out of the closure
+  ...

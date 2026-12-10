@@ -1,0 +1,32 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 18,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{middle:?}\");",
+      "options": ["[2, 3]", "[2, 3, 4]", "[4, 3, 2]", "(2, 3, 4)"],
+      "answer": 1,
+      "explain": "It prints [2, 3, 4]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "For the text \"café\", what does the byte-and-char line print?",
+    "options": ["`4 bytes, 4 chars`", "`5 bytes, 5 chars`", "`4 bytes, 5 chars`", "`5 bytes, 4 chars`"],
+    "answer": 3,
+    "explain": "Strings are UTF-8: \"é\" takes two bytes, so \"café\" has 5 bytes but 4 characters. `len()` counts bytes and `chars().count()` counts characters."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is `text.clear()` rejected while the slice `word` is still used?",
+    "options": [
+      "Slices make the original string read-only forever.",
+      "Strings cannot be cleared once sliced.",
+      "`word` borrows part of `text`, and clearing it would leave the slice pointing at nothing.",
+      "`clear` takes ownership of the string."
+    ],
+    "answer": 2,
+    "explain": "A slice is a borrow into its source. While it is in use, the source cannot be changed. Once the slice's last use is over, clearing is allowed again."
+  }
+}

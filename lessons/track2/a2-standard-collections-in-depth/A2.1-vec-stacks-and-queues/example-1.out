@@ -1,0 +1,7 @@
+capacity grew at: [4, 8, 16, 32]
+with_capacity: len 0 capacity 1000
+undo "delete"; undo "type b"; undo "type a"; 
+served first: Some("urgent"), then Some("job1"), left ["job2", "job3"]
+cleaned: [3, 7, 12]
+pairwise max: [7, 12], chunks: [[3, 7], [12]]
+binary_search(7) = Ok(1), (8) = Err(2)

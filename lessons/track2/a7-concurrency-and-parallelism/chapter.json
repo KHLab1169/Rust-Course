@@ -1,0 +1,13 @@
+{
+  "id": "a7",
+  "n": "A07",
+  "book": 0,
+  "title": "Concurrency and parallelism",
+  "goal": "Choose between channels, locks and atomics, borrow data safely with scoped threads, avoid contention and deadlocks, and parallelise CPU-bound work with rayon.",
+  "resources": [
+    ["Rust Atomics and Locks (free online)", "https://marabos.nl/atomics/"],
+    ["std::sync", "https://doc.rust-lang.org/std/sync/"],
+    ["rayon", "https://docs.rs/rayon"]
+  ],
+  "lessons": ["A7.1", "A7.2", "A7.3", "A7.4"]
+}

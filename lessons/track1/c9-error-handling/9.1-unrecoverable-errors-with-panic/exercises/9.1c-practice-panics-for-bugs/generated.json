@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn percent(part: u32, whole: u32) -> u32 {\n    if whole == 0 {\n        panic!(\"division by zero\");\n    }\n    if part > whole {\n        panic!(\"part is larger than whole: {part} > {whole}\");\n    }\n    part * 100 / whole\n}\n",
+  "bugLine": 3,
+  "mutants": [
+    "pub fn percent(part: u32, whole: u32) -> u32 {\n    if whole == 0 {\n        panic!(\"whole must not be zero\");\n    }\n    part * 100 / whole\n}\n",
+    "pub fn percent(part: u32, whole: u32) -> u32 {\n    if whole == 0 {\n        panic!(\"division by zero\");\n    }\n    if part > whole {\n        panic!(\"part is larger than whole: {part} > {whole}\");\n    }\n    part * 100 / whole\n}\n"
+  ]
+}

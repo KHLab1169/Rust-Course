@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why is comparing a HashMap's keys in iteration order a flaky test?",
+    "options": [
+      "Rust randomises HashMap iteration order between runs.",
+      "Keys are only sorted in release builds.",
+      "HashMap loses keys under load.",
+      "The test runs too fast."
+    ],
+    "answer": 0,
+    "explain": "The order is deliberately unpredictable. Sort the keys or use a BTreeMap when the test depends on order."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does binding to 127.0.0.1:0 do?",
+    "options": [
+      "Turns the listener off.",
+      "Asks the operating system for any free port, so parallel tests don't collide.",
+      "Binds every port at once.",
+      "Uses port 8080 by default."
+    ],
+    "answer": 1,
+    "explain": "Port 0 means \"pick one for me\". The test reads the real port back with local_addr and passes it to the client."
+  }
+}

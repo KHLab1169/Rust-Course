@@ -1,0 +1,8 @@
+*x + 1 = 6
+Hello, Rust!
+length via deref: 4
+dropping B early
+  closing connection B
+end of main
+  closing connection C
+  closing connection A

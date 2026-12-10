@@ -1,0 +1,6 @@
+all: [10, 20, 30, 40]
+job 1 won with 10
+job 5 timed out
+step 0
+step 1
+step 2

@@ -1,0 +1,9 @@
+$ minigrep dreary poem.txt
+How dreary to be somebody!
+  exit code 0
+$ minigrep dreary
+Problem parsing arguments: not enough arguments (usage: minigrep QUERY FILE)
+  exit code 1
+$ minigrep x missing.txt
+Application error: No such file or directory (os error 2)
+  exit code 1

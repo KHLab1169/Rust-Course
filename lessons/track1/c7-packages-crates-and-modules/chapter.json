@@ -1,0 +1,15 @@
+{
+  "id": "c7",
+  "n": "07",
+  "book": 7,
+  "title": "Packages, crates and modules",
+  "goal": "Organise code into modules, control what is public, bring paths into scope with use, and split a project across files.",
+  "resources": [
+    [
+      "Chapter 7 in the book",
+      "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html"
+    ],
+    ["The Cargo Book, package layout", "https://doc.rust-lang.org/cargo/guide/project-layout.html"]
+  ],
+  "lessons": ["7.1", "7.2", "7.3", "7.4"]
+}

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Both loops find 5,000 duplicates. Why is the Vec version so much slower?",
+    "options": [
+      "`Vec::contains` scans the items one by one, so each check is O(n) and the loop is O(n²); `HashSet::insert` is O(1) on average.",
+      "HashSet uses less memory.",
+      "The Vec version allocates a new Vec each time.",
+      "HashSet runs on several threads."
+    ],
+    "answer": 0,
+    "explain": "A membership test on a Vec walks the Vec. Inside a loop over n items that becomes about n²/2 comparisons, while hashing jumps straight to the right bucket."
+  },
+  "example-2": {
+    "kind": "pick",
+    "q": "Which three response times does the bounded heap keep?",
+    "options": [
+      "`three slowest: [85, 120, 230]`",
+      "`three slowest: [1210, 940, 230]`",
+      "`three slowest: [1210, 940, 310]`"
+    ],
+    "answer": 2,
+    "explain": "Each push of a fourth value pops the smallest (the heap holds Reverse values), so only the three largest survive: 1210, 940 and 310."
+  }
+}

@@ -1,0 +1,14 @@
+[package]
+name = "textstats-kev"            # names on crates.io are first come, first served
+version = "0.1.0"
+edition = "2024"
+description = "Word and character counts for text."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/KHLab1169/textstats"
+readme = "README.md"
+keywords = ["text", "statistics"]
+
+# $ cargo login          (paste the API token from crates.io)
+# $ cargo publish --dry-run
+# $ cargo publish
+# $ cargo yank --vers 0.1.0   (stop new projects from depending on it)

@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 28,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} {}\", is_flaky(&[Passed, Failed, Passed]), is_flaky(&[Failed, Failed]));",
+      "options": ["false false", "true true", "true false"],
+      "answer": 2,
+      "explain": "It prints true false. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "pick",
+    "q": "`cart::apply_coupon` passed three times, then failed three times. How is it classified?",
+    "options": [
+      "`cart::apply_coupon       Regressed { since_run: 4 }`",
+      "`search::fuzzy            Broken`",
+      "`login::wrong_password    Flaky { pass_rate: 66, flips: 4 }`"
+    ],
+    "answer": 0,
+    "explain": "One flip followed by consistent failure points to a change that broke the test, not to flakiness. That needs investigating, not retrying."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does the id normalise names like \"test_valid_password (attempt 2)\"?",
+    "options": [
+      "Because parentheses are invalid in XML.",
+      "To shorten long names.",
+      "To hide retries from the report.",
+      "So a retried test is recognised as the same test across runs."
+    ],
+    "answer": 3,
+    "explain": "Statistics across runs only work if each test keeps one identity. Some runners add retry suffixes, which would split one test into several."
+  }
+}

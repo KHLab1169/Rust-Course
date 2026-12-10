@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "The TOML file omits `port`, and the field has `#[serde(default = \"default_port\")]`. What happens?",
+    "options": [
+      "`default_port()` fills it in, so the config parses with port 8080.",
+      "The port becomes 0.",
+      "Parsing fails with \"missing field port\".",
+      "The port becomes `None`."
+    ],
+    "answer": 0,
+    "explain": "`default` attributes supply values for missing fields. Without one, a required field missing from the input is an error."
+  },
+  "example-2": {
+    "kind": "pick",
+    "q": "The JSON `{\"name\": \"tea\", \"price_cents\": 450, \"colour\": \"green\"}` is parsed into an `Item` with `deny_unknown_fields`. What is printed?",
+    "options": [
+      "`error: EOF while parsing a value at line 1 column 35`",
+      "`ok:    Item { name: \"tea\", price_cents: 450, tags: None }`",
+      "error: unknown field `colour`, expected one of `name`, `price_cents`, `tags` at line 1 column 44"
+    ],
+    "answer": 2,
+    "explain": "`deny_unknown_fields` turns an unexpected key into an error with its position, instead of silently ignoring a possible typo."
+  }
+}

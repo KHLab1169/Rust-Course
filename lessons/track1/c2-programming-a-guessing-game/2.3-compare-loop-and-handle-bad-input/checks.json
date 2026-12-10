@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "The scripted guesses are 50, twenty, 25, 40, 42 and 99, and the secret is 42. What is the last line printed?",
+    "options": [
+      "`42: you win after 5 tries!`",
+      "`99: too big!`",
+      "`42: you win after 6 tries!`",
+      "`42: you win after 4 tries!`"
+    ],
+    "answer": 3,
+    "explain": "\"twenty\" fails to parse, and `continue` skips it without counting a try, so 42 is the fourth counted guess. The winning arm breaks out of the loop, so 99 is never read."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is it useful that the compiler rejects a `match` that forgets `Ordering::Equal`?",
+    "options": [
+      "It makes the program run faster.",
+      "It stops you from using `match` with numbers.",
+      "It automatically adds a default arm for you.",
+      "If a case is ever missed, including a variant added later, the compiler points at every `match` that must handle it."
+    ],
+    "answer": 3,
+    "explain": "Exhaustiveness checking means a `match` can be trusted to handle every case. Adding a variant to an enum later turns every incomplete match into a compile error."
+  }
+}

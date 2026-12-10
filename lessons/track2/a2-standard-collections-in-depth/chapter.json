@@ -1,0 +1,12 @@
+{
+  "id": "a2",
+  "n": "A02",
+  "book": 0,
+  "title": "Standard collections in depth",
+  "goal": "Choose the right collection for the job, from Vec and VecDeque to HashMap, BTreeMap and BinaryHeap, and know their costs.",
+  "resources": [
+    ["std::collections", "https://doc.rust-lang.org/std/collections/"],
+    ["roadmap.sh/rust, data structures", "https://roadmap.sh/rust"]
+  ],
+  "lessons": ["A2.1", "A2.2", "A2.3"]
+}

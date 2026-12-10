@@ -1,0 +1,8 @@
+{
+  "bug": "fn halvings(n: u32) -> u32 {\n    let mut n = n;\n    let mut steps = 0;\n    while n > 0 {\n        n /= 2;\n        steps += 1;\n    }\n    steps\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "fn halvings(n: u32) -> u32 {\n    let mut n = n;\n    let mut steps = 0;\n    while n > 0 {\n        n /= 2;\n        steps += 1;\n    }\n    steps\n}\n",
+    "fn halvings(n: u32) -> u32 {\n    let mut n = n;\n    let mut steps = 1;\n    while n > 1 {\n        n /= 2;\n        steps += 1;\n    }\n    steps\n}\n"
+  ]
+}

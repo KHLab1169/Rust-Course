@@ -1,0 +1,9 @@
+match: good.txt -> 250
+  bad number in bad.txt: invalid digit found in string
+match: bad.txt -> 0
+  missing.txt not found, using the default
+match: missing.txt -> 100
+?:     good.txt -> 250
+?:     bad.txt -> error: invalid digit found in string
+?:     missing.txt -> error: No such file or directory (os error 2)
+unwrap_or: 100

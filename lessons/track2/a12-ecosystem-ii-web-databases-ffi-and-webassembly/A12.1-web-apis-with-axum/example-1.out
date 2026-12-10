@@ -1,0 +1,8 @@
+POST /notes                   -> 201 {"id":1,"text":"buy tea"}
+POST /notes                   -> 201 {"id":2,"text":"call Ada"}
+POST /notes                   -> 422 text must not be empty
+POST /notes                   -> 422 Failed to deserialize the JSON body into the target type: missing field `text` at line 1 column 14
+GET  /notes?contains=tea      -> 200 [{"id":1,"text":"buy tea"}]
+GET  /notes/2                 -> 200 {"id":2,"text":"call Ada"}
+GET  /notes/99                -> 404 
+GET  /notes/abc               -> 400 Invalid URL: Cannot parse `abc` to a `u32`

@@ -1,0 +1,10 @@
+1. Tauri: a small native shell with a web front end and Rust back
+   end; much lighter than Electron.
+2. Bevy (or macroquad for something minimal): an ECS game engine
+   with a large community.
+3. embedded-hal with a chip-specific HAL (for example nrf-hal or
+   rp2040-hal): portable drivers on top of a common trait layer.
+4. Leptos (or Loco for a Rails-like experience): Rust on both the
+   server and the browser through WebAssembly.
+5. axum with sqlx: async, widely used, and sqlx checks queries
+   against the real database at compile time.

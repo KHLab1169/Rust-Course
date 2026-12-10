@@ -1,0 +1,3 @@
+max per chunk: [30, 25, 16]
+sum per chunk: [(0, 49), (1, 47), (2, 25)]
+total: 121

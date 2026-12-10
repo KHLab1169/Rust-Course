@@ -1,0 +1,23 @@
+//! Simple text statistics: word and character counts.
+
+/// Counts words separated by any whitespace.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(textstats::word_count("a  b\nc"), 3);
+/// ```
+pub fn word_count(s: &str) -> usize {
+    s.split_whitespace().count()
+}
+
+/// Counts Unicode characters (not bytes).
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(textstats::char_count("café"), 4);
+/// ```
+pub fn char_count(s: &str) -> usize {
+    s.chars().count()
+}

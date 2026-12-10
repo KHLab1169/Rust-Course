@@ -1,0 +1,13 @@
+Resize images in bulk
+
+Usage: shrink [OPTIONS] <FILES>...
+
+Arguments:
+  <FILES>...  Images to process
+
+Options:
+  -m, --max <MAX>          Longest side in pixels [default: 1600]
+  -q, --quality <QUALITY>  JPEG quality (1-100) [default: 85]
+      --in-place           Overwrite the originals
+  -h, --help               Print help
+  -V, --version            Print version

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Six tasks call an API through a `Semaphore::new(2)`. What does the first line report?",
+    "options": [
+      "`6 calls, never more than 1 at once`",
+      "`6 calls, never more than 6 at once`",
+      "`6 calls, never more than 2 at once`"
+    ],
+    "answer": 2,
+    "explain": "Each task waits for one of the two permits, so at most two run the limited section at the same time."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What's the fix for holding a `std::sync::MutexGuard` across `.await` in a spawned task?",
+    "options": [
+      "Await the guard itself.",
+      "Use `Rc` instead of `Arc`.",
+      "Copy the value out and drop the guard before awaiting, or use `tokio::sync::Mutex`.",
+      "Add `move` to the async block."
+    ],
+    "answer": 2,
+    "explain": "The std guard isn't `Send`, so keeping it alive across an await makes the future non-Send. A short critical section avoids the problem."
+  }
+}

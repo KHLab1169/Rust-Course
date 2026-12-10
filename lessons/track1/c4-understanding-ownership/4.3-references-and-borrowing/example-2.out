@@ -1,0 +1,9 @@
+error[E0502]: cannot borrow `scores` as mutable because it is also borrowed as immutable
+ --> main.rs:4:5
+  |
+3 |     let first = &scores[0];
+  |                  ------ immutable borrow occurs here
+4 |     scores.push(40);
+  |     ^^^^^^^^^^^^^^^ mutable borrow occurs here
+5 |     println!("first score: {first}");
+  |                             ----- immutable borrow later used here

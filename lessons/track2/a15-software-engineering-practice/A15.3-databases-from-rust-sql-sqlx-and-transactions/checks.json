@@ -1,0 +1,20 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "Which query would return every row in the table?",
+    "options": [
+      "`  formatted:    SELECT * FROM staff WHERE name = 'Ada'`",
+      "`  formatted:    SELECT * FROM staff WHERE name = 'x' OR '1'='1'`",
+      "`  parameterised: SELECT * FROM staff WHERE name = ?1   params=[\"x' OR '1'='1\"]`"
+    ],
+    "answer": 1,
+    "explain": "Formatting let the input close the quote and add OR '1'='1', which is always true. With a parameter, the same text is only compared as a name, and no staff member is called that."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "The second transfer would make account 1 negative. What balances are printed after it?",
+    "options": ["`balances: [700, -550]`", "`balances: [700, 350]`", "`balances: [1600, -550]`"],
+    "answer": 1,
+    "explain": "The early return drops the transaction without commit, so Drop discards the draft and the live balances stay as they were after the first transfer."
+  }
+}

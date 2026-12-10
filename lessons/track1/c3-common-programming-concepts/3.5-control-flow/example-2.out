@@ -1,0 +1,5 @@
+error[E0308]: mismatched types
+ --> main.rs:3:8
+  |
+3 |     if unread {
+  |        ^^^^^^ expected `bool`, found integer

@@ -1,0 +1,155 @@
+[
+  {
+    "id": "a15-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which collection gives the largest item first, with O(log n) push and pop?",
+    "options": ["BinaryHeap", "VecDeque", "HashMap", "BTreeMap"],
+    "answer": [0],
+    "explain": "BinaryHeap is a max-heap; wrap items in Reverse for a min-heap."
+  },
+  {
+    "id": "a15-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "You need the keys in sorted order and range queries. Which map?",
+    "options": ["BTreeMap", "HashMap", "Vec of pairs, unsorted", "BinaryHeap"],
+    "answer": [0],
+    "explain": "BTreeMap keeps keys sorted, so range(a..b) and ordered iteration are cheap; HashMap has no order."
+  },
+  {
+    "id": "a15-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does Option::take() do on a field holding Some(node)?",
+    "options": [
+      "Moves the node out and leaves None in the field",
+      "Clones the node",
+      "Drops the node",
+      "Returns a reference to the node"
+    ],
+    "answer": [0],
+    "explain": "take() is how you move an owned value out of a place you only have &mut access to, the key move in linked structures."
+  },
+  {
+    "id": "a15-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why is Vec usually faster than a linked list, even for some inserts in the middle?",
+    "options": [
+      "Its items are contiguous in memory, which suits the CPU cache, and it needs no allocation per item",
+      "Its inserts are O(1)",
+      "Linked lists are unsafe in Rust",
+      "Vec is implemented in assembly"
+    ],
+    "answer": [0],
+    "explain": "Cache locality and fewer allocations outweigh the O(n) shift for most sizes."
+  },
+  {
+    "id": "a15-05",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How do values get into a SQL query safely?",
+    "options": [
+      "As bound parameters (?1, $1), separate from the SQL text",
+      "With format! into the query string",
+      "By escaping quotes by hand",
+      "By converting them to upper case"
+    ],
+    "answer": [0],
+    "explain": "Parameters are sent as data, so they can never be read as SQL. Identifiers cannot be parameters and need an allow-list."
+  },
+  {
+    "id": "a15-06",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "A rusqlite or sqlx transaction is dropped without commit. What happens?",
+    "options": [
+      "It is rolled back",
+      "It is committed",
+      "The program panics",
+      "The connection is closed for ever"
+    ],
+    "answer": [0],
+    "explain": "Rollback on drop means an early return with ? can never leave half the writes behind."
+  },
+  {
+    "id": "a15-07",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why read configuration into a typed struct at start-up?",
+    "options": [
+      "Problems are reported once, clearly, before the service takes traffic",
+      "It makes the binary smaller",
+      "Environment variables can only be read once",
+      "It avoids using std"
+    ],
+    "answer": [0],
+    "explain": "Fail fast with every problem listed, and give the rest of the program typed values instead of strings."
+  },
+  {
+    "id": "a15-08",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does a field on a log event, such as request_id=42, give you?",
+    "options": [
+      "A way to search for and connect every line about one request",
+      "Faster logging",
+      "Encryption of the message",
+      "A lower log level"
+    ],
+    "answer": [0],
+    "explain": "Structured fields make logs searchable; tracing spans attach them to every event inside the span."
+  },
+  {
+    "id": "a15-09",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why use a multi-stage Dockerfile for a Rust service?",
+    "options": [
+      "The final image holds only the binary, not the toolchain, so it is small and has less to attack",
+      "Rust cannot be built in one stage",
+      "It makes compilation faster",
+      "It is required by cargo"
+    ],
+    "answer": [0],
+    "explain": "Build in a toolchain image, then copy the binary into a slim or scratch image."
+  },
+  {
+    "id": "a15-10",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "A cache has a 90% hit rate. What share of reads still reach the database?",
+    "options": ["10%", "90%", "50%", "0%"],
+    "answer": [0],
+    "explain": "Only misses reach the database, which is why the hit rate is the number to watch."
+  },
+  {
+    "id": "a15-11",
+    "type": "multi",
+    "pool": "quiz",
+    "prompt": "Which belong in a good code review comment?",
+    "options": [
+      "How serious it is (blocking or a suggestion)",
+      "What happens and why it matters",
+      "A remark about the author's ability",
+      "A concrete way to fix it, where you have one"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Review the code, not the person: say what, why, how serious, and what would fix it."
+  },
+  {
+    "id": "a15-12",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "A job on a queue may run twice after a retry. What property keeps that safe?",
+    "options": [
+      "Idempotence: running it again has no further effect",
+      "Atomic types",
+      "A larger queue",
+      "Lower latency"
+    ],
+    "answer": [0],
+    "explain": "Queues usually deliver at least once, so jobs must tolerate repeats."
+  }
+]

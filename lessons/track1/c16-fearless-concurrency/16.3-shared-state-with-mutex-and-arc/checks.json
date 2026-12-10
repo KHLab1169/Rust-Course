@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Ten threads each increment the counter 1,000 times under a Mutex. What does the first line print?",
+    "options": [
+      "`counter = 1000 (expected 10000)`",
+      "`counter = 10000 (expected 10000)`",
+      "`counter = 9998 (expected 10000)`"
+    ],
+    "answer": 1,
+    "explain": "Every increment happens while holding the lock, so none are lost. Without the Mutex, the compiler wouldn't even let the threads share the integer."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "A thread panicked while holding the lock. What does the next `lock()` return?",
+    "options": [
+      "It blocks forever.",
+      "It panics immediately in every thread.",
+      "An error saying the lock is poisoned, because the data may be half-updated.",
+      "The data, as if nothing happened."
+    ],
+    "answer": 2,
+    "explain": "Poisoning warns that a writer crashed mid-change. You can still reach the data with `into_inner` if you decide it's usable."
+  }
+}

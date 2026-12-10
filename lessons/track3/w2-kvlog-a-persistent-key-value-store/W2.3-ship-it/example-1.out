@@ -1,0 +1,7 @@
+$ kvlog set user:1 Ada           exit 0  
+$ kvlog set user:1 Ada_Lovelace  exit 0  
+$ kvlog set user:1 Countess      exit 0  
+$ kvlog get user:1               exit 0  Countess
+$ kvlog get user:2               exit 1  [stderr] kvlog: key "user:2" not found
+$ kvlog rm user:2                exit 1  [stderr] kvlog: key "user:2" not found
+$ kvlog stats                    exit 0  keys 1  file 65 B  stale 43 B (66%)  (run `kvlog compact`)

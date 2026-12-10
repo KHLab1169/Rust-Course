@@ -1,0 +1,5 @@
+Ok(())
+balances: [700, 350]
+  (rolled back)
+Err("account 1 would go negative")
+balances: [700, 350]

@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Two of the input lines are malformed (\"cy oops\" and a score of \"x\"). What does the last line print?",
+    "options": [
+      "`average best score: 0`",
+      "`average best score: NaN`",
+      "`average best score: 86.5`",
+      "`average best score: 57.6`"
+    ],
+    "answer": 2,
+    "explain": "Bad lines become errors and are reported, while the two valid people are still parsed. Their best scores average to 86.5 after an explicit conversion to f64."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is the idiomatic signature for \"the longest name in a list\"?",
+    "options": [
+      "`fn longest_name(names: Vec<String>) -> &str`",
+      "`fn longest_name(names: &[String]) -> Option<&str>`",
+      "`fn longest_name(names: &Vec<String>) -> String`",
+      "`fn longest_name(names: Vec<String>) -> &'static str`"
+    ],
+    "answer": 1,
+    "explain": "Borrow the input as a slice, return a borrow tied to it, and use Option for the empty case. Taking the Vec by value leaves nothing to borrow from once the function returns."
+  }
+}

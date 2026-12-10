@@ -1,0 +1,8 @@
+{
+  "bug": "fn min_max(values: [i32; 5]) -> (i32, i32) {\n    let mut low = 0;\n    let mut high = values[0];\n    for v in values {\n        if v < low {\n            low = v;\n        }\n        if v > high {\n            high = v;\n        }\n    }\n    (low, high)\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn min_max(values: [i32; 5]) -> (i32, i32) {\n    let mut low = 0;\n    let mut high = values[0];\n    for v in values {\n        if v < low {\n            low = v;\n        }\n        if v > high {\n            high = v;\n        }\n    }\n    (low, high)\n}\n",
+    "fn min_max(values: [i32; 5]) -> (i32, i32) {\n    let mut low = values[0];\n    let mut high = values[0];\n    for v in values {\n        if v < low {\n            low = v;\n        }\n        if v > high {\n            high = v;\n        }\n    }\n    (high, low)\n}\n"
+  ]
+}

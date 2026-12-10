@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "The types live in `kinds` and the function in `utils`. What do the `pub use` lines at the crate root give users?",
+    "options": [
+      "Private copies of the types.",
+      "A second, incompatible version of each type.",
+      "Short, flat import paths, and freedom to reorganise the internals later.",
+      "Faster compilation."
+    ],
+    "answer": 2,
+    "explain": "Re-exports decouple the public API from the internal module layout, so users write `art::mix` and internal moves don't break them."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which two Cargo.toml fields does crates.io require before you can publish?",
+    "options": [
+      "`authors` and `readme`",
+      "`repository` and `homepage`",
+      "`description` and `license`",
+      "`keywords` and `categories`"
+    ],
+    "answer": 2,
+    "explain": "Publishing fails without a description and a license (or license-file). The other fields are optional but help people find and trust the crate."
+  }
+}

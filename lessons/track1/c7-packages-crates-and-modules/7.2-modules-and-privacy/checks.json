@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why can't outside code write `Breakfast { toast: ..., fruit: ... }` directly?",
+    "options": [
+      "`fruit` is a private field, so only code inside the module can build a Breakfast.",
+      "Structs can never be built outside their module.",
+      "The struct needs `#[derive(Default)]`.",
+      "`Breakfast` is a private struct."
+    ],
+    "answer": 0,
+    "explain": "A struct literal needs every field, and private fields can't be named outside the module. A public constructor like `Breakfast::summer` becomes the only way in, which lets the module enforce its rules."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is the benefit of keeping `balance` private?",
+    "options": [
+      "It lets the field hold any type.",
+      "Private fields are encrypted at run time.",
+      "The only way to change a balance is through methods that enforce the rules, and the compiler guarantees it.",
+      "Private fields use less memory."
+    ],
+    "answer": 2,
+    "explain": "Privacy turns \"please use deposit and withdraw\" into a guarantee: code outside the module cannot set the field at all."
+  }
+}

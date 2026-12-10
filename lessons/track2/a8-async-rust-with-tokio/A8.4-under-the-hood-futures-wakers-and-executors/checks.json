@@ -1,0 +1,9 @@
+{
+  "example-1": {
+    "q": "The inner future is Pending once. What do the two polls print?",
+    "options": ["`Pending` then `Ready(15)`", "`Ready(15)` then `Ready(15)`", "`Pending` then `Pending`"],
+    "answer": 0,
+    "explain": "The first poll moves to Waiting and stops at the inner future; the second poll finishes and returns 5 + 10.",
+    "kind": "predict"
+  }
+}

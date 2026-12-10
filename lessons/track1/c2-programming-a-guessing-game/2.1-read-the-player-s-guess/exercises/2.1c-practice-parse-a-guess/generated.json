@@ -1,0 +1,8 @@
+{
+  "bug": "fn parse_guess(input: &str) -> u32 {\n    input.parse().expect(\"Please type a number!\")\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn parse_guess(input: &str) -> u32 {\n    input.parse().expect(\"Please type a number!\")\n}\n",
+    "fn parse_guess(input: &str) -> u32 {\n    input.trim().parse().expect(\"Not a number\")\n}\n"
+  ]
+}

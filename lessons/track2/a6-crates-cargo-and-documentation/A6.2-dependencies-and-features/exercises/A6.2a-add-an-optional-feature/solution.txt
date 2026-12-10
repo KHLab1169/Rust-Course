@@ -1,0 +1,25 @@
+# Cargo.toml
+[dependencies]
+owo-colors = { version = "4", optional = true }
+
+[features]
+colors = ["dep:owo-colors"]
+
+// src/main.rs
+#[cfg(feature = "colors")]
+fn error_line(msg: &str) -> String {
+    use owo_colors::OwoColorize;
+    format!("{}", msg.red())
+}
+
+#[cfg(not(feature = "colors"))]
+fn error_line(msg: &str) -> String {
+    format!("error: {msg}")
+}
+
+fn main() {
+    eprintln!("{}", error_line("file not found"));
+}
+
+// cargo run                    -> plain text
+// cargo run --features colors  -> red text
