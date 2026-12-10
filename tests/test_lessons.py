@@ -55,6 +55,26 @@ class TestsFileTest(unittest.TestCase):
             self.assertEqual(lessons.parse_tests(path), cases)
             ast.parse(path.read_text(encoding="utf-8"))  # it's real Python
 
+    def test_rust_cases_round_trip(self):
+        grade = {
+            "rust": True,
+            "prelude": "fn helper() -> u8 {\n    1\n}",
+            "cases": [
+                {"name": "Adds", "body": "assert_eq!(add(1, 2), 3);"},
+                {
+                    "name": "Panics on zero",
+                    "body": "if true {\n    divide(1, 0);\n}",
+                    "attrs": "#[should_panic]",
+                },
+                {"name": "Left for the learner", "body": ""},
+                {"name": "Cleaned up", "forbid": [["\\.push\\(", "a push loop"]]},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "tests.rs"
+            lessons.write_tests_rs(path, "9.9a", "Example", grade)
+            self.assertEqual(lessons.parse_tests_rs(path), (grade["prelude"], grade["cases"]))
+
     def test_case_needs_a_name(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "tests.py"

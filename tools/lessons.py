@@ -38,6 +38,7 @@ EXTENSIONS = {
     "sql": ".sql",
     "dockerfile": ".dockerfile",
     "markdown": ".md",
+    "ini": ".ini",
 }
 LANGUAGES = {ext: lang for lang, ext in EXTENSIONS.items()}
 LESSON_SECTIONS = [("idea", "Idea"), ("how", "How"), ("mistakes", "Common mistakes"), ("keys", "Key points")]
@@ -222,6 +223,91 @@ def write_tests(path: pathlib.Path, eid: str, title: str, cases: list[dict]) -> 
     write(path, "\n".join(out) + "\n")
 
 
+RUST_TESTS_HEADER = [
+    '//! Hidden tests for exercise {eid}, "{title}".',
+    "//!",
+    "//! Each case is one #[test] function, named by the /// line above it; the course's grader puts the",
+    "//! cases in a test module after the learner's code (rsgrade.test_module). Code before the first case",
+    "//! is shared by all of them. A case marked // forbid: fails when the learner's code matches one of",
+    "//! its [pattern, message] pairs (see lessons/README.md).",
+]
+
+
+def write_tests_rs(path: pathlib.Path, eid: str, title: str, grade: dict) -> None:
+    """The Rust course's tests.rs: grade["prelude"] (if any), then one function per case."""
+    out = [line.format(eid=eid, title=title) for line in RUST_TESTS_HEADER]
+    if "prelude" in grade:
+        if grade["prelude"] != grade["prelude"].strip("\n") or "\n///" in "\n" + grade["prelude"]:
+            raise FormatError(f"exercise {eid}: its tests' shared code can't be written as it is")
+        out += ["", grade["prelude"]]
+    for n, entry in enumerate(grade["cases"], start=1):
+        if set(entry) - {"name", "body", "attrs", "forbid"} or "\n" in entry["name"] + entry.get("attrs", ""):
+            raise FormatError(f"exercise {eid}: case {entry['name']!r} can't be written as it is")
+        out += ["", f"/// {entry['name']}"]
+        if "forbid" in entry:
+            out.append("// forbid: " + json.dumps(entry["forbid"], ensure_ascii=False))
+            continue
+        if "body" not in entry:
+            raise FormatError(f"exercise {eid}: case {entry['name']!r} has neither a body nor forbid")
+        out.append("#[test]")
+        if "attrs" in entry:
+            out.append(entry["attrs"])
+        out.append(f"fn case_{n:02d}() {{")
+        out += (
+            [("    " + line) if line else "" for line in entry["body"].split("\n")] if entry["body"] else []
+        )
+        out.append("}")
+    write(path, "\n".join(out) + "\n")
+
+
+def parse_tests_rs(path: pathlib.Path):
+    """(shared code or None, [{"name", "body" or "forbid", "attrs"?}]) of a tests.rs."""
+    lines = read(path).split("\n")
+    while lines and lines[0].startswith("//!"):
+        lines.pop(0)
+    marks = [i for i, line in enumerate(lines) if line.startswith("/// ")]
+    if not marks:
+        raise FormatError(f"{path}: no cases (each starts with a /// line naming it)")
+    prelude = "\n".join(lines[: marks[0]]).strip("\n")
+    cases = []
+    for start, end in zip(marks, marks[1:] + [len(lines)], strict=True):
+        block = lines[start:end]
+        while block and block[-1] == "":
+            block.pop()
+        entry = {"name": block[0][4:]}
+        rest = block[1:]
+        if rest and rest[0].startswith("// forbid: "):
+            entry["forbid"] = json.loads(rest[0][len("// forbid: ") :])
+            if len(rest) != 1:
+                raise FormatError(f"{path}: a forbid case is one line: {entry['name']!r}")
+        else:
+            if not rest or rest[0] != "#[test]" or rest[-1] != "}":
+                raise FormatError(f"{path}: case {entry['name']!r} should be #[test], fn ... {{, body, }}")
+            rest = rest[1:-1]
+            if rest and not rest[0].startswith("fn "):
+                entry["attrs"] = rest.pop(0)
+            if not rest or not rest[0].startswith("fn "):
+                raise FormatError(f"{path}: case {entry['name']!r} has no fn line")
+            body = rest[1:]
+            if any(line and not line.startswith("    ") for line in body):
+                raise FormatError(f"{path}: the body of {entry['name']!r} must be indented by four spaces")
+            entry = {"name": entry["name"], "body": "\n".join(line[4:] for line in body)} | (
+                {"attrs": entry["attrs"]} if "attrs" in entry else {}
+            )
+        cases.append(entry)
+    return (prelude or None), cases
+
+
+def rust_grader():
+    """The Rust course's rsgrade.py (at the repository root, where the local server uses it too)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("rsgrade", ROOT / "rsgrade.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 # ---------------------------------------------------------------- reading a chapter
 def chapter_folders():
     """Every chapter folder under lessons/: (track, folder)."""
@@ -268,6 +354,9 @@ def read_example(folder: pathlib.Path, stem: str, title: str, note: str, deep: b
         example["sample"] = True
     if (folder / f"{stem}.in").exists():
         example["stdin"] = read(folder / f"{stem}.in", exact=True)
+    labels = read_json(folder / "labels.json") if (folder / "labels.json").exists() else {}
+    if stem in labels:  # what the output is called, when it isn't the program's own ("Compiler output")
+        example["label"] = labels[stem]
     return example
 
 
@@ -291,9 +380,20 @@ def read_exercise(folder: pathlib.Path):
         if meta.get("partial"):
             grade["partial"] = True
         grade["cases"] = parse_tests(folder / "tests.py")
-        if (folder / "generated.json").exists():
-            generated = read_json(folder / "generated.json")
-            grade |= {k: generated[k] for k in GENERATED if k in generated}
+    elif (folder / "tests.rs").exists():  # the Rust course
+        starter = code_file(folder, "starter")
+        grade = {"rust": True, "starter": starter[1] if starter else ""}
+        prelude, grade["cases"] = parse_tests_rs(folder / "tests.rs")
+        if prelude is not None:
+            grade["prelude"] = prelude
+        if (folder / "mutation.json").exists():  # the learner writes the tests (see lessons/README.md)
+            grade["mutation"] = read_json(folder / "mutation.json")
+            grade["play"] = grade["mutation"]["impl"] + "\n"
+        else:
+            grade["tests"] = rust_grader().test_module(grade)
+    if grade is not None and (folder / "generated.json").exists():
+        generated = read_json(folder / "generated.json")
+        grade |= {k: generated[k] for k in GENERATED if k in generated}
     wrong_folder = folder / "wrong"
     wrong = [
         read(p)
@@ -539,9 +639,9 @@ def convert(chapter_id: str) -> None:
     folder = LESSONS / track_name / f"{chapter_id}-{slug(chapter['t'])}"
     if folder.exists():
         raise SystemExit(f"{folder} already exists")
-    wrong = spec_wrong_answers()
+    wrong, extra_meta = spec_wrong_answers()
 
-    write_chapter(folder, chapter, content_before, wrong)
+    write_chapter(folder, chapter, content_before, wrong, extra_meta)
 
     raw_content = read_json(DATA / "content.json")
     for item in chapter["items"]:
@@ -569,21 +669,28 @@ def convert(chapter_id: str) -> None:
         )
 
 
-def spec_wrong_answers() -> dict:
-    """{exercise id: wrong answers} from tools/specs (Python course)."""
+def spec_wrong_answers():
+    """({exercise id: wrong answers}, {exercise id: extra exercise.json fields}) from tools/specs."""
     import importlib
 
-    out = {}
+    out, meta = {}, {}
     for path in sorted((ROOT / "tools" / "specs").glob("*.py")):
         if path.stem == "__init__" or path.stem.startswith(("rs", "_")):
             continue
         module = importlib.import_module(f"tools.specs.{path.stem}")
         for eid, bads in getattr(module, "BAD", {}).items():
             out.setdefault(eid, []).extend(b for b in bads if isinstance(b, str))
-    return out
+    if any((ROOT / "tools" / "specs").glob("rs_*.py")):  # the Rust course
+        from .content import practice
+
+        for exercise in practice.rust_exercises():
+            out.setdefault(exercise["eid"], []).extend(b for b in exercise["bad"] if isinstance(b, str))
+            if exercise.get("loose"):  # wrong answers may fail to compile (tools.rs_harness)
+                meta[exercise["eid"]] = {"loose": True}
+    return out, meta
 
 
-def write_chapter(folder: pathlib.Path, chapter: dict, content: dict, wrong: dict) -> None:
+def write_chapter(folder: pathlib.Path, chapter: dict, content: dict, wrong: dict, extra_meta=None) -> None:
     cid = chapter["id"]
     known = {"id", "n", "book", "t", "repo", "goal", "res", "items"}
     if set(chapter) - known:
@@ -622,10 +729,10 @@ def write_chapter(folder: pathlib.Path, chapter: dict, content: dict, wrong: dic
                 text += ["", f"## {heading}", "", body]
         write(folder / "recap.md", "\n".join(text) + "\n")
     for item in chapter["items"]:
-        write_lesson(folder / f"{item['id']}-{slug(item['t'])}", item, content, wrong)
+        write_lesson(folder / f"{item['id']}-{slug(item['t'])}", item, content, wrong, extra_meta or {})
 
 
-def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict) -> None:
+def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict, extra_meta: dict) -> None:
     lid = item["id"]
     where = f"lesson {lid}"
     if set(item) - {"id", "t", "min", "learn", "kind", "ex"}:
@@ -654,8 +761,9 @@ def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict) -
     examples += [(f"example-{n}", f"Example {n}", e) for n, e in enumerate(deep.get("examples", []), start=1)]
     checks = {"example": content["checks"][lid]} if lid in content["checks"] else {}
     md = [f"# Examples for {lid}"]
+    labels = {}
     for stem, label, example in examples:
-        if set(example) - {"title", "lang", "code", "note", "output", "sample", "stdin", "check"}:
+        if set(example) - {"title", "lang", "code", "note", "output", "sample", "stdin", "check", "label"}:
             raise SystemExit(f"{where}: an example has fields the format doesn't cover yet: {set(example)}")
         if example.get("sample") not in (None, True) or (example.get("sample") and "output" not in example):
             raise SystemExit(f"{where}: an example's 'sample' should be true, beside an output")
@@ -667,16 +775,22 @@ def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict) -
             write(folder / f"{stem}.in", example["stdin"])
         if "check" in example:
             checks[stem] = example["check"]
+        if "label" in example:
+            labels[stem] = example["label"]
         md += ["", f"## {label}: {one_line(example['title'], where)}", "", one_line(example["note"], where)]
     write(folder / "examples.md", "\n".join(md) + "\n")
     if checks:
         write_json(folder / "checks.json", checks)
+    if labels:
+        write_json(folder / "labels.json", labels)
 
     for row in item["ex"]:
-        write_exercise(folder / "exercises" / f"{row['id']}-{slug(row['t'])}", row, content, wrong)
+        write_exercise(
+            folder / "exercises" / f"{row['id']}-{slug(row['t'])}", row, content, wrong, extra_meta
+        )
 
 
-def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict) -> None:
+def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict, extra_meta: dict) -> None:
     eid = row["id"]
     where = f"exercise {eid}"
     entry = next(
@@ -686,7 +800,10 @@ def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict) 
         raise SystemExit(f"{where} has fields the format doesn't cover yet: {set(entry) | set(row)}")
     grade = content["grade"].get(eid)
     meta = {"id": eid}
-    if grade is not None:
+    if grade is not None and grade.get("rust"):
+        check_rust_grade(grade, where)
+        meta |= extra_meta.get(eid, {})
+    elif grade is not None:
         if set(grade) - {"main", "starter", "partial", "cases", *GENERATED}:
             raise SystemExit(
                 f"{where}: its grader spec has fields the format doesn't cover yet: {set(grade)}"
@@ -706,12 +823,29 @@ def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict) 
     write(folder / f"solution{ext}", entry["solution"])
     if grade is not None:
         write(folder / f"starter{ext}", grade["starter"])
-        write_tests(folder / "tests.py", eid, row["t"], grade["cases"])
+        if grade.get("rust"):
+            write_tests_rs(folder / "tests.rs", eid, row["t"], grade)
+            if "mutation" in grade:
+                write_json(folder / "mutation.json", grade["mutation"])
+        else:
+            write_tests(folder / "tests.py", eid, row["t"], grade["cases"])
         generated = {k: grade[k] for k in GENERATED if k in grade}
         if generated:
             write_json(folder / "generated.json", generated)
     for n, bad in enumerate(wrong.get(eid, []), start=1):
         write(folder / "wrong" / f"{n}{ext}", bad)
+
+
+def check_rust_grade(grade: dict, where: str) -> None:
+    """Refuse a Rust grader spec whose derived fields wouldn't come back from tests.rs as they are."""
+    known = {"rust", "starter", "cases", "prelude", "tests", "mutation", "play", *GENERATED}
+    if set(grade) - known or grade["rust"] is not True:
+        raise SystemExit(f"{where}: its grader spec has fields the format doesn't cover yet: {set(grade)}")
+    if "mutation" in grade:
+        if "tests" in grade or grade.get("play") != grade["mutation"]["impl"] + "\n":
+            raise SystemExit(f"{where}: a write-the-tests spec should have play = impl + newline, no tests")
+    elif grade.get("tests") != rust_grader().test_module(grade):
+        raise SystemExit(f"{where}: its tests aren't what rsgrade.test_module makes from its cases")
 
 
 # ---------------------------------------------------------------- comparing
