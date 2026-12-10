@@ -13,7 +13,9 @@ const course = JSON.parse(fs.readFileSync("page/course.json", "utf8"));
 const app = course.language === "rs" ? "rust-course" : "python-course";
 const other = app === "rust-course" ? "python-course" : "rust-course";
 // The localStorage key the page keeps its progress under.
-const key = fs.readFileSync("page/js/app/core.js", "utf8").match(/^var KEY = "([^"]+)";/m)[1];
+const coreJs = fs.readFileSync("page/js/app/core.js", "utf8");
+const key = coreJs.match(/^var KEY = "([^"]+)";/m)[1];
+const codeKey = coreJs.match(/^var CODEKEY = "([^"]+)"/m)[1];
 const firstLesson = "1.1";
 // A value that runs script if the page ever puts it into HTML unescaped.
 const ATTACK = '"><img src=x onerror="window.__ran=(window.__ran||[]).concat(1)">';
@@ -234,6 +236,97 @@ async function importFile(page, folder, backup) {
       `import: a malformed file doesn't break the page (errors: ${t.errors.slice(0, 2)})`,
     );
     await t.ctx.close();
+
+    // 5. Two tabs: each one's changes survive the other's saves.
+    fs.writeFileSync(disk, JSON.stringify({ app, version: 1, state: { ts: 1 }, code: {} }));
+    const ctx = await browser.newContext();
+    const openLesson = async (lid) => {
+      const page = await ctx.newPage();
+      await page.goto(`http://127.0.0.1:${port}/#curriculum`);
+      await page.waitForTimeout(1500);
+      await page.evaluate((lid) => {
+        const d = document.querySelector('details.item[data-item="' + lid + '"]');
+        for (let x = d; x; x = x.parentElement) if (x.tagName === "DETAILS") x.open = true;
+      }, lid);
+      await page.waitForTimeout(300);
+      return page;
+    };
+    const tabA = await openLesson("1.1");
+    const tabB = await openLesson("1.1");
+    const done = async () =>
+      Object.keys((await saved(tabA)).done || {})
+        .sort()
+        .join(",");
+    // Mark a lesson complete (or not), opening it first: completing one moves on to the next lesson.
+    const toggleLesson = async (page, lid) => {
+      await page.evaluate((lid) => {
+        const d = document.querySelector('details.item[data-item="' + lid + '"]');
+        for (let x = d; x; x = x.parentElement) if (x.tagName === "DETAILS") x.open = true;
+      }, lid);
+      await press(page, `[data-act="complete"][data-id="${lid}"]`);
+      await page.waitForTimeout(300);
+    };
+    // Type into an exercise's editor the way a learner does; the page saves the draft after 0.5 s.
+    const type = async (page, eid, code) => {
+      const found = await page.evaluate(
+        ([eid, code]) => {
+          const ta = document.getElementById("ed-" + eid);
+          if (!ta) return false;
+          ta.value = code;
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+          return true;
+        },
+        [eid, code],
+      );
+      check(found, `there is an editor for ${eid}`);
+      await page.waitForTimeout(900);
+    };
+    await toggleLesson(tabB, "1.1");
+    await toggleLesson(tabA, "1.2");
+    check(
+      (await done()) === "1.1,1.2",
+      `two tabs: a lesson marked in one survives a save in the other (${await done()})`,
+    );
+    check(
+      await tabA.isVisible('details.item[data-item="1.1"] [data-act="complete"]:text("Mark as not done")'),
+      "two tabs: the other tab shows the change",
+    );
+    await toggleLesson(tabB, "1.1");
+    await toggleLesson(tabA, "1.2");
+    check(
+      (await done()) === "",
+      `two tabs: unmarking in one tab isn't undone by the other (${await done()})`,
+    );
+    // The first two exercise editors in lessons 1.1 and 1.2 (their ids differ between the courses).
+    for (const page of [tabA, tabB])
+      await page.evaluate(() => {
+        for (const lid of ["1.1", "1.2"]) {
+          const d = document.querySelector('details.item[data-item="' + lid + '"]');
+          for (let x = d; x; x = x.parentElement) if (x.tagName === "DETAILS") x.open = true;
+        }
+      });
+    await tabA.waitForTimeout(500);
+    const editors = await tabA.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          'details.item[data-item="1.1"] textarea[data-code], details.item[data-item="1.2"] textarea[data-code]',
+        ),
+      ].map((t) => t.dataset.code),
+    );
+    await type(tabB, editors[0], "// from tab B");
+    await type(tabA, editors[1], "// from tab A");
+    const drafts = await tabA.evaluate(
+      (k) =>
+        Object.keys(JSON.parse(localStorage.getItem(k) || "{}"))
+          .sort()
+          .join(","),
+      codeKey,
+    );
+    check(
+      drafts === editors.slice(0, 2).sort().join(","),
+      `two tabs: code drafts saved in each tab are both kept (${drafts})`,
+    );
+    await ctx.close();
   } finally {
     await browser.close();
     spawnSync("python3", ["start.py", "--stop"], { cwd: folder, stdio: "ignore" });
