@@ -1,6 +1,10 @@
 // Browser smoke test: start the app, open lessons with animations, play each briefly, and fail
 // on any page error.  usage: node tools/smoke.js PORT lesson,lesson,...   (from the repo folder)
-const { chromium } = require("playwright");
+// BROWSER=firefox or BROWSER=webkit (Safari's engine) runs it in that browser instead of Chromium.
+const playwright = require("playwright");
+const engine = process.env.BROWSER || "chromium";
+if (!["chromium", "firefox", "webkit"].includes(engine))
+  throw new Error("BROWSER must be chromium, firefox or webkit");
 const { spawn } = require("child_process");
 (async () => {
   const [port, list] = process.argv.slice(2);
@@ -8,7 +12,7 @@ const { spawn } = require("child_process");
   const errs = [];
   try {
     await new Promise((r) => setTimeout(r, 2500));
-    const b = await chromium.launch();
+    const b = await playwright[engine].launch();
     const pg = await b.newPage({ viewport: { width: 1100, height: 900 } });
     pg.on("pageerror", (e) => errs.push(e.message));
     await pg.goto(`http://127.0.0.1:${port}/#curriculum`);
