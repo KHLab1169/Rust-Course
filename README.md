@@ -146,6 +146,8 @@ come from espeak-ng and sound robotic, or may be missing altogether. For a bette
 
 ## How the course is built
 
+[ARCHITECTURE.md](ARCHITECTURE.md) has a one-page map of how the parts fit together.
+
 The page is built from the files in `page/` by one script, `tools/build.py`, using a
 [Jinja2](https://jinja.palletsprojects.com/) template (the same template as the Python course):
 
