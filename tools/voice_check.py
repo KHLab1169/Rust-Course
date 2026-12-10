@@ -7,16 +7,17 @@ CI runs it because the voice's download addresses and fingerprints can only be c
 """
 
 import os
-import pathlib
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-import courseapp  # noqa: E402
+from . import coursepage
+
+ROOT = coursepage.ROOT
+# courseapp.py sits at the repository root, where start.py and learners' double-clicks use it.
+courseapp = coursepage.load_module(ROOT / "courseapp.py")
 
 PORT = 8799
 
