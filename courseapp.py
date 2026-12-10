@@ -87,10 +87,17 @@ class ProgressStore:
         # a half-written progress file. The old copy is copied (not moved) to the backup first, so
         # my-progress.json exists at every moment.
         with self.lock:
+            text = json.dumps(data, ensure_ascii=False)
+            try:
+                body = text.encode("utf-8")
+            except UnicodeEncodeError:
+                # A lone half of a surrogate pair (JavaScript strings can hold one, for example an emoji
+                # cut in two) has no UTF-8 form. Escaped as \uXXXX it is still valid JSON that loads back.
+                body = json.dumps(data).encode("ascii")
             fd, tmp = tempfile.mkstemp(prefix="my-progress.", suffix=".tmp", dir=self.folder)
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    json.dump(data, f, ensure_ascii=False)
+                with os.fdopen(fd, "wb") as f:
+                    f.write(body)
                 if os.path.exists(self.path):
                     try:
                         shutil.copyfile(self.path, self.backup_path)
@@ -604,6 +611,9 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             status, reply = getattr(self, name)()
         except BadRequest as e:
             status, reply = e.status, {"error": str(e)}
+        except Exception:
+            # Answer instead of dropping the connection, so the page can tell the learner (#46).
+            status, reply = 500, {"error": "the course server could not do that"}
         if isinstance(reply, tuple):
             self.send_bytes(status, *reply)  # (bytes, content type): a voice file
         else:
@@ -640,6 +650,8 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             raise BadRequest(400, "bad request") from None
+        if length < 0:  # read(-1) would wait for the browser to close the connection
+            raise BadRequest(400, "bad request")
         if length > limit:
             raise BadRequest(413, "too large")
         try:
@@ -659,7 +671,10 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         data = self.read_json(MAX_PROGRESS_BYTES)
         if not isinstance(data, dict) or not isinstance(data.get("state"), dict):
             raise BadRequest(400, "bad request")
-        self.server.progress.save(data)
+        try:
+            self.server.progress.save(data)
+        except OSError as e:
+            raise BadRequest(500, f"my-progress.json could not be written: {e.strerror or e}") from None
         return 200, {"ok": True}
 
     def get_ta(self):
