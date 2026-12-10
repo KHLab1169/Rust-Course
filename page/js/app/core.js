@@ -5052,8 +5052,7 @@ async function diskInit() {
     return false;
   }
   DISK = true;
-  var el = document.getElementById("sync-t");
-  if (el) el.textContent = "Saved on this computer";
+  diskStatus(true);
   var d = j && j.data,
     dts = (d && d.state && d.state.ts) || 0;
   if (dts > (S.ts || 0)) {
@@ -5071,6 +5070,15 @@ function diskBody() {
     code: CODE,
   });
 }
+// The header says whether the last save reached my-progress.json. When it didn't (the course was
+// stopped, the disk is full, the folder is read-only), the progress is still in this browser.
+function diskStatus(ok) {
+  var el = document.getElementById("sync");
+  if (el) el.setAttribute("data-s", ok ? "local" : "error");
+  var t = document.getElementById("sync-t");
+  if (t)
+    t.textContent = ok ? "Saved on this computer" : "Couldn't save to this computer, kept in this browser";
+}
 function diskPush(leaving) {
   clearTimeout(diskTimer);
   var b = diskBody();
@@ -5080,8 +5088,17 @@ function diskPush(leaving) {
       headers: { "Content-Type": "application/json" },
       body: b,
       keepalive: !!leaving && b.length < 60000,
-    }).catch(function () {});
-  } catch (e) {}
+    }).then(
+      function (r) {
+        diskStatus(r.ok);
+      },
+      function () {
+        if (!leaving) diskStatus(false);
+      },
+    );
+  } catch (e) {
+    diskStatus(false);
+  }
 }
 function diskSoon() {
   clearTimeout(diskTimer);
