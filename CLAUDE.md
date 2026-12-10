@@ -43,10 +43,10 @@ refactoring, compare the rendered views before and after.
 
 ## Generated files: never edit by hand
 
-`index.html`, `py-worker.js`, `page/data/derived.json`, and the bug and mutant data in
-`page/data/content.json` come from the tools. Regenerate with
-`uv run python -m tools.content.practice add`, then `bugs`, then `mutants`, in that order (the key
-order in the JSON depends on it). Then run `tools.derive` and `tools.build`.
+`index.html`, `py-worker.js`, `page/data/derived.json`, and the bug and mutant data in each
+exercise's `generated.json` (under `lessons/`) come from the tools. After changing a model answer or
+its tests, regenerate with `uv run python -m tools.content.practice bugs`, then `mutants`, in that
+order (the key order in the JSON depends on it). Then run `tools.derive` and `tools.build`.
 
 ## Code
 
@@ -68,17 +68,18 @@ order in the JSON depends on it). Then run `tools.derive` and `tools.build`.
 
 ## Content
 
-- Until the lesson-format work (#7) lands, ask before adding content in `tools/specs/` string
-  format.
+- Lessons and exercises live in `lessons/` as folders of real files; `lessons/README.md` describes
+  the format. Don't add content anywhere else (`tools/specs/` is retired).
 - The repositories are public: keep examples generic, and never use personal details about the owner
   (career, employers, contacts) in lessons or examples.
 - Every exercise needs a model answer that passes, wrong answers that fail, and a starter that fails
-  at least one test, all checked by `tools.harness` / `tools.rs_harness`.
+  at least one test, all checked by `tools.harness` / `tools.rs_harness` (give exercise ids to check
+  only those, for example `uv run python -m tools.harness 8.3c`).
 
 ## Releases
 
 - After a merge that changes the page, the owner republishes the online pages and makes new offline
-  packages, with the date in their names (see `tools/package.py` once it exists).
+  packages, with the date in their names (see `tools/package.py`).
 - Remind the owner to stop a running course before starting a newer copy.
 
 ## Talking to the owner

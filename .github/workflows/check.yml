@@ -23,6 +23,14 @@ jobs:
         run: uv run ruff format --check . && uv run ruff check . && npx prettier --check .
       - name: index.html is built from page/
         run: uv run python -m tools.build && git diff --exit-code -- index.html
+      - name: Generated data is current (practice bugs and mutants, derived.json)
+        run: |
+          uv run python -m tools.content.practice bugs
+          uv run python -m tools.content.practice mutants
+          uv run python -m tools.derive
+          uv run python -m tools.build
+          git status --porcelain -- lessons page/data index.html
+          test -z "$(git status --porcelain -- lessons page/data index.html)"
       - name: Local server and start.py
         run: uv run python -m unittest discover -s tests
       - name: Autograded exercises and page structure
@@ -33,6 +41,8 @@ jobs:
         run: uv run python -m tools.package --out build/packages
       - name: Install a browser for the smoke test
         run: npx playwright install --with-deps chromium
+      - name: Run and Submit work end to end in the page
+        run: node tools/grade_check.js 8766 1.2c
       - name: Browser smoke test
         run: node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
       - name: Browser smoke test in Firefox and WebKit (Safari's engine)
