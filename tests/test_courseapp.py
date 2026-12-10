@@ -243,6 +243,23 @@ class VoicePackTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(pack.folder, "b.onnx")))
         self.assertFalse(os.path.exists(os.path.join(pack.folder, "b.onnx.part")))
 
+    def test_files_already_on_disk_are_checked(self):
+        folder = tempfile.mkdtemp()
+        pack = voice_pack(folder)
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(pack.installed())
+        damaged = os.path.join(pack.folder, "b.onnx")
+        with open(damaged, "wb") as f:
+            f.write(b"\0half")  # a different size, so the file is read again
+        self.assertFalse(pack.installed())
+        with self.assertRaises(courseapp.BadRequest):
+            pack.file("b.onnx")
+        pack.start_download()  # downloads the damaged file again, and only that one
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(pack.installed())
+        self.assertEqual(pack.file("b.onnx")[0], b"\0model")
+
     def test_default_folder_is_outside_the_course(self):
         with unittest.mock.patch.dict(os.environ, {"XDG_DATA_HOME": "/data"}):
             if os.name != "nt" and sys.platform != "darwin":

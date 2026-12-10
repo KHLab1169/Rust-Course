@@ -401,9 +401,34 @@ class VoicePack:
         self.lock = threading.Lock()
         self.progress = None  # while downloading: {"done": bytes, "file": name}
         self.error = ""
+        self.checked = {}  # path: (size, modification time) when its fingerprint last matched
+
+    def matches(self, name: str, sha256: str) -> bool:
+        """True if the file is on disk and matches its fingerprint. Files already there are checked too: a
+        download cut short by an old version, a damaged disk or another program could have changed them.
+        Each file is read once, and again only when its size or modification time changes."""
+        path = os.path.join(self.folder, name)
+        try:
+            info = os.stat(path)
+        except OSError:
+            return False
+        stamp = (info.st_size, info.st_mtime_ns)
+        if self.checked.get(path) == stamp:
+            return True
+        digest = hashlib.sha256()
+        try:
+            with open(path, "rb") as f:
+                while chunk := f.read(1024 * 1024):
+                    digest.update(chunk)
+        except OSError:
+            return False
+        if digest.hexdigest() != sha256:
+            return False
+        self.checked[path] = stamp
+        return True
 
     def installed(self) -> bool:
-        return all(os.path.isfile(os.path.join(self.folder, name)) for name, *_ in self.files)
+        return all(self.matches(name, sha256) for name, _url, sha256, _size in self.files)
 
     def status(self) -> dict:
         reply = {"installed": self.installed(), "voice": self.VOICE, "downloading": self.progress is not None}
@@ -426,7 +451,7 @@ class VoicePack:
             os.makedirs(self.folder, exist_ok=True)
             for name, url, sha256, _size in self.files:
                 path = os.path.join(self.folder, name)
-                if not os.path.isfile(path):
+                if not self.matches(name, sha256):
                     self.progress["file"] = name
                     self._download(url, path, sha256)
         except Exception as e:  # report any failure to the page instead of dying silently
@@ -462,8 +487,11 @@ class VoicePack:
 
     def file(self, name: str):
         """(bytes, content type) of one downloaded file, or BadRequest. Only listed names are served."""
-        if name not in {n for n, *_ in self.files}:
+        fingerprints = {n: sha256 for n, _url, sha256, _size in self.files}
+        if name not in fingerprints:
             raise BadRequest(404, "not found")
+        if not self.matches(name, fingerprints[name]):
+            raise BadRequest(404, "not downloaded")
         try:
             with open(os.path.join(self.folder, name), "rb") as f:
                 data = f.read()
