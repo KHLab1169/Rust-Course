@@ -23,10 +23,22 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LESSONS = ROOT / "lessons"
 DATA = ROOT / "page" / "data"
 TRACKS = ("track1", "track2", "track3")
-CONTENT_SECTIONS = ("lessons", "deep", "checks", "grade", "quiz", "recaps")
+CONTENT_SECTIONS = ("lessons", "deep", "checks", "grade", "chk", "quiz", "recaps")
 GENERATED = ("bug", "bugLine", "mutants")  # written by tools.content.practice, never by hand
 # Example and answer files: their extension says which language the page should colour them as.
-EXTENSIONS = {"python": ".py", "pycon": ".pycon", "rust": ".rs", "bash": ".sh", "text": ".txt"}
+EXTENSIONS = {
+    "python": ".py",
+    "pycon": ".pycon",
+    "rust": ".rs",
+    "bash": ".sh",
+    "text": ".txt",
+    "toml": ".toml",
+    "yaml": ".yaml",
+    "xml": ".xml",
+    "sql": ".sql",
+    "dockerfile": ".dockerfile",
+    "markdown": ".md",
+}
 LANGUAGES = {ext: lang for lang, ext in EXTENSIONS.items()}
 LESSON_SECTIONS = [("idea", "Idea"), ("how", "How"), ("mistakes", "Common mistakes"), ("keys", "Key points")]
 BULLETED = {"how", "keys"}  # written as "- " lists; the rest as paragraphs
@@ -51,8 +63,11 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48].strip("-")
 
 
-def read(path: pathlib.Path) -> str:
-    return path.read_text(encoding="utf-8")
+def read(path: pathlib.Path, exact: bool = False) -> str:
+    """A file's text. exact keeps "\\r\\n" as it is (what a program prints, such as a CSV file, can
+    contain it; .gitattributes keeps git from changing it), where Python would read it as "\\n"."""
+    with open(path, encoding="utf-8", newline="" if exact else None) as f:
+        return f.read()
 
 
 def read_json(path: pathlib.Path):
@@ -247,9 +262,12 @@ def read_example(folder: pathlib.Path, stem: str, title: str, note: str, deep: b
     example = {"lang": lang, "title": title} if deep else {"title": title, "lang": lang}
     example |= {"code": code, "note": note}
     if (folder / f"{stem}.out").exists():
-        example["output"] = read(folder / f"{stem}.out")
+        example["output"] = read(folder / f"{stem}.out", exact=True)
+    elif (folder / f"{stem}.sample.out").exists():  # output that differs from run to run
+        example["output"] = read(folder / f"{stem}.sample.out", exact=True)
+        example["sample"] = True
     if (folder / f"{stem}.in").exists():
-        example["stdin"] = read(folder / f"{stem}.in")
+        example["stdin"] = read(folder / f"{stem}.in", exact=True)
     return example
 
 
@@ -270,6 +288,8 @@ def read_exercise(folder: pathlib.Path):
     if (folder / "tests.py").exists():
         starter = code_file(folder, "starter")
         grade = {"main": bool(meta.get("main")), "starter": starter[1] if starter else "", "cases": []}
+        if meta.get("partial"):
+            grade["partial"] = True
         grade["cases"] = parse_tests(folder / "tests.py")
         if (folder / "generated.json").exists():
             generated = read_json(folder / "generated.json")
@@ -280,11 +300,13 @@ def read_exercise(folder: pathlib.Path):
         for p in sorted(wrong_folder.glob("*"), key=lambda p: (len(p.stem), p.stem))
         if p.suffix in LANGUAGES
     ]
-    return row, entry, grade, wrong
+    checklist = md_items(sections["Checklist"]) if "Checklist" in sections else None
+    return row, entry, grade, wrong, checklist
 
 
 def read_lesson(folder: pathlib.Path):
-    """(track item, {content section: value}, {eid: grade}, {eid: wrong answers}) of one lesson folder."""
+    """(track item, {content section: value}, {exercise section: {eid: value}}, {eid: wrong answers}) of
+    one lesson folder. Exercise sections are "grade" (the hidden tests) and "chk" (project checklists)."""
     meta = read_json(folder / "lesson.json")
     lid = meta["id"]
     title, intro, sections = md_sections(read(folder / "lesson.md"), str(folder / "lesson.md"))
@@ -319,13 +341,15 @@ def read_lesson(folder: pathlib.Path):
         ]
 
     exercises = in_order(find(folder / "exercises", "exercise.json"), meta["exercises"], str(folder))
-    rows, entries, grades, wrongs = [], {}, {}, {}
+    rows, entries, by_exercise, wrongs = [], {}, {"grade": {}, "chk": {}}, {}
     for exercise_folder in exercises:
-        row, entry, grade, wrong = read_exercise(exercise_folder)
+        row, entry, grade, wrong, checklist = read_exercise(exercise_folder)
         rows.append(row)
         entries[row["id"]] = entry
         if grade is not None:
-            grades[row["id"]] = grade
+            by_exercise["grade"][row["id"]] = grade
+        if checklist is not None:
+            by_exercise["chk"][row["id"]] = checklist
         if wrong:
             wrongs[row["id"]] = wrong
 
@@ -334,7 +358,7 @@ def read_lesson(folder: pathlib.Path):
     content = {"lessons": {"example": page_example, "exercises": entries}, "deep": deep}
     if "example" in checks:
         content["checks"] = checks["example"]
-    return item, content, grades, wrongs
+    return item, content, by_exercise, wrongs
 
 
 def read_chapter(folder: pathlib.Path) -> dict:
@@ -342,16 +366,20 @@ def read_chapter(folder: pathlib.Path) -> dict:
     {"entry": track entry, "content": {section: {key: value}}, "wrong": {eid: [code]}}."""
     meta = read_json(folder / "chapter.json")
     cid = meta["id"]
-    entry = {"id": cid, "n": meta["n"], "book": meta["book"], "t": meta["title"], "goal": meta["goal"]}
-    entry |= {"res": meta["resources"], "items": []}
+    entry = {"id": cid, "n": meta["n"]}
+    entry |= {k: meta[k] for k in ("book",) if k in meta}  # Track 1 chapters belong to a book
+    entry |= {"t": meta["title"]}
+    entry |= {k: meta[k] for k in ("repo",) if k in meta}  # Track 3 chapters build a repository
+    entry |= {"goal": meta["goal"], "res": meta["resources"], "items": []}
     content = {section: {} for section in CONTENT_SECTIONS}
     wrong = {}
     for lesson_folder in in_order(find(folder, "lesson.json"), meta["lessons"], str(folder)):
-        item, lesson_content, grades, wrongs = read_lesson(lesson_folder)
+        item, lesson_content, by_exercise, wrongs = read_lesson(lesson_folder)
         entry["items"].append(item)
         for section, value in lesson_content.items():
             content[section][item["id"]] = value
-        content["grade"] |= grades
+        for section, values in by_exercise.items():
+            content[section] |= values
         wrong |= wrongs
     if (folder / "quiz.json").exists():
         content["quiz"][cid] = read_json(folder / "quiz.json")
@@ -360,18 +388,36 @@ def read_chapter(folder: pathlib.Path) -> dict:
     return {"entry": entry, "content": content, "wrong": wrong, "folder": folder}
 
 
+# Recap sections besides Summary, Functions and Next: (key, heading, bulleted).
+RECAP_EXTRAS = [
+    ("explore", "Explore further", True),
+    ("repo", "Repository", False),
+    ("cv", "For your CV", True),
+]
+
+
+def table_cells(line: str) -> list[str]:
+    """The cells of a Markdown table row; "\\|" is a "|" inside a cell."""
+    cells = re.split(r"(?<!\\)\|", line.strip().removeprefix("|").removesuffix("|"))
+    return [c.strip().replace("\\|", "|") for c in cells]
+
+
 def read_recap(path: pathlib.Path) -> dict:
     _, _, sections = md_sections(read(path), str(path))
     functions = []
     for line in sections.get("Functions", "").split("\n"):
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        cells = table_cells(line) if line.strip() else []
         if len(cells) == 2 and cells != ["Call", "What it does"] and not set(cells[0]) <= set("-: "):
             functions.append(cells)
-    return {
+    recap = {
         "summary": md_items(sections["Summary"]),
         "functions": functions,
         "next": md_text(sections["Next"]),
     }
+    for key, heading, bulleted in RECAP_EXTRAS:
+        if heading in sections:
+            recap[key] = md_items(sections[heading]) if bulleted else md_text(sections[heading])
+    return recap
 
 
 def all_chapters() -> list[dict]:
@@ -502,7 +548,8 @@ def convert(chapter_id: str) -> None:
         for section in ("lessons", "deep", "checks"):
             raw_content[section].pop(item["id"], None)
         for row in item["ex"]:
-            raw_content["grade"].pop(row["id"], None)
+            for section in ("grade", "chk"):
+                raw_content[section].pop(row["id"], None)
     for section in ("quiz", "recaps"):
         raw_content[section].pop(chapter_id, None)
     raw_track = [reference(folder) if e is chapter else e for e in raw_tracks[track_name]]
@@ -538,35 +585,42 @@ def spec_wrong_answers() -> dict:
 
 def write_chapter(folder: pathlib.Path, chapter: dict, content: dict, wrong: dict) -> None:
     cid = chapter["id"]
-    known = {"id", "n", "book", "t", "goal", "res", "items"}
+    known = {"id", "n", "book", "t", "repo", "goal", "res", "items"}
     if set(chapter) - known:
         raise SystemExit(f"chapter {cid} has fields the format doesn't cover yet: {set(chapter) - known}")
-    write_json(
-        folder / "chapter.json",
-        {
-            "id": cid,
-            "n": chapter["n"],
-            "book": chapter["book"],
-            "title": chapter["t"],
-            "goal": chapter["goal"],
-            "resources": chapter["res"],
-            "lessons": [item["id"] for item in chapter["items"]],
-        },
-    )
+    meta = {"id": cid, "n": chapter["n"]}
+    meta |= {k: chapter[k] for k in ("book",) if k in chapter}
+    meta |= {"title": chapter["t"]}
+    meta |= {k: chapter[k] for k in ("repo",) if k in chapter}
+    meta |= {"goal": chapter["goal"], "resources": chapter["res"]}
+    meta |= {"lessons": [item["id"] for item in chapter["items"]]}
+    write_json(folder / "chapter.json", meta)
     if cid in content["quiz"]:
         write_json(folder / "quiz.json", content["quiz"][cid])
     if cid in content["recaps"]:
         recap = content["recaps"][cid]
+        where = f"recap {cid}"
+        known = {"summary", "functions", "next"} | {key for key, _, _ in RECAP_EXTRAS}
+        if set(recap) - known:
+            raise SystemExit(f"{where} has fields the format doesn't cover yet: {set(recap) - known}")
         rows = ["| Call | What it does |", "| --- | --- |"]
         for call, what in recap["functions"]:
-            if "|" in call + what:
-                raise SystemExit(f"recap {cid}: a '|' can't go in the functions table")
-            rows.append(f"| {call} | {what} |")
-        write(
-            folder / "recap.md",
-            f"# Recap: {chapter['t']}\n\n## Summary\n\n{md_write_items(recap['summary'], True, 'recap')}\n\n"
-            f"## Functions\n\n" + "\n".join(rows) + f"\n\n## Next\n\n{one_line(recap['next'], 'recap')}\n",
-        )
+            if "\\|" in call + what or "\n" in call + what:
+                raise SystemExit(f"{where}: a functions-table cell has a newline or '\\|'")
+            rows.append("| " + " | ".join(cell.replace("|", "\\|") for cell in (call, what)) + " |")
+        text = [
+            f"# Recap: {chapter['t']}",
+            "",
+            "## Summary",
+            "",
+            md_write_items(recap["summary"], True, where),
+        ]
+        text += ["", "## Functions", "", *rows, "", "## Next", "", one_line(recap["next"], where)]
+        for key, heading, bulleted in RECAP_EXTRAS:
+            if key in recap:
+                body = md_write_items(recap[key], True, where) if bulleted else one_line(recap[key], where)
+                text += ["", f"## {heading}", "", body]
+        write(folder / "recap.md", "\n".join(text) + "\n")
     for item in chapter["items"]:
         write_lesson(folder / f"{item['id']}-{slug(item['t'])}", item, content, wrong)
 
@@ -601,11 +655,14 @@ def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict) -
     checks = {"example": content["checks"][lid]} if lid in content["checks"] else {}
     md = [f"# Examples for {lid}"]
     for stem, label, example in examples:
-        if set(example) - {"title", "lang", "code", "note", "output", "stdin", "check"}:
+        if set(example) - {"title", "lang", "code", "note", "output", "sample", "stdin", "check"}:
             raise SystemExit(f"{where}: an example has fields the format doesn't cover yet: {set(example)}")
-        write(folder / f"{stem}{EXTENSIONS[example['lang']]}", example["code"])
+        if example.get("sample") not in (None, True) or (example.get("sample") and "output" not in example):
+            raise SystemExit(f"{where}: an example's 'sample' should be true, beside an output")
+        # No language means Python (see normalized()).
+        write(folder / f"{stem}{EXTENSIONS[example.get('lang', 'python')]}", example["code"])
         if "output" in example:
-            write(folder / f"{stem}.out", example["output"])
+            write(folder / f"{stem}{'.sample' if example.get('sample') else ''}.out", example["output"])
         if "stdin" in example:
             write(folder / f"{stem}.in", example["stdin"])
         if "check" in example:
@@ -630,17 +687,21 @@ def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict) 
     grade = content["grade"].get(eid)
     meta = {"id": eid}
     if grade is not None:
-        if set(grade) - {"main", "starter", "cases", *GENERATED}:
+        if set(grade) - {"main", "starter", "partial", "cases", *GENERATED}:
             raise SystemExit(
                 f"{where}: its grader spec has fields the format doesn't cover yet: {set(grade)}"
             )
+        if grade.get("partial") not in (None, True):
+            raise SystemExit(f"{where}: its grader spec's 'partial' should be true")
         meta["main"] = grade["main"]
+        if grade.get("partial"):
+            meta["partial"] = True
     write_json(folder / "exercise.json", meta)
-    write(
-        folder / "exercise.md",
-        f"# {one_line(row['t'], where)}\n\n{md_write_verbatim(row['p'], where)}\n\n## Hints\n\n"
-        f"{md_write_items(entry['hints'], True, where)}\n\n## Explanation\n\n{one_line(entry['explain'], where)}\n",
-    )
+    text = f"# {one_line(row['t'], where)}\n\n{md_write_verbatim(row['p'], where)}\n\n## Hints\n\n"
+    text += f"{md_write_items(entry['hints'], True, where)}\n\n## Explanation\n\n{one_line(entry['explain'], where)}\n"
+    if eid in content["chk"]:
+        text += f"\n## Checklist\n\n{md_write_items(content['chk'][eid], True, where)}\n"
+    write(folder / "exercise.md", text)
     ext = EXTENSIONS[entry["lang"]]
     write(folder / f"solution{ext}", entry["solution"])
     if grade is not None:
@@ -655,13 +716,19 @@ def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict) 
 
 # ---------------------------------------------------------------- comparing
 def normalized(content: dict) -> dict:
-    """content with every test check ending in exactly one newline (the lesson format writes checks
-    as function bodies, which can't say whether the last line had one; running them is the same)."""
+    """content with the differences the lesson format can't keep, and that change nothing, smoothed out:
+    - every test check starts with a line of code and ends in exactly one newline (checks are written
+      as function bodies; the grader runs them the same and never shows their line numbers);
+    - every worked example names its language. Some of the Python course's leave it out, and the page
+      and tools.dep_audit then take it as Python; in lessons/ it comes from the file's extension."""
     content = json.loads(json.dumps(content))
     for grade in content.get("grade", {}).values():
         for entry in (grade or {}).get("cases", []):
             if isinstance(entry.get("check"), str):
-                entry["check"] = entry["check"].rstrip("\n") + "\n"
+                entry["check"] = entry["check"].strip("\n") + "\n"
+    for lesson in content.get("lessons", {}).values():
+        if isinstance(lesson, dict) and isinstance(lesson.get("example"), dict):
+            lesson["example"].setdefault("lang", "python")
     return content
 
 

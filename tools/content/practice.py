@@ -1,6 +1,6 @@
 """Practice data built from the exercise specs, written into page/data/ (then run `python -m tools.build`).
 
-    uv run python -m tools.content.practice add       # weekly challenges and refactoring exercises from the specs
+    uv run python -m tools.content.practice add       # Rust: weekly challenges and refactoring exercises from the specs
     uv run python -m tools.content.practice bugs      # "Find the bug": one planted bug per graded exercise
     uv run python -m tools.content.practice mutants   # "Write the tests": up to 3 buggy versions per exercise
 
@@ -24,8 +24,9 @@ from .. import specs as specs_package
 ROOT = coursepage.ROOT
 SPECS = ROOT / "tools" / "specs"
 LANG = json.loads((ROOT / "page" / "course.json").read_text(encoding="utf-8"))["language"]
-# Spec files that add exercises of their own (the rest refine existing ones).
-ADDS = {"py": ["b8_challenges", "b9_refactor", "b10_practice"], "rs": ["rs_challenges", "rs_refactor"]}
+# Spec files that add exercises of their own (the rest refine existing ones). The Python course has none
+# left: every exercise is a lesson folder (tools/lessons.py), so "add" changes nothing there.
+ADDS = {"py": [], "rs": ["rs_challenges", "rs_refactor"]}
 WANT = 3  # buggy versions per exercise for "Write the tests"
 
 # Small changes to a Python model answer; a change counts as a bug only if the tests catch it.
