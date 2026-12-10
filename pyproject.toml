@@ -9,7 +9,10 @@ requires-python = ">=3.12"
 dependencies = ["jinja2>=3.1"]
 
 [dependency-groups]
-dev = ["ruff>=0.12"]
+dev = [
+    "mypy>=2.4.1",
+    "ruff>=0.12",
+]
 
 [tool.uv]
 package = false
@@ -22,3 +25,17 @@ extend-exclude = ["vendor", "page/vendor", "node_modules"]
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
 ignore = ["E731", "B008"]
+
+[tool.mypy]
+# The local server, the Rust grader, start.py and the tools. The page's code and lessons/ (course
+# content) are not checked here. CI also checks courseapp.py, rsgrade.py and start.py as Python 3.10,
+# the oldest a learner may run them with.
+files = ["courseapp.py", "rsgrade.py", "start.py", "tools"]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+
+# Fully annotated: every function must say its types.
+[[tool.mypy.overrides]]
+module = ["courseapp", "rsgrade", "start"]
+disallow_untyped_defs = true
