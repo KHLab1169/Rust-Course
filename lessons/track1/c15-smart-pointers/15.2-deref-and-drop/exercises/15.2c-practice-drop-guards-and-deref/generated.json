@@ -1,0 +1,8 @@
+{
+  "bug": "use std::ops::Deref;\n\npub struct Guard<'a> {\n    name: String,\n    log: &'a mut Vec<String>,\n}\n\nimpl<'a> Guard<'a> {\n    pub fn new(name: &str, log: &'a mut Vec<String>) -> Guard<'a> {\n        log.push(format!(\"start {name}\"));\n        Guard { name: name.to_string(), log }\n    }\n}\n\nimpl Drop for Guard<'_> {\n    fn drop(&mut self) {\n        self.log.push(format!(\"start {}\", self.name));\n    }\n}\n\npub struct Name(pub String);\n\nimpl Deref for Name {\n    type Target = str;\n\n    fn deref(&self) -> &str {\n        &self.0\n    }\n}\n",
+  "bugLine": 17,
+  "mutants": [
+    "use std::ops::Deref;\n\npub struct Guard<'a> {\n    name: String,\n    log: &'a mut Vec<String>,\n}\n\nimpl<'a> Guard<'a> {\n    pub fn new(name: &str, log: &'a mut Vec<String>) -> Guard<'a> {\n        log.push(format!(\"start {name}\"));\n        Guard { name: name.to_string(), log }\n    }\n}\n\nimpl Drop for Guard<'_> {\n    fn drop(&mut self) {\n        self.log.push(format!(\"start {}\", self.name));\n    }\n}\n\npub struct Name(pub String);\n\nimpl Deref for Name {\n    type Target = str;\n\n    fn deref(&self) -> &str {\n        &self.0\n    }\n}\n",
+    "use std::ops::Deref;\n\npub struct Guard<'a> {\n    name: String,\n    log: &'a mut Vec<String>,\n}\n\nimpl<'a> Guard<'a> {\n    pub fn new(name: &str, log: &'a mut Vec<String>) -> Guard<'a> {\n                Guard { name: name.to_string(), log }\n    }\n}\n\nimpl Drop for Guard<'_> {\n    fn drop(&mut self) {\n        self.log.push(format!(\"end {}\", self.name));\n    }\n}\n\npub struct Name(pub String);\n\nimpl Deref for Name {\n    type Target = str;\n\n    fn deref(&self) -> &str {\n        &self.0\n    }\n}\n"
+  ]
+}

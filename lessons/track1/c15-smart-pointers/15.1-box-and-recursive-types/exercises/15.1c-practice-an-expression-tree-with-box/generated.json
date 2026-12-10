@@ -1,0 +1,8 @@
+{
+  "bug": "pub enum Expr {\n    Num(f64),\n    Neg(Box<Expr>),\n    Add(Box<Expr>, Box<Expr>),\n    Mul(Box<Expr>, Box<Expr>),\n    Div(Box<Expr>, Box<Expr>),\n}\n\npub fn eval(e: &Expr) -> Result<f64, String> {\n    Ok(match e {\n        Expr::Num(n) => *n,\n        Expr::Neg(a) => eval(a)?,\n        Expr::Add(a, b) => eval(a)? + eval(b)?,\n        Expr::Mul(a, b) => eval(a)? * eval(b)?,\n        Expr::Div(a, b) => {\n            let d = eval(b)?;\n            if d == 0.0 {\n                return Err(String::from(\"division by zero\"));\n            }\n            eval(a)? / d\n        }\n    })\n}\n",
+  "bugLine": 12,
+  "mutants": [
+    "pub enum Expr {\n    Num(f64),\n    Neg(Box<Expr>),\n    Add(Box<Expr>, Box<Expr>),\n    Mul(Box<Expr>, Box<Expr>),\n    Div(Box<Expr>, Box<Expr>),\n}\n\npub fn eval(e: &Expr) -> Result<f64, String> {\n    Ok(match e {\n        Expr::Num(n) => *n,\n        Expr::Neg(a) => eval(a)?,\n        Expr::Add(a, b) => eval(a)? + eval(b)?,\n        Expr::Mul(a, b) => eval(a)? * eval(b)?,\n        Expr::Div(a, b) => {\n            let d = eval(b)?;\n            if d == 0.0 {\n                return Err(String::from(\"division by zero\"));\n            }\n            eval(a)? / d\n        }\n    })\n}\n",
+    "pub enum Expr {\n    Num(f64),\n    Neg(Box<Expr>),\n    Add(Box<Expr>, Box<Expr>),\n    Mul(Box<Expr>, Box<Expr>),\n    Div(Box<Expr>, Box<Expr>),\n}\n\npub fn eval(e: &Expr) -> Result<f64, String> {\n    Ok(match e {\n        Expr::Num(n) => *n,\n        Expr::Neg(a) => -eval(a)?,\n        Expr::Add(a, b) => eval(a)? + eval(b)?,\n        Expr::Mul(a, b) => eval(a)? * eval(b)?,\n        Expr::Div(a, b) => {\n            let d = eval(b)?;\n            eval(a)? / d\n        }\n    })\n}\n"
+  ]
+}

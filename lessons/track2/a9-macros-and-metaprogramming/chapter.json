@@ -1,0 +1,14 @@
+{
+  "id": "a9",
+  "n": "A09",
+  "book": 0,
+  "title": "Macros and metaprogramming",
+  "goal": "Write robust declarative macros, understand and build a procedural derive macro, and design small domain-specific languages.",
+  "resources": [
+    ["The Little Book of Rust Macros", "https://veykril.github.io/tlborm/"],
+    ["The Rust Reference, macros by example", "https://doc.rust-lang.org/reference/macros-by-example.html"],
+    ["syn", "https://docs.rs/syn"],
+    ["quote", "https://docs.rs/quote"]
+  ],
+  "lessons": ["A9.1", "A9.2", "A9.3"]
+}

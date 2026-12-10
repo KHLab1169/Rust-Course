@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Three bugs are inserted with severities 1, 4 and 2. The query selects `severity <= 2 ORDER BY severity`. Which bug is printed second?",
+    "options": [
+      "`Bug { id: 3, title: \"Slow search\", severity: 2, assignee: Some(\"bo\") }`",
+      "`Bug { id: 1, title: \"Slow search\", severity: 2, assignee: Some(\"bo\") }`",
+      "`Bug { id: 2, title: \"Typo in menu\", severity: 4, assignee: None }`"
+    ],
+    "answer": 0,
+    "explain": "Only severities 1 and 2 pass the filter, sorted ascending, so \"Slow search\" (id 3) comes after \"Crash on save\"."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why did the query built with `format!` match every user?",
+    "options": [
+      "The parameterised query had a bug.",
+      "SQLite ignores the WHERE clause in formatted queries.",
+      "The input's `' OR '1'='1` became part of the SQL and changed the query's logic.",
+      "`format!` lowercases the input."
+    ],
+    "answer": 2,
+    "explain": "That's SQL injection. Parameters send the input as a value only, so it can never change the query's structure."
+  }
+}

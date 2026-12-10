@@ -1,0 +1,4 @@
+Some("tests.test_login")         test_valid_password                  -> tests.test_login::test_valid_password
+Some("tests.test_login")         test_valid_password (attempt 2)      -> tests.test_login::test_valid_password
+Some("tests.test_admin")         test_valid_password                  -> tests.test_admin::test_valid_password
+None                             smoke                                -> <no class>::smoke

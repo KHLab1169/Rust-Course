@@ -1,0 +1,37 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 10,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{a} {b}\");",
+      "options": ["hello hello", "5 5", "5 6", "6 5"],
+      "answer": 1,
+      "explain": "It prints 5 5. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "pick",
+    "q": "Which line, added straight after `let s2 = s1;`, would stop the program from compiling?",
+    "options": [
+      "`println!(\"{s1}\");`",
+      "`println!(\"{s2}\");`",
+      "`let s4 = s2.clone();`",
+      "`println!(\"{x}\");`"
+    ],
+    "answer": 0,
+    "explain": "`let s2 = s1;` moved the String into `s2`, so `s1` can no longer be used. `s2` still owns it, cloning `s2` is fine, and `x` is an integer that was only copied."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why can't you use `greeting` after `let other = greeting;`?",
+    "options": [
+      "`greeting` was dropped when `other` was created.",
+      "Strings can only be read once.",
+      "`String` is not `Copy`, so the assignment moved ownership to `other`.",
+      "The compiler needs a type annotation on `other`."
+    ],
+    "answer": 2,
+    "explain": "Assigning a String moves it: only one variable owns the heap data at a time. That rule is how Rust frees memory exactly once. Use `.clone()` if you really need two copies."
+  }
+}

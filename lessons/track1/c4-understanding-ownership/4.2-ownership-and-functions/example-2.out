@@ -1,0 +1,12 @@
+error[E0382]: borrow of moved value: `essay`
+ --> main.rs:8:34
+  |
+6 |     let essay = String::from("Rust moves values into functions");
+  |         ----- move occurs because `essay` has type `String`, which does not implement the `Copy` trait
+7 |     let words = word_count(essay);
+  |                            ----- value moved here
+8 |     println!("{words} words in: {essay}");
+  |                                  ^^^^^ value borrowed here after move
+  |
+ --> main.rs:1:21
+  ...

@@ -1,0 +1,9 @@
+TestRun { suite_name: "login", retries: 0, tags: None, result: Failed { reason: "timeout" } }
+{"suiteName":"pay","retries":1,"tags":["smoke"],"result":{"status":"passed","duration_ms":420}}
+suiteName = "pay"
+retries = 1
+tags = ["smoke"]
+
+[result]
+status = "passed"
+duration_ms = 420

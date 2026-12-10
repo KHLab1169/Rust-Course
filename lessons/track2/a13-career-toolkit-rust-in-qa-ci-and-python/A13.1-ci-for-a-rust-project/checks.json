@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "A pull request changes only README.md. Which line is printed for it?",
+    "options": [
+      "`[\"fmt\", \"clippy\", \"test (linux)\", \"test (macos)\", \"test (windows)\"]`",
+      "`[]`",
+      "`[\"markdown links\"]`"
+    ],
+    "answer": 2,
+    "explain": "No code, Cargo files or workflow files changed, so only the documentation check runs. That's the point of path filters: fast CI for docs-only changes."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why keep the list of commands in one place for both the pre-push check and CI?",
+    "options": [
+      "Because Git hooks can only run three commands.",
+      "Because cargo refuses to run clippy twice.",
+      "So the CI job doesn't need a cache.",
+      "So the local check and the pipeline can't drift apart and give different answers."
+    ],
+    "answer": 3,
+    "explain": "If your machine runs the same gate as CI, a green local run predicts a green build, and you don't push code that fails formatting or lints."
+  }
+}

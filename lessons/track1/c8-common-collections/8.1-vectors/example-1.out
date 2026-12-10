@@ -1,0 +1,7 @@
+[72, 95, 88, 61, 100], len 5
+third: 88, get(10): None, last: Some(100)
+curved and sorted: [100, 100, 93, 77, 66]
+removed 66
+removed 77
+kept: [100, 100, 93]
+Int(42)  Text("total")  Empty

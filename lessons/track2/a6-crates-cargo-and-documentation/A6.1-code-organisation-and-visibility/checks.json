@@ -1,0 +1,32 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 27,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} / {}\", inv.label(), money(250));",
+      "options": ["INV-41 $115.00 / $2.50", "INV-00042 $115.00 / $2.50", "INV-00042 $116.0 / $2.50"],
+      "answer": 1,
+      "explain": "It prints INV-00042 $115.00 / $2.50. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "Which visibility lets a field be read anywhere in the same crate but not by users of the library?",
+    "options": ["`pub(crate)`", "`pub`", "`pub(super)`", "No modifier"],
+    "answer": 0,
+    "explain": "`pub(crate)` stops at the crate boundary. `pub(super)` reaches only the parent module, and no modifier means the current module and its children."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "`wipe` is declared `pub(super)` inside `app::db`. Who can call it?",
+    "options": [
+      "Code in `app`, the parent of `db` (and `db` itself).",
+      "Any code in the crate.",
+      "Only code in `main`.",
+      "Any crate that depends on this one."
+    ],
+    "answer": 0,
+    "explain": "`pub(super)` makes an item visible to the parent module. The crate root is further up, so `main` can't call it."
+  }
+}

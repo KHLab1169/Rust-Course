@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "A user types `todo lsit`. What does clap print after the error line?",
+    "options": [
+      "`error: unrecognized subcommand 'lsit'`",
+      "`  tip: a similar subcommand exists: 'list'`",
+      "`todo 0.3.0`"
+    ],
+    "answer": 1,
+    "explain": "clap suggests close matches for typos. The first line names the problem; the tip line offers the likely intended subcommand."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Where does clap's help text for each option come from?",
+    "options": [
+      "The field names only.",
+      "The doc comments on the struct's fields.",
+      "Comments starting with `//`.",
+      "A separate `help.txt` file."
+    ],
+    "answer": 1,
+    "explain": "`///` comments become help lines, so documentation and parsing come from one struct and can't drift apart."
+  }
+}

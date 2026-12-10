@@ -1,0 +1,23 @@
+[package]
+name = "reportgen"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.85"           # minimum supported Rust version
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }   # "1" means >=1.0.0, <2.0.0
+serde_json = { version = "1", optional = true }    # only with the json feature
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+proptest = "1"                  # tests and benchmarks only
+
+[features]
+default = ["json"]
+json = ["dep:serde_json"]
+csv = []
+
+# In code:  #[cfg(feature = "json")] pub mod json;
+# $ cargo tree -e features      # who enabled what
+# $ cargo build --no-default-features --features csv
+# $ cargo install cargo-audit && cargo audit

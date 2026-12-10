@@ -1,0 +1,5 @@
+Total { name: "Ada", shifts: 2, hours: 14 }
+Total { name: "Grace", shifts: 1, hours: 4 }
+Total { name: "Linus", shifts: 0, hours: 0 }
+second insert: refused
+shifts stored: 3

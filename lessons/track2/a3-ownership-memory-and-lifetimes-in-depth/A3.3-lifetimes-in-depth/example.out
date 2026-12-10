@@ -1,0 +1,4 @@
+Some("x")
+Some("let")
+later: [1, 2, 3]
+later: "owned strings are 'static"

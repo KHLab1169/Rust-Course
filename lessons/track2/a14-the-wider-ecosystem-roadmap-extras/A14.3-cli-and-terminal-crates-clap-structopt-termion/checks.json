@@ -1,0 +1,9 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "The program's output is captured rather than shown in a terminal. Which line is printed last?",
+    "options": ["`colour on: false`", "`colour on: true`", "`exit 0: 3 matches`"],
+    "answer": 0,
+    "explain": "is_terminal() is false when output is captured, so no escape codes are written and the last line reports colour off."
+  }
+}

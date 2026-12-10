@@ -1,0 +1,8 @@
+{
+  "bug": "#[derive(Debug)]\nstruct Rect {\n    width: u32,\n    height: u32,\n}\n\nfn area(r: &Rect) -> u32 {\n    r.width * r.height\n}\n\nfn fits_inside(inner: &Rect, outer: &Rect) -> bool {\n    let as_is = inner.width <= outer.width && inner.height <= outer.height;\n    let turned = inner.height <= outer.width && inner.width <= outer.height;\n    as_is\n}\n",
+  "bugLine": 14,
+  "mutants": [
+    "#[derive(Debug)]\nstruct Rect {\n    width: u32,\n    height: u32,\n}\n\nfn area(r: &Rect) -> u32 {\n    r.width * r.height\n}\n\nfn fits_inside(inner: &Rect, outer: &Rect) -> bool {\n    let as_is = inner.width <= outer.width && inner.height <= outer.height;\n    let turned = inner.height <= outer.width && inner.width <= outer.height;\n    as_is\n}\n",
+    "#[derive(Debug)]\nstruct Rect {\n    width: u32,\n    height: u32,\n}\n\nfn area(r: &Rect) -> u32 {\n    r.width * r.height\n}\n\nfn fits_inside(inner: &Rect, outer: &Rect) -> bool {\n    let as_is = inner.width < outer.width && inner.height < outer.height;\n    let turned = inner.height <= outer.width && inner.width <= outer.height;\n    as_is || turned\n}\n"
+  ]
+}

@@ -1,0 +1,6 @@
+running 4 tests
+test tests::blinker_has_period_two ... ok
+test tests::block_is_still ... ok
+test tests::glider_moves_one_cell_diagonally_every_four_ticks ... ok
+test tests::glider_wraps_around_the_edges ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

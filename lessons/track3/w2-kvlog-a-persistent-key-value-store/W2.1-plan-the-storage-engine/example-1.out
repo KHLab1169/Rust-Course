@@ -1,0 +1,4 @@
+crc32("123456789") = cbf43926 (the standard check value is cbf43926)
+record: 22 bytes, valid: true
+one flipped bit detected: true
+swapped bytes detected: true

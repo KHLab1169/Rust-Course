@@ -1,0 +1,2 @@
+Rule { max_failures: 5, window_secs: 60 }
+Failed { ip: "203.0.113.9", user: "root", ts: 1793000000 }

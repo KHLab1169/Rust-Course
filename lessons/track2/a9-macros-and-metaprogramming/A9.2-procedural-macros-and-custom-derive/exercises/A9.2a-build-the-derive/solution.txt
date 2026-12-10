@@ -1,0 +1,32 @@
+# Cargo.toml (workspace)
+[workspace]
+resolver = "3"
+members = ["describe_derive", "app"]
+
+# app/Cargo.toml
+[dependencies]
+describe_derive = { path = "../describe_derive" }
+
+// app/src/main.rs
+use describe_derive::Describe;
+
+#[derive(Describe)]
+struct Ticket { id: u32, title: String, open: bool }
+
+fn main() {
+    println!("{}", Ticket::describe());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn lists_fields() {
+        assert_eq!(Ticket::describe(), "Ticket { id, title, open }");
+    }
+}
+
+// #[derive(Describe)] enum Status { Open }  ->
+// error: Describe only supports structs
+//  --> app/src/main.rs:  enum Status { Open }
+//                             ^^^^^^

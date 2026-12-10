@@ -1,0 +1,3 @@
+recovered [("a", "apple"), ("b", "banana")]
+file is 40 bytes; truncate to 29 and carry on
+after the next write: [("a", "apple"), ("b", "banana"), ("c", "cranberry")]

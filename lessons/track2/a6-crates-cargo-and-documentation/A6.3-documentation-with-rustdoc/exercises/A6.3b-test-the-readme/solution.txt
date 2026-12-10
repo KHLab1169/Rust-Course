@@ -1,0 +1,12 @@
+// src/lib.rs
+#![doc = include_str!("../README.md")]
+
+// README.md
+// # textstats
+// ```rust
+// let n = textstats::word_count("hello brave world");
+// assert_eq!(n, 3);
+// ```
+
+// $ cargo test --doc
+// test src/lib.rs - (line 1) ... ok

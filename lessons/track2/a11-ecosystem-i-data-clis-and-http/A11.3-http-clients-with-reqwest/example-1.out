@@ -1,0 +1,5 @@
+search 'dun': [Book { id: 1, title: "Dune" }]
+POST status 201 Created -> Book { id: 3, title: "Kindred" }
+404 is still Ok(response): status 404 Not Found
+after error_for_status: error with status Some(404)
+slow endpoint: timeout = true

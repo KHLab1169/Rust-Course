@@ -1,0 +1,5 @@
+note: 42
+apples
+Some("tea")
+Some(7)
+speed: 88.5 / limit: 100 -> larger: limit: 100

@@ -1,0 +1,4 @@
+exit 0: 3 matches
+exit 1: no matches
+exit 2: missing QUERY
+colour on: false

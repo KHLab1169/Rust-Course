@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "On a 5×4 torus, one cell is alive in each corner. How many live neighbours does the top-left corner see?",
+    "options": [
+      "`#...#   neighbours [0, 1, 0, 1, 0]`",
+      "`#...#   neighbours [3, 2, 0, 2, 3]`",
+      "`#...#   neighbours [1, 1, 0, 1, 1]`"
+    ],
+    "answer": 1,
+    "explain": "With wrap-around edges, the four corners touch each other, so each corner cell sees the other three."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How does JavaScript read the cells without copying them?",
+    "options": [
+      "WebAssembly copies the cells into a JS array automatically.",
+      "It builds a `Uint8Array` over WebAssembly memory at the pointer Rust exports.",
+      "JavaScript calls a Rust function once per cell.",
+      "Rust sends the cells as a JSON string every frame."
+    ],
+    "answer": 1,
+    "explain": "A flat `Vec<u8>` is one block of memory, so JS can view it directly. That's what makes large grids fast to draw."
+  }
+}

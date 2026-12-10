@@ -1,0 +1,37 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 30,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?}\", p.next_token());",
+      "options": ["Some(\"x\")", "Some(\"let\")", "Some(x)", "None"],
+      "answer": 0,
+      "explain": "It prints Some(\"x\"). Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "Why can a `String` or a `Vec<u32>` satisfy a `T: 'static` bound?",
+    "options": [
+      "All heap types are 'static.",
+      "`'static` means the value never changes.",
+      "They are stored in static memory.",
+      "They contain no borrowed data, so they can live as long as needed."
+    ],
+    "answer": 3,
+    "explain": "`T: 'static` means \"holds no short-lived references\", not \"lives forever\". Owned data qualifies; a `&str` borrowed from a local doesn't."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "`keep_forever(&name)` fails because a thread needs `'static` data. What is the simplest fix?",
+    "options": [
+      "Add `'static` to the variable: `let name: &'static String`.",
+      "Clone the reference: `keep_forever(&name.clone())`.",
+      "Join the thread before `name` is dropped, without changing anything else.",
+      "Pass the String itself: `keep_forever(name)`."
+    ],
+    "answer": 3,
+    "explain": "An owned String moves into the thread, so nothing borrowed can expire. A reference to a clone is still a reference to a local."
+  }
+}

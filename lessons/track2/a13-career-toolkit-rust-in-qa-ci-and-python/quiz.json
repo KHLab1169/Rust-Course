@@ -1,0 +1,137 @@
+[
+  {
+    "id": "a13-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which command makes a CI job fail on any clippy warning?",
+    "options": [
+      "cargo clippy -- -D warnings",
+      "cargo clippy --fix",
+      "cargo check --warnings",
+      "cargo fmt --check"
+    ],
+    "answer": [0],
+    "explain": "-D warnings turns every warning into an error, so the step fails."
+  },
+  {
+    "id": "a13-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why run cargo fmt and clippy once, but the tests on Linux, macOS and Windows?",
+    "options": [
+      "Formatting and lints don't depend on the platform, but behaviour such as paths and line endings can",
+      "clippy only works on Linux",
+      "Tests are faster on Windows",
+      "GitHub requires it"
+    ],
+    "answer": [0],
+    "explain": "It keeps CI fast without missing platform-specific bugs."
+  },
+  {
+    "id": "a13-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "In a PyO3 project, where should the logic you want to test live?",
+    "options": [
+      "In plain Rust functions, with the #[pyfunction] wrapper only converting types and errors",
+      "Inside the #[pymodule] function",
+      "In Python, calling Rust only for printing",
+      "In build.rs"
+    ],
+    "answer": [0],
+    "explain": "Then cargo test covers the logic and pytest covers the boundary."
+  },
+  {
+    "id": "a13-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does PyO3 do with a Rust Err converted by PyValueError::new_err?",
+    "options": [
+      "Raises a ValueError in Python",
+      "Returns None to Python",
+      "Crashes the Python interpreter",
+      "Prints a warning and continues"
+    ],
+    "answer": [0],
+    "explain": "PyResult errors become Python exceptions."
+  },
+  {
+    "id": "a13-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which tool answers \"would my tests notice if this line were wrong?\"",
+    "options": ["cargo-mutants", "cargo-llvm-cov", "cargo-nextest", "rustfmt"],
+    "answer": [0],
+    "explain": "Mutation testing changes the code and checks that some test fails."
+  },
+  {
+    "id": "a13-06",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does proptest do when a property fails?",
+    "options": [
+      "Shrinks the input to a minimal failing case and saves it for later runs",
+      "Retries until the test passes",
+      "Skips the test",
+      "Reports only that some input failed"
+    ],
+    "answer": [0],
+    "explain": "Shrunk cases are stored in proptest-regressions/."
+  },
+  {
+    "id": "a13-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Two tests pass alone but fail together sometimes. Which experiment best points to shared state?",
+    "options": [
+      "The failures disappear with cargo test -- --test-threads=1",
+      "The failures disappear in release mode",
+      "The tests pass on macOS",
+      "Adding println! changes the output"
+    ],
+    "answer": [0],
+    "explain": "Serial runs removing the failure means the tests interfere with each other."
+  },
+  {
+    "id": "a13-08",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why is waiting for a condition with a timeout better than a fixed sleep in a test?",
+    "options": [
+      "It waits only as long as needed and still fails clearly if the condition never comes",
+      "It uses less memory",
+      "Sleeps are not allowed in Rust tests",
+      "It makes the test run in parallel"
+    ],
+    "answer": [0],
+    "explain": "Fixed sleeps are either too short (flaky) or too long (slow)."
+  },
+  {
+    "id": "a13-09",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does pushing to a Vec while holding a reference to one of its items fail to compile?",
+    "options": [
+      "push may reallocate and move the items, which would leave the reference dangling",
+      "Vec items are always copied",
+      "References can't point into a Vec",
+      "push needs the Vec to be empty"
+    ],
+    "answer": [0],
+    "explain": "The borrow checker prevents a use-after-free."
+  },
+  {
+    "id": "a13-10",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are good habits in a live-coding interview?",
+    "options": [
+      "Say your test cases, including edge cases, before writing code",
+      "Explain trade-offs between approaches",
+      "Stay silent until the code compiles",
+      "Run through an example by hand at the end"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Interviewers assess reasoning as much as the final code."
+  }
+]

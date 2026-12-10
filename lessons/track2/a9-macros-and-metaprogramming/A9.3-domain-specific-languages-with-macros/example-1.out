@@ -1,0 +1,5 @@
+GET    /                      -> Ok("home")
+GET    /books/42              -> Ok("book 42")
+POST   /books                 -> Ok("created")
+GET    /books/7/reviews/3     -> Ok("review 3 of book 7")
+DELETE /books/1               -> NotFound

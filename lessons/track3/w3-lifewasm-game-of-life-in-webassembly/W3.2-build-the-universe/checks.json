@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "How many generations does it take a glider to return to its shape, shifted one cell diagonally?",
+    "options": ["4", "8", "1", "2"],
+    "answer": 0,
+    "explain": "The glider cycles through four phases. On a 6×6 torus, 24 generations carry it all the way round, which tests wrap-around on every edge."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does `tick` write into a second buffer and swap, instead of updating cells in place?",
+    "options": [
+      "Two buffers use less memory.",
+      "Every cell's next state must come from the current generation; updating in place would mix generations.",
+      "It makes the simulation run backwards.",
+      "Swapping is required by WebAssembly."
+    ],
+    "answer": 1,
+    "explain": "In-place updates would let already-updated neighbours affect later cells. Swapping also avoids allocating a new vector each frame."
+  }
+}

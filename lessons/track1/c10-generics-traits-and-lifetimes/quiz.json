@@ -1,0 +1,109 @@
+[
+  {
+    "id": "c10-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does fn largest<T>(list: &[T]) -> &T fail to compile when it uses >?",
+    "options": [
+      "T has no bound saying its values can be compared",
+      "Generic functions cannot return references",
+      "Slices cannot be generic",
+      "You must write T: Copy"
+    ],
+    "answer": [0],
+    "explain": "Add T: PartialOrd so > is allowed."
+  },
+  {
+    "id": "c10-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does monomorphisation mean for generic code?",
+    "options": [
+      "The compiler generates a specific copy for each concrete type used",
+      "Generic code is interpreted at run time",
+      "Only one type can ever be used",
+      "Generics are converted to trait objects"
+    ],
+    "answer": [0],
+    "explain": "That is why generics have no run-time cost."
+  },
+  {
+    "id": "c10-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which signature is equivalent to fn notify(item: &impl Summary)?",
+    "options": [
+      "fn notify<T: Summary>(item: &T)",
+      "fn notify(item: &dyn Summary)",
+      "fn notify(item: Summary)",
+      "fn notify<T>(item: &T) where Summary: T"
+    ],
+    "answer": [0],
+    "explain": "impl Trait in argument position is sugar for a generic with a bound."
+  },
+  {
+    "id": "c10-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does the 'a in fn longest<'a>(x: &'a str, y: &'a str) -> &'a str promise?",
+    "options": [
+      "The result lives no longer than the shorter-lived input",
+      "Both strings live forever",
+      "The function extends the inputs' lifetimes",
+      "The result is a new String"
+    ],
+    "answer": [0],
+    "explain": "Lifetimes describe relationships; they never make anything live longer."
+  },
+  {
+    "id": "c10-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "The orphan rule says you can implement a trait for a type only if...",
+    "options": [
+      "the trait or the type is defined in your crate",
+      "both are from the standard library",
+      "the type is a struct",
+      "the trait has default methods"
+    ],
+    "answer": [0],
+    "explain": "This keeps implementations from conflicting across crates."
+  },
+  {
+    "id": "c10-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which of these need no lifetime annotations thanks to elision?",
+    "options": [
+      "fn first(s: &str) -> &str",
+      "fn name(&self) -> &str",
+      "fn pick(a: &str, b: &str) -> &str",
+      "fn len(s: &str) -> usize"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "With two reference inputs and no self, the compiler cannot tell which one the output borrows from."
+  },
+  {
+    "id": "c10-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What is a blanket implementation?",
+    "options": [
+      "An impl of a trait for every type that satisfies a bound",
+      "An impl with only default methods",
+      "A trait without methods",
+      "An impl that covers all methods of a type"
+    ],
+    "answer": [0],
+    "explain": "For example, impl<T: Display> ToString for T."
+  },
+  {
+    "id": "c10-08",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What lifetime do string literals have?",
+    "options": ["'static", "'a", "The lifetime of the enclosing function", "None"],
+    "answer": [0],
+    "explain": "They are stored in the program binary."
+  }
+]

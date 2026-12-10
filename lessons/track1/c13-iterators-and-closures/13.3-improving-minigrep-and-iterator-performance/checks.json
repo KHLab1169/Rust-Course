@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "`Config::build` receives only the program name and \"to\". What does it return?",
+    "options": [
+      "`Ok(Config { query: \"to\", file_path: \"\", ignore_case: false })`",
+      "`Err(\"didn't get a file path\")`",
+      "`Err(\"didn't get a query string\")`"
+    ],
+    "answer": 1,
+    "explain": "The first `next()` skips the program name, the second yields the query, and the third returns `None`, which `ok_or` turns into the file-path error."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In optimised builds, how does an iterator chain usually compare with the equivalent hand-written loop?",
+    "options": [
+      "About the same: the compiler typically produces near-identical machine code.",
+      "The chain is always faster because it runs in parallel.",
+      "The loop can't be optimised.",
+      "The chain is always several times slower."
+    ],
+    "answer": 0,
+    "explain": "Iterators are a zero-cost abstraction: the adaptors inline away. Choose the version that reads best."
+  }
+}

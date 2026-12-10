@@ -1,0 +1,45 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 13,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"leaf parent = {:?}\", leaf.parent.borrow().upgrade().map(|p| p.value));",
+      "options": ["leaf parent = None", "leaf parent = 0", "leaf parent = Some(5)", "leaf parent = Some(0)"],
+      "answer": 0,
+      "explain": "It prints leaf parent = None. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 16,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"leaf parent = {:?}\", leaf.parent.borrow().upgrade().map(|p| p.value));",
+      "options": ["leaf parent = None", "leaf parent = Some(6)", "leaf parent = Some(5)"],
+      "answer": 2,
+      "explain": "It prints leaf parent = Some(5). Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "The branch owns the leaf through an Rc, and the leaf points back with a Weak. What does `leaf.parent.upgrade()` return after the branch is dropped?",
+    "options": [
+      "`after branch is dropped, leaf's parent: Some(\"branch\")`",
+      "`after branch is dropped, leaf's parent: None`",
+      "`after branch is dropped, leaf's parent: Some(\"\")`"
+    ],
+    "answer": 1,
+    "explain": "A Weak doesn't keep its target alive. Once the branch's strong count hits zero it is freed, and `upgrade()` returns None."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Ben and Cy each hold an `Rc` to the other. What happens at the end of their scope?",
+    "options": [
+      "Both are freed normally.",
+      "The compiler rejects the cycle.",
+      "Their counts only drop to 1, so neither is freed: the memory leaks.",
+      "The program panics."
+    ],
+    "answer": 2,
+    "explain": "Reference counting can't free cycles on its own. Making one of the links a `Weak` breaks the cycle."
+  }
+}

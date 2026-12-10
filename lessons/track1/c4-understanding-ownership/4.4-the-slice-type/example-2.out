@@ -1,0 +1,9 @@
+error[E0502]: cannot borrow `text` as mutable because it is also borrowed as immutable
+  --> main.rs:14:5
+   |
+13 |     let word = first_word(&text);
+   |                           ----- immutable borrow occurs here
+14 |     text.clear();
+   |     ^^^^^^^^^^^^ mutable borrow occurs here
+15 |     println!("the first word was {word}");
+   |                                   ---- immutable borrow later used here

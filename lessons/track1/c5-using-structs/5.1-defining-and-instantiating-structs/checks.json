@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Ben was created with `..ada`, but only `active` and `logins` were copied from Ada. Why can Ada still be used in full afterwards?",
+    "options": [
+      "The fields taken from Ada are `Copy` types, so nothing of hers was moved.",
+      "Ada was declared `mut`, which prevents moves.",
+      "Struct update syntax always clones every field.",
+      "`#[derive(Debug)]` makes structs copyable."
+    ],
+    "answer": 0,
+    "explain": "Update syntax moves or copies the fields it uses. Ben supplied his own `name` and `email`, so only the `bool` and `u32` came from Ada, and those are copied."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "After `let b = Config { port: 9000, ..base };`, where `host` is a String, how can you keep `base` usable?",
+    "options": [
+      "Write `..base.clone()`, or clone the `host` field explicitly.",
+      "Put the `..base` line before the `port` field.",
+      "Use `&base` instead of `base` after the update.",
+      "Add `mut` to `base`."
+    ],
+    "answer": 0,
+    "explain": "`..base` moved the String field out of `base`, leaving it partly moved. Cloning gives the new struct its own copy so `base` stays whole."
+  }
+}

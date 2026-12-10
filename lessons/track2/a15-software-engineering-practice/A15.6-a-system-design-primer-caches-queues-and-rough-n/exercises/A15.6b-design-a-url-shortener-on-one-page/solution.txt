@@ -1,0 +1,9 @@
+Numbers: 10M links a month is about 4 writes/s on average and 20 at peak; reads are 400/s on average and 2,000 at peak. Storage: 600M links in five years at 500 bytes is about 300 GB, which fits one PostgreSQL primary with replicas.
+
+Components: client -> load balancer -> stateless Rust (axum) servers -> Redis cache -> PostgreSQL primary + read replica. Writes go to the primary.
+
+Codes: a database sequence encoded in base 62 (seven characters is enough); unique by construction, no collision check. If codes must not be guessable, add a random suffix.
+
+Cache: code -> URL in Redis with a TTL of a day, since links almost never change and a few hot links take most of the traffic; delete the key when a link is edited or removed.
+
+Bottleneck: the database on cache misses at peak. I would measure the cache hit rate, p99 redirect latency and primary CPU; next steps are a read replica, then partitioning by code.

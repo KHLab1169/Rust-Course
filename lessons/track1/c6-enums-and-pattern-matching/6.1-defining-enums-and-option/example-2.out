@@ -1,0 +1,9 @@
+error[E0369]: cannot multiply `Option<u32>` by `{integer}`
+ --> main.rs:3:26
+  |
+3 |     let with_tax = price * 115 / 100;
+  |                    ----- ^ --- {integer}
+  |                    |
+  |                    Option<u32>
+  |
+  = note: `Option<u32>` is defined in another crate

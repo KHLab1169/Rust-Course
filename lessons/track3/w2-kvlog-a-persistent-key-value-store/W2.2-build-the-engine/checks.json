@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "`counter` was set 50 times, plus one live and one removed key. How big is the file after compaction?",
+    "options": [
+      "`after compaction:  892 bytes, 0 stale`",
+      "`after compaction:  32 bytes, 860 stale`",
+      "`after compaction:  32 bytes, 0 stale`"
+    ],
+    "answer": 2,
+    "explain": "Compaction rewrites only the latest value of each live key (two records) into a new file, so all stale space is gone."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why do the persistence tests let the store go out of scope and open it again?",
+    "options": [
+      "To test that the file can be deleted.",
+      "Only a fresh open from disk proves the data reached the log; in-memory state can hide a broken replay.",
+      "Rust requires closing files before reading them.",
+      "Opening twice makes the tests faster."
+    ],
+    "answer": 1,
+    "explain": "Reopening exercises the replay code, which is what actually runs after a restart or a crash."
+  }
+}

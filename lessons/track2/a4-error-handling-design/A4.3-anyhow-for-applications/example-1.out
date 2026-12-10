@@ -1,0 +1,6 @@
+ok.ini: Settings { workers: 4, output: "report" }
+typo.ini: invalid settings in typo.ini: line 1: workers must be a number: invalid digit found in string
+range.ini: invalid settings in range.ini: workers must be between 1 and 64, got 500
+unknown.ini: invalid settings in unknown.ini: line 2: unknown setting "colour"
+blank.ini: invalid settings in blank.ini: workers is required
+missing.ini: reading missing.ini: No such file or directory (os error 2)  [an I/O problem]

@@ -1,0 +1,12 @@
+error: no rules expected `,`
+ --> main.rs:6:24
+  |
+1 | macro_rules! point {
+  | ------------------ when calling this macro
+6 |     let p = point!(1, 2, 3);
+  |                        ^ no rules expected this token in macro call
+  |
+ --> main.rs:2:15
+  |
+2 |     ($x:expr, $y:expr) => { ($x, $y) };
+  ...

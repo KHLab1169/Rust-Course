@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Four runs are given, but run 3's XML is truncated. What does the stats line for `login::retry` show?",
+    "options": [
+      "`login::retry [Passed, Failed, Failed, Passed]  pass 2/4  median 1.25s`",
+      "`login::retry [Passed, Passed, Passed]  pass 3/3  median 1.20s`",
+      "`login::retry [Passed, Failed, Passed]  pass 2/3  median 1.20s`"
+    ],
+    "answer": 2,
+    "explain": "The broken run is reported and skipped, so only three runs count. The median of 1.10, 3.40 and 1.20 seconds is 1.20."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What should the parser do with a `<testcase>` containing an `<error>` element?",
+    "options": [
+      "Ignore the test case.",
+      "Count it as failed, the same as `<failure>`.",
+      "Count it as passed with a warning.",
+      "Count it as skipped."
+    ],
+    "answer": 1,
+    "explain": "JUnit uses `<failure>` for assertion failures and `<error>` for unexpected exceptions. Both mean the test didn't pass."
+  }
+}

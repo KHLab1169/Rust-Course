@@ -1,0 +1,8 @@
+{
+  "bug": "fn greeting(name: &str) -> String {\n    format!(\"Hello {name}!\")\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn greeting(name: &str) -> String {\n    format!(\"Hello {name}!\")\n}\n",
+    "fn greeting(name: &str) -> String {\n    format!(\"Hello, {name}\")\n}\n"
+  ]
+}

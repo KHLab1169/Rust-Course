@@ -1,0 +1,4 @@
+join!: weather (80 ms), news (50 ms), rates (60 ms)
+concurrent: about 80 ms, not 190
+spawned tasks summed to 60
+channel delivered ["A1", "A2", "B1", "B2"]

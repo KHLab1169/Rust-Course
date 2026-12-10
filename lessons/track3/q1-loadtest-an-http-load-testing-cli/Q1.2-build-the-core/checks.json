@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "200 requests run against a fake target with a Semaphore of 10 permits. What peak concurrency is reported?",
+    "options": [
+      "`peak concurrency: 1 (limit 10)`",
+      "`peak concurrency: 10 (limit 10)`",
+      "`peak concurrency: 200 (limit 10)`",
+      "`peak concurrency: 20 (limit 10)`"
+    ],
+    "answer": 1,
+    "explain": "Every task waits for a permit before calling the target, so no more than ten requests are ever in flight. The fake target records the peak to prove it."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What should `summarize` return for p50 when every request failed?",
+    "options": [
+      "`Some(Duration::ZERO)`.",
+      "The latency of the fastest error.",
+      "`None`, because there are no successful latencies to rank.",
+      "It should panic."
+    ],
+    "answer": 2,
+    "explain": "Errors aren't latencies. Returning `None` lets the report say \"no data\" instead of printing a misleading 0 ms."
+  }
+}

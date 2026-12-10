@@ -1,0 +1,10 @@
+error[E0507]: cannot move out of `self.sender` which is behind a mutable reference
+ --> main.rs:9:14
+  |
+9 |         drop(self.sender);
+  |              ^^^^^^^^^^^ move occurs because `self.sender` has type `std::sync::mpsc::Sender<String>`, which does not implement the `Copy` trait
+  |
+help: consider cloning the value if the performance cost is acceptable
+  |
+9 |         drop(self.sender.clone());
+  |                         ++++++++

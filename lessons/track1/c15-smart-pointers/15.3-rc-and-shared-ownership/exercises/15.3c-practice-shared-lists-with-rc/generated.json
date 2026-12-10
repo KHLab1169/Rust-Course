@@ -1,0 +1,8 @@
+{
+  "bug": "use std::rc::Rc;\n\npub enum List {\n    Cons(i32, Rc<List>),\n    Nil,\n}\n\npub fn prepend(value: i32, tail: &Rc<List>) -> Rc<List> {\n    Rc::new(List::Cons(value, Rc::clone(tail)))\n}\n\npub fn sum(list: &List) -> i32 {\n    match list {\n        List::Cons(v, _) => *v,\n        List::Nil => 0,\n    }\n}\n\npub fn to_vec(list: &List) -> Vec<i32> {\n    let mut out = Vec::new();\n    let mut node = list;\n    while let List::Cons(v, rest) = node {\n        out.push(*v);\n        node = rest;\n    }\n    out\n}\n",
+  "bugLine": 14,
+  "mutants": [
+    "use std::rc::Rc;\n\npub enum List {\n    Cons(i32, Rc<List>),\n    Nil,\n}\n\npub fn prepend(value: i32, tail: &Rc<List>) -> Rc<List> {\n    Rc::new(List::Cons(value, Rc::clone(tail)))\n}\n\npub fn sum(list: &List) -> i32 {\n    match list {\n        List::Cons(v, _) => *v,\n        List::Nil => 0,\n    }\n}\n\npub fn to_vec(list: &List) -> Vec<i32> {\n    let mut out = Vec::new();\n    let mut node = list;\n    while let List::Cons(v, rest) = node {\n        out.push(*v);\n        node = rest;\n    }\n    out\n}\n",
+    "use std::rc::Rc;\n\npub enum List {\n    Cons(i32, Rc<List>),\n    Nil,\n}\n\npub fn prepend(value: i32, tail: &Rc<List>) -> Rc<List> {\n    Rc::new(List::Cons(value, Rc::clone(tail)))\n}\n\npub fn sum(list: &List) -> i32 {\n    match list {\n        List::Cons(v, rest) => v + sum(rest),\n        List::Nil => 0,\n    }\n}\n\npub fn to_vec(list: &List) -> Vec<i32> {\n    let mut out = Vec::new();\n    let mut node = list;\n    while let List::Cons(v, rest) = node {\n        out.insert(0, *v);\n        node = rest;\n    }\n    out\n}\n"
+  ]
+}

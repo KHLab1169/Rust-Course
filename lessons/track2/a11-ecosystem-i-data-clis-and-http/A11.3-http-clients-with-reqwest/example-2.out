@@ -1,0 +1,7 @@
+Status(200)    retry? false
+Status(404)    retry? false
+Status(429)    retry? true
+Status(503)    retry? true
+Timeout        retry? true
+Refused        retry? true
+waits: [200ms, 400ms, 800ms, 1.6s, 3.2s, 5s]

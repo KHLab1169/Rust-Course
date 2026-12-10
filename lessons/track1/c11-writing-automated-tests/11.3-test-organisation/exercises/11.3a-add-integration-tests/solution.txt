@@ -1,0 +1,21 @@
+// src/lib.rs
+pub fn word_count(s: &str) -> usize {
+    s.split_whitespace().count()
+}
+
+pub fn char_count(s: &str) -> usize {
+    s.chars().count()
+}
+
+// tests/api.rs
+use textstats::{char_count, word_count};
+
+#[test]
+fn counts_words() {
+    assert_eq!(word_count("hello brave new world"), 4);
+}
+
+#[test]
+fn counts_unicode_chars() {
+    assert_eq!(char_count("café"), 4);
+}

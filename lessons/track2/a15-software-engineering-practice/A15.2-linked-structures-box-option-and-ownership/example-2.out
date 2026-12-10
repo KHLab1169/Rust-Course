@@ -1,0 +1,2 @@
+api depends on: ["api", "cache", "db", "queue", "mail"]
+cache depends on: ["cache", "db"]

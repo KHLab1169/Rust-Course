@@ -175,12 +175,12 @@ and npm (Prettier and Playwright from `package.json`); grading needs Rust with C
     uv run python -m unittest discover -s tests       # the local server (courseapp.py) and start.py
     uv run ruff format . && npx prettier --write .    # formatting (CI checks it)
 
-Exercise specs live in `tools/specs/`: each has a model solution, starter code, tests and wrong answers
-that must fail (`uv run python -m tools.rs_harness tools/specs/<file>.py` checks the solution passes, each
-wrong answer fails, the starter compiles and Clippy has nothing to say). After changing specs or
-content, refresh the data built from them, then rebuild:
+Every chapter, lesson and exercise is a folder of real files in `lessons/` (see `lessons/README.md`):
+each exercise has its model answer, starter code, tests and wrong answers that must fail
+(`uv run python -m tools.rs_harness [exercise ids]` checks the solution passes, each wrong answer fails,
+the starter compiles and Clippy has nothing to say). After changing an exercise, refresh the data built
+from them, then rebuild:
 
-    uv run python -m tools.content.practice add      # weekly challenges and refactoring exercises
     uv run python -m tools.content.practice bugs     # Find the bug
     uv run python -m tools.content.practice mutants  # Write the tests
     uv run python -m tools.derive                    # which lesson unlocks each idiom note

@@ -1,0 +1,6 @@
+[src/main.rs:14:16] 30 * scale = 60
+[src/main.rs:17:5] &rect = Rectangle {
+    width: 60,
+    height: 50,
+}
+area = 3000

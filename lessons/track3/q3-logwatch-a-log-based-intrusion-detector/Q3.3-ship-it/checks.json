@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What does the follower do when it reads a line without a trailing newline?",
+    "options": [
+      "It discards the line.",
+      "It seeks back and waits, so the half-written line is processed once it's complete.",
+      "It stops following the file.",
+      "It processes the partial line immediately."
+    ],
+    "answer": 1,
+    "explain": "Writers may flush half a line. Waiting for the newline avoids parsing a truncated log entry."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does the systemd unit run logwatch as its own user in the `adm` group?",
+    "options": [
+      "systemd requires every service to be in `adm`.",
+      "`adm` makes the service start faster.",
+      "It can read the logs but nothing else, so a bug can't damage the system.",
+      "Root can't read `/var/log`."
+    ],
+    "answer": 2,
+    "explain": "Least privilege: the `adm` group grants read access to logs, and the sandboxing options make the rest of the filesystem read-only."
+  }
+}

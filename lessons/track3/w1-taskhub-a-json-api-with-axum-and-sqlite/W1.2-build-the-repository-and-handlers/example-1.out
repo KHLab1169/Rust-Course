@@ -1,0 +1,5 @@
+page 2 of 5: [Task { id: 3, title: "Dockerfile", done: false }, Task { id: 4, title: "README", done: false }]
+patch done only:  Some(Task { id: 3, title: "Dockerfile", done: true })
+patch title only: Some(Task { id: 3, title: "Multi-stage Dockerfile", done: true })
+patch missing id: None
+get missing id:   None

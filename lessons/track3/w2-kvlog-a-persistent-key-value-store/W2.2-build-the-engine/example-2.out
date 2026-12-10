@@ -1,0 +1,5 @@
+running 3 tests
+test tests::removals_survive_reopen ... ok
+test tests::set_after_remove_wins ... ok
+test tests::values_survive_reopen ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

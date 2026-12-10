@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "The client requests `/authors`, which the server doesn't have. What does the first line about it say?",
+    "options": [
+      "`404 is still Ok(response): status 404 Not Found`",
+      "`404 is still Ok(response): status 200 OK`",
+      "`after error_for_status: error with status Some(404)`"
+    ],
+    "answer": 0,
+    "explain": "reqwest treats any HTTP status as a successful request. Only `error_for_status()` turns 4xx and 5xx into errors."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which failure is worth retrying?",
+    "options": [
+      "A 404 Not Found response.",
+      "A 401 Unauthorized response.",
+      "A 503 Service Unavailable response.",
+      "A 400 Bad Request response."
+    ],
+    "answer": 2,
+    "explain": "503 (like 429, timeouts and refused connections) is often temporary. Client errors such as 404 will fail the same way on every retry."
+  }
+}

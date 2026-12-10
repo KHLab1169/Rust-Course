@@ -1,0 +1,16 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "The log has two FAIL lines for test_cart. Which line reports it?",
+    "options": ["`test_login: 0 failure(s)`", "`test_search: 1 failure(s)`", "`test_cart: 2 failure(s)`"],
+    "answer": 2,
+    "explain": "Each FAIL line adds one to that test's count, so test_cart reports 2. test_search failed once, and test_login never failed, so it isn't in the map at all."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "The second call gets \"1.5s\" then \"slow\". What does the last line print?",
+    "options": ["`[1.5]`", "`error: the log is empty`", "`error: line 2: can't read \"slow\"`"],
+    "answer": 2,
+    "explain": "\"slow\" doesn't parse as a number, so collecting into a Result stops at line 2 with a BadLine error, and Display formats it."
+  }
+}

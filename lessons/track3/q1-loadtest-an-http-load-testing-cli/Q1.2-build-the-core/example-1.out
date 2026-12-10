@@ -1,0 +1,4 @@
+completed 200 requests: 8 errors, 8 responses with status 503
+peak concurrency: 10 (limit 10)
+wall time close to 200/10 x 20 ms = 400 ms: true
+throughput above 150 req/s: true

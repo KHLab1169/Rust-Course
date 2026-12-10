@@ -1,0 +1,20 @@
+# loadtest
+Fire concurrent HTTP requests at an endpoint and report latency and errors.
+
+## Example
+    $ loadtest http://localhost:3000/health -n 1000 -c 50
+    Requests:     1000 (998 ok, 2 errors)   Duration: 2.41 s   Throughput: 415 req/s
+    Latency:      p50 21 ms   p95 48 ms   p99 97 ms   max 140 ms
+    Status codes: 200 x 998
+    Errors:       timeout x 2
+
+## Flags
+    -n, --requests     total requests (default 100)
+    -c, --concurrency  requests in flight at once (default 10)
+    -t, --timeout      per-request timeout in seconds (default 10)
+        --json         print the report as JSON
+
+## How results are calculated
+p95 means 95% of requests were faster than this value. Percentiles
+are computed from every recorded latency; errors count toward the
+error rate but not toward latency percentiles.

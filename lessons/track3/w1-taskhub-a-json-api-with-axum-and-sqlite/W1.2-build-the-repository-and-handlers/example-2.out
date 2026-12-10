@@ -1,0 +1,5 @@
+pass GET  /health   200 {"status":"ok"}
+pass POST /tasks    201 {"id":1,"title":"Write tests","done":false}
+pass POST /tasks    422 {"error":"title must not be empty"}
+pass GET  /tasks/1  200 {"id":1,"title":"Write tests","done":false}
+pass GET  /tasks/9  404 {"error":"task 9 not found"}

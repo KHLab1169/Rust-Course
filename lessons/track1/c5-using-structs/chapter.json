@@ -1,0 +1,12 @@
+{
+  "id": "c5",
+  "n": "05",
+  "book": 5,
+  "title": "Using structs",
+  "goal": "Define structs, create and update instances, derive Debug, and add methods and associated functions with impl.",
+  "resources": [
+    ["Chapter 5 in the book", "https://doc.rust-lang.org/book/ch05-00-structs.html"],
+    ["Rust by Example, structures", "https://doc.rust-lang.org/rust-by-example/custom_types/structs.html"]
+  ],
+  "lessons": ["5.1", "5.2", "5.3"]
+}

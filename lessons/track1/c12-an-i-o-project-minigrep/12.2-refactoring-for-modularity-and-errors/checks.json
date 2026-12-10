@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "`run` fails because `missing.txt` doesn't exist. What exit code does the program report?",
+    "options": ["`exit code 1`", "`exit code 0`", "`exit code 2`"],
+    "answer": 0,
+    "explain": "`run` returns the I/O error with `?`, and `main` prints \"Application error: ...\" and exits with code 1, the conventional \"something went wrong\" code."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "The `Ok` arm gives back a Config. Why can the `Err` arm end with `process::exit(1)` instead?",
+    "options": [
+      "`process::exit` never returns (its type is `!`), so that arm never has to produce a Config.",
+      "`process::exit` returns a default Config.",
+      "The `Err` arm is never compiled.",
+      "A match arm may give back any type it likes."
+    ],
+    "answer": 0,
+    "explain": "The never type `!` can stand in for any type, because code after it can't run. So every arm that does finish gives a Config, and `config` has that type."
+  }
+}

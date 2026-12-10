@@ -1,0 +1,10 @@
+GET    /health                       200 {"status":"ok"}
+GET    /tasks?status=open&page=1     200 {"items":[Task], "page":1, "per_page":20, "total":57}
+POST   /tasks        {"title","due"?} 201 Task            422 {"error":"title must not be empty"}
+GET    /tasks/{id}                   200 Task            404 {"error":"task 9 not found"}
+PATCH  /tasks/{id}   {"title"?,"done"?} 200 Task          404 / 422
+DELETE /tasks/{id}                   204                 404
+
+Task = {"id": 1, "title": "Write tests", "done": false, "due": "2026-11-30" | null, "created_at": "..."}
+
+Layers: routes (HTTP) -> service (rules) -> repository (SQL)

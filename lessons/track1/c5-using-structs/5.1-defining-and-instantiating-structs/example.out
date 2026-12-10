@@ -1,0 +1,2 @@
+ada grace@example.com 0
+User { active: true, username: "ada", email: "grace@example.com", sign_in_count: 1 }

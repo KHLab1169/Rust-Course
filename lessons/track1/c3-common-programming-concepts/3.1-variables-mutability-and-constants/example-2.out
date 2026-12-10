@@ -1,0 +1,12 @@
+error[E0384]: cannot assign twice to immutable variable `speed`
+ --> main.rs:4:5
+  |
+2 |     let speed = 50;
+  |         ----- first assignment to `speed`
+3 |     println!("speed: {speed}");
+4 |     speed = 80;
+  |     ^^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+  ...

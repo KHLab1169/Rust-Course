@@ -1,0 +1,4 @@
+404 Not Found "application/json"
+422 Unprocessable Entity "application/json"
+internal error: db locked
+500 Internal Server Error "application/json"

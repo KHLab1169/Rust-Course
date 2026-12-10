@@ -1,0 +1,42 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 18,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{pairs:?}\");",
+      "options": [
+        "[(\"cat\", 1), (\"end\", 1), (\"mat\", 1), (\"on\", 1), (\"sat\", 1), (\"the\", 3)]",
+        "[(\"the\", 3), (\"cat\", 1), (\"end\", 1), (\"mat\", 1), (\"on\", 1), (\"sat\", 1)]",
+        "[(cat, 1), (end, 1), (mat, 1), (on, 1), (sat, 1), (the, 3)]",
+        "{\"cat\": 1, \"end\": 1, \"mat\": 1, \"on\": 1, \"sat\": 1, \"the\": 3}"
+      ],
+      "answer": 0,
+      "explain": "pairs.sort() orders the tuples by their first item, the word, so they come out alphabetically; the count only decides ties. {:?} prints each &str with quotes."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "Cake is not in the map yet, so `stock.entry(String::from(\"cake\")).or_insert(5)` runs on a missing key. Which line shows the final stock, printed sorted?",
+    "options": [
+      "`stock: [(\"cake\", 0), (\"tea\", 10)]`",
+      "`stock: [(\"cake\", 5), (\"tea\", 10)]`",
+      "`stock: [(\"tea\", 10), (\"cake\", 5)]`",
+      "`stock: [(\"tea\", 10)]`"
+    ],
+    "answer": 1,
+    "explain": "`or_insert` adds cake with 5 because the key was missing; tea was lowered from 12 to 10 through `get_mut`. The items are sorted before printing, which is why cake comes first: HashMap iteration order is arbitrary."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "After `map.insert(country, capital)` with two Strings, how can you still print `country`?",
+    "options": [
+      "Nothing: insert copies Strings automatically.",
+      "Insert a clone (`country.clone()`), or read the key back from the map.",
+      "Call `map.release(country)`.",
+      "Insert `&mut country` instead."
+    ],
+    "answer": 1,
+    "explain": "A HashMap owns what you insert, so the Strings are moved in. Cloning keeps your own copy, at the cost of a second allocation."
+  }
+}

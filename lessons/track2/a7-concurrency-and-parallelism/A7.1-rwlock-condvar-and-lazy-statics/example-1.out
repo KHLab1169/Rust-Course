@@ -1,0 +1,6 @@
+readers saw [0.66, 0.66, 0.71, 0.71]; now 3 currencies
+main woke up, ready = true
+  (building the prime table once)
+first access: 17 primes below 60
+second access: largest is 59
+config: loaded from env / loaded from env

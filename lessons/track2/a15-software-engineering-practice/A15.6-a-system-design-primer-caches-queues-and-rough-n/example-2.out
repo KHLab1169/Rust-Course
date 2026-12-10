@@ -1,0 +1,2 @@
+8 requests at t=0: 5 allowed
+later requests:    [true, true, false, true, true, true, true, false]

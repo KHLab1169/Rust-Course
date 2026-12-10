@@ -1,0 +1,6 @@
+running 4 tests
+test tests::error_counts_as_failure ... ok
+test tests::malformed_xml_is_a_descriptive_error ... ok
+test tests::nested_suites_and_output_noise ... ok
+test tests::skipped_and_passed ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

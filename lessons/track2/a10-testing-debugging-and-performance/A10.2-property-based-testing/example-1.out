@@ -1,0 +1,6 @@
+running 4 tests
+test tests::known_example ... ok
+test tests::neighbouring_runs_differ ... ok
+test tests::round_trip ... ok
+test tests::total_length_preserved ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

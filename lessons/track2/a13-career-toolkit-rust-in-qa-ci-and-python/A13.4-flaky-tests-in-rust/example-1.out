@@ -1,0 +1,2 @@
+sorted keys: ["#fast", "#rust", "#safe"]
+as BTreeMap: {"#fast": 1, "#rust": 2, "#safe": 1}

@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn pass_list(scores: &[(&str, u32)], pass_mark: u32) -> Vec<String> {\n    let mut passed: Vec<&(&str, u32)> = scores.iter().filter(|(_, s)| *s > pass_mark).collect();\n    passed.sort_by_key(|p| std::cmp::Reverse(p.1));\n    passed.iter().map(|(name, score)| format!(\"{name}: {score}\")).collect()\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "pub fn pass_list(scores: &[(&str, u32)], pass_mark: u32) -> Vec<String> {\n    let mut passed: Vec<&(&str, u32)> = scores.iter().filter(|(_, s)| *s > pass_mark).collect();\n    passed.sort_by_key(|p| std::cmp::Reverse(p.1));\n    passed.iter().map(|(name, score)| format!(\"{name}: {score}\")).collect()\n}\n",
+    "pub fn pass_list(scores: &[(&str, u32)], pass_mark: u32) -> Vec<String> {\n    let mut passed: Vec<&(&str, u32)> = scores.iter().filter(|(_, s)| *s >= pass_mark).collect();\n    passed.sort_by_key(|p| p.1);\n    passed.iter().map(|(name, score)| format!(\"{name}: {score}\")).collect()\n}\n"
+  ]
+}

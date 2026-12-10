@@ -1,0 +1,81 @@
+[
+  {
+    "id": "a3-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How many bytes does a String take on the stack on a 64-bit target?",
+    "options": ["24: pointer, length and capacity", "8", "The length of the text", "16"],
+    "answer": [0],
+    "explain": "The text itself lives on the heap."
+  },
+  {
+    "id": "a3-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does std::mem::take(&mut v) do for a Vec?",
+    "options": [
+      "Moves the Vec out and leaves an empty one in its place",
+      "Clones the Vec",
+      "Drops the Vec",
+      "Borrows the Vec mutably"
+    ],
+    "answer": [0],
+    "explain": "It swaps in Default::default()."
+  },
+  {
+    "id": "a3-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does T: 'static mean for a type?",
+    "options": [
+      "It contains no references that could expire",
+      "Every value of T lives until the program ends",
+      "T is a constant",
+      "T is stored in static memory"
+    ],
+    "answer": [0],
+    "explain": "Owned types such as String and Vec are 'static."
+  },
+  {
+    "id": "a3-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why is Option<Box<T>> the same size as Box<T>?",
+    "options": [
+      "A Box is never null, so None can be represented by the null pointer",
+      "Option is free for every type",
+      "The compiler removes Option",
+      "Box is two words"
+    ],
+    "answer": [0],
+    "explain": "This is called the niche optimisation."
+  },
+  {
+    "id": "a3-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "When does Cow<str> allocate?",
+    "options": [
+      "Only when it holds the Owned variant, created when the data had to change",
+      "Always",
+      "Never",
+      "When it is printed"
+    ],
+    "answer": [0],
+    "explain": "The Borrowed variant just wraps a reference."
+  },
+  {
+    "id": "a3-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which compile inside one method of a struct with fields a and b?",
+    "options": [
+      "let x = &mut self.a; let y = &self.b; (both used)",
+      "let x = &mut self.a; let y = &self.a; (both used)",
+      "let x = &self.a; let y = &self.b; (both used)",
+      "let x = &mut self.a; let y = &mut self.b; (both used)"
+    ],
+    "answer": [0, 2, 3],
+    "explain": "Different fields can be borrowed independently; the same field cannot be borrowed mutably twice or mixed."
+  }
+]

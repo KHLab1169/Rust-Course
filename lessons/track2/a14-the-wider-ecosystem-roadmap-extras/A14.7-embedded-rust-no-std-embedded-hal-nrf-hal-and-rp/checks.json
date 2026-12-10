@@ -1,0 +1,13 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "show_error_code(3) runs on the recording pin. What does the program print?",
+    "options": [
+      "`pulses: 3, edges recorded: 6`",
+      "`pulses: 6, edges recorded: 6`",
+      "`pulses: 3, edges recorded: 3`"
+    ],
+    "answer": 0,
+    "explain": "Each pulse sets the pin high then low, so three pulses record six edges, three of them high."
+  }
+}

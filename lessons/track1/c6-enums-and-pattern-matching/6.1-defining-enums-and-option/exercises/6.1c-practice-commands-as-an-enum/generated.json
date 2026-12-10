@@ -1,0 +1,8 @@
+{
+  "bug": "enum Command {\n    Quit,\n    Move { x: i32, y: i32 },\n    Say(String),\n    Color(u8, u8, u8),\n}\n\nfn describe(command: &Command) -> String {\n    match command {\n        Command::Quit => String::from(\"quit\"),\n        Command::Move { x, y } => format!(\"move to ({x}, {y})\"),\n        Command::Say(text) => format!(\"say: {text}\"),\n        Command::Color(r, g, b) => format!(\"color #{r:X}{g:X}{b:X}\"),\n    }\n}\n",
+  "bugLine": 13,
+  "mutants": [
+    "enum Command {\n    Quit,\n    Move { x: i32, y: i32 },\n    Say(String),\n    Color(u8, u8, u8),\n}\n\nfn describe(command: &Command) -> String {\n    match command {\n        Command::Quit => String::from(\"quit\"),\n        Command::Move { x, y } => format!(\"move to ({x}, {y})\"),\n        Command::Say(text) => format!(\"say: {text}\"),\n        Command::Color(r, g, b) => format!(\"color #{r:X}{g:X}{b:X}\"),\n    }\n}\n",
+    "enum Command {\n    Quit,\n    Move { x: i32, y: i32 },\n    Say(String),\n    Color(u8, u8, u8),\n}\n\nfn describe(command: &Command) -> String {\n    match command {\n        Command::Quit => String::from(\"quit\"),\n        Command::Move { x, y } => format!(\"move to ({y}, {x})\"),\n        Command::Say(text) => format!(\"say: {text}\"),\n        Command::Color(r, g, b) => format!(\"color #{r:02X}{g:02X}{b:02X}\"),\n    }\n}\n"
+  ]
+}

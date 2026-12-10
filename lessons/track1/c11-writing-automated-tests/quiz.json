@@ -1,0 +1,95 @@
+[
+  {
+    "id": "c11-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why do assert_eq! arguments need to implement Debug?",
+    "options": [
+      "So both values can be printed when the assertion fails",
+      "So they can be compared",
+      "So they can be copied",
+      "They do not need it"
+    ],
+    "answer": [0],
+    "explain": "The failure message shows left and right using Debug."
+  },
+  {
+    "id": "c11-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does #[cfg(test)] on a module do?",
+    "options": [
+      "Compiles the module only when running tests",
+      "Marks every function in it as a test",
+      "Runs the module before main",
+      "Hides the module from documentation"
+    ],
+    "answer": [0],
+    "explain": "The code is left out of normal builds."
+  },
+  {
+    "id": "c11-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which command shows println! output from tests that pass?",
+    "options": [
+      "cargo test -- --show-output",
+      "cargo test --verbose",
+      "cargo test -- --nocolor",
+      "cargo run --tests"
+    ],
+    "answer": [0],
+    "explain": "By default output from passing tests is captured."
+  },
+  {
+    "id": "c11-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Where do integration tests live?",
+    "options": ["In the tests folder next to src", "In src/tests.rs", "Inside main.rs", "In Cargo.toml"],
+    "answer": [0],
+    "explain": "Each file in tests/ is compiled as its own crate."
+  },
+  {
+    "id": "c11-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why can integration tests not call private functions?",
+    "options": [
+      "They are separate crates that only see the public API",
+      "Rust forbids testing private code",
+      "Private functions are removed in test builds",
+      "They can, with use super::*"
+    ],
+    "answer": [0],
+    "explain": "Unit tests inside the crate can test private functions instead."
+  },
+  {
+    "id": "c11-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does should_panic(expected = \"overflow\") check?",
+    "options": [
+      "That the test panics and the message contains overflow",
+      "That the test returns Err(\"overflow\")",
+      "That the panic message is exactly overflow",
+      "That the test does not panic"
+    ],
+    "answer": [0],
+    "explain": "expected matches a substring of the panic message."
+  },
+  {
+    "id": "c11-07",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are reasons to run tests with --test-threads=1?",
+    "options": [
+      "Tests write to the same file",
+      "Tests bind the same network port",
+      "To make tests compile faster",
+      "Tests depend on shared global state"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Running in one thread avoids interference but does not speed up compiling."
+  }
+]

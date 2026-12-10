@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What does `panic = \"abort\"` in the release profile change?",
+    "options": [
+      "Panics are turned into errors.",
+      "A panic ends the process immediately, without unwinding, so destructors don't run.",
+      "The program can no longer panic.",
+      "Panics are logged to a file."
+    ],
+    "answer": 1,
+    "explain": "Abort skips unwinding, which gives a slightly smaller, faster binary. That's fine for many tools, but cleanup code in `Drop` won't run on a panic."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In a library crate, what happens to the code block in a `/// # Examples` section when you run `cargo test`?",
+    "options": [
+      "It is compiled and run as a doc test.",
+      "It runs only with `cargo doc --test`.",
+      "It is only checked for spelling.",
+      "It is shown in docs but never compiled."
+    ],
+    "answer": 0,
+    "explain": "Doc tests keep documentation honest: if the example stops compiling or its assertions fail, the test suite fails."
+  }
+}

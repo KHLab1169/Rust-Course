@@ -1,0 +1,5 @@
+"hello" "literal" "wonderful"
+"hello" "world" "wonderful"
+15 60 5
+5 bytes, 4 chars
+is byte 4 a char boundary? false

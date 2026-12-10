@@ -1,0 +1,13 @@
+{
+  "id": "c12",
+  "n": "12",
+  "book": 12,
+  "title": "An I/O project: minigrep",
+  "goal": "Build minigrep, a small grep that searches files for a word, with clean error handling, tests, an environment variable option and proper use of standard error.",
+  "resources": [
+    ["Chapter 12 in the book", "https://doc.rust-lang.org/book/ch12-00-an-io-project.html"],
+    ["std::env", "https://doc.rust-lang.org/std/env/"],
+    ["std::fs", "https://doc.rust-lang.org/std/fs/"]
+  ],
+  "lessons": ["12.1", "12.2", "12.3", "12.4"]
+}

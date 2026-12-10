@@ -1,0 +1,8 @@
+{
+  "bug": "use std::fmt::Display;\n\npub fn summarise<T: Display>(items: &[T], max: usize) -> String {\n    if items.is_empty() {\n        return String::from(\"nothing\");\n    }\n    let mut shown: Vec<String> = Vec::new();\n    for item in items.iter().take(max) {\n        shown.push(item.to_string());\n    }\n    let hidden = items.len().saturating_sub(max + 1);\n    match (shown.is_empty(), hidden) {\n        (true, n) => format!(\"{n} more\"),\n        (false, 0) => shown.join(\", \"),\n        (false, n) => format!(\"{} and {n} more\", shown.join(\", \")),\n    }\n}\n",
+  "bugLine": 11,
+  "mutants": [
+    "use std::fmt::Display;\n\npub fn summarise<T: Display>(items: &[T], max: usize) -> String {\n    if items.is_empty() {\n        return String::from(\"nothing\");\n    }\n    let mut shown: Vec<String> = Vec::new();\n    for item in items.iter().take(max) {\n        shown.push(item.to_string());\n    }\n    let hidden = items.len().saturating_sub(max + 1);\n    match (shown.is_empty(), hidden) {\n        (true, n) => format!(\"{n} more\"),\n        (false, 0) => shown.join(\", \"),\n        (false, n) => format!(\"{} and {n} more\", shown.join(\", \")),\n    }\n}\n",
+    "use std::fmt::Display;\n\npub fn summarise<T: Display>(items: &[T], max: usize) -> String {\n    if items.is_empty() {\n        return String::from(\"nothing\");\n    }\n    let mut shown: Vec<String> = Vec::new();\n    for item in items.iter().take(max) {\n        shown.push(item.to_string());\n    }\n    let hidden = items.len() - shown.len();\n    match (shown.is_empty(), hidden) {\n        (true, n) => format!(\"{n} more\"),\n        (false, 0) => shown.join(\",\"),\n        (false, n) => format!(\"{} and {n} more\", shown.join(\", \")),\n    }\n}\n"
+  ]
+}

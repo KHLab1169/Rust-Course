@@ -1,0 +1,2 @@
+area 1500, holds small: true
+Rectangle { width: 35, height: 55 }

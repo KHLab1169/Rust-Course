@@ -1,0 +1,12 @@
+{
+  "id": "c19",
+  "n": "19",
+  "book": 19,
+  "title": "Patterns and matching",
+  "goal": "Use patterns everywhere they are allowed, tell refutable from irrefutable patterns, and write expressive matches with destructuring, guards and bindings.",
+  "resources": [
+    ["Chapter 19 in the book", "https://doc.rust-lang.org/book/ch19-00-patterns.html"],
+    ["The Rust Reference, patterns", "https://doc.rust-lang.org/reference/patterns.html"]
+  ],
+  "lessons": ["19.1", "19.2", "19.3"]
+}

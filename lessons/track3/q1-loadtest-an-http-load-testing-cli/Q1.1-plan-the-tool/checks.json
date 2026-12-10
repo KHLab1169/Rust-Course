@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 28,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{sample:?}\");",
+      "options": [
+        "Response { status: 200, latency: 12ms }",
+        "Response { status: 200, latency: 13ms }",
+        "Response { status: 201, latency: 12ms }"
+      ],
+      "answer": 0,
+      "explain": "It prints Response { status: 200, latency: 12ms }. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "Most of the 1,000 requests take about 20 ms, but 3% take over a second. What does the p99 line show?",
+    "options": ["`p99       620 ms`", "`p99        26 ms`", "`p99      1240 ms`", "`p99        59 ms`"],
+    "answer": 2,
+    "explain": "The mean (59 ms) and the p95 look healthy, but the slowest 1% are over a second. Percentiles show the tail that averages hide."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does `validate` take the plan by value and return it inside `Ok`?",
+    "options": [
+      "The rest of the program then only ever receives a plan that has passed validation.",
+      "Borrowed values can't be checked.",
+      "It lets the plan be modified during validation.",
+      "Validation is faster on owned values."
+    ],
+    "answer": 0,
+    "explain": "Consuming the unchecked plan and handing back a checked one means invalid plans can't sneak past. Each mistake gets its own error variant for a precise message."
+  }
+}

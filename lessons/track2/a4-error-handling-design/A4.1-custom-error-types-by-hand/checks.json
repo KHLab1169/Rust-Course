@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "`nope.cfg` doesn't exist. What does its line print?",
+    "options": [
+      "`nope.cfg: port 8080`",
+      "`nope.cfg: [parse] line 1: expected a number`",
+      "`nope.cfg: [io] cannot read the config file: No such file or directory (os error 2)`",
+      "`nope.cfg: [missing] missing required key \"port\"`"
+    ],
+    "answer": 2,
+    "explain": "`?` converted the `io::Error` into the `Io` variant through `From`, and the report walked the source chain to add the OS message."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What makes `fs::read_to_string(path)?` work in a function returning `Result<_, AppError>`?",
+    "options": [
+      "Making `AppError` derive `Debug`.",
+      "Returning `Box<AppError>`.",
+      "Adding `#[derive(Error)]` to the function.",
+      "An `impl From<std::io::Error> for AppError`."
+    ],
+    "answer": 3,
+    "explain": "`?` calls `From::from` on the error. Without that conversion (or a `map_err`), the compiler can't turn an io::Error into your type."
+  }
+}

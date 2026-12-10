@@ -1,0 +1,4 @@
+Red + Yellow = Some(Orange)
+Blue + Yellow = Some(Green)
+Blue + Red = Some(Purple)
+Red + Red = None

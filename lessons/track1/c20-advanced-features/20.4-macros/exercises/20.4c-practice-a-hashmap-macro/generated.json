@@ -1,0 +1,8 @@
+{
+  "bug": "#[macro_export]\nmacro_rules! hashmap {\n    ($($key:expr => $value:expr),* $(,)?) => {{\n        let mut map = ::std::collections::HashMap::new();\n        $(map.insert($key, $value);)* map.clear();\n        map\n    }};\n}\n",
+  "bugLine": 5,
+  "mutants": [
+    "#[macro_export]\nmacro_rules! hashmap {\n    ($($key:expr => $value:expr),* $(,)?) => {{\n        let mut map = ::std::collections::HashMap::new();\n        $(map.insert($key, $value);)* map.clear();\n        map\n    }};\n}\n",
+    "#[macro_export]\nmacro_rules! hashmap {\n    ($($key:expr => $value:expr),* $(,)?) => {{\n        let mut map = ::std::collections::HashMap::new();\n        $(map.insert($key.clone(), $value);)* map.insert($key, $value);\n        map\n    }};\n}\n"
+  ]
+}

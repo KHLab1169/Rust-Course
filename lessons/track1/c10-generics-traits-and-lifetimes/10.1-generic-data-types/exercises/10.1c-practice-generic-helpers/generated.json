@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn largest<T: PartialOrd + Copy>(items: &[T]) -> Option<T> {\n    let mut best = *items.first()?;\n    for &item in items {\n        if item < best {\n            best = item;\n        }\n    }\n    Some(best)\n}\n\n#[derive(Debug, PartialEq)]\npub struct Pair<T> {\n    pub a: T,\n    pub b: T,\n}\n\nimpl<T> Pair<T> {\n    pub fn swap(self) -> Pair<T> {\n        Pair { a: self.b, b: self.a }\n    }\n}\n\nimpl<T: PartialOrd + Copy> Pair<T> {\n    pub fn max(&self) -> T {\n        if self.b > self.a { self.b } else { self.a }\n    }\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "pub fn largest<T: PartialOrd + Copy>(items: &[T]) -> Option<T> {\n    let mut best = *items.first()?;\n    for &item in items {\n        if item < best {\n            best = item;\n        }\n    }\n    Some(best)\n}\n\n#[derive(Debug, PartialEq)]\npub struct Pair<T> {\n    pub a: T,\n    pub b: T,\n}\n\nimpl<T> Pair<T> {\n    pub fn swap(self) -> Pair<T> {\n        Pair { a: self.b, b: self.a }\n    }\n}\n\nimpl<T: PartialOrd + Copy> Pair<T> {\n    pub fn max(&self) -> T {\n        if self.b > self.a { self.b } else { self.a }\n    }\n}\n",
+    "pub fn largest<T: PartialOrd + Copy>(items: &[T]) -> Option<T> {\n    let mut best = *items.first()?;\n    for &item in items {\n        if item > best {\n            best = item;\n        }\n    }\n    Some(best)\n}\n\n#[derive(Debug, PartialEq)]\npub struct Pair<T> {\n    pub a: T,\n    pub b: T,\n}\n\nimpl<T> Pair<T> {\n    pub fn swap(self) -> Pair<T> {\n        Pair { a: self.a, b: self.b }\n    }\n}\n\nimpl<T: PartialOrd + Copy> Pair<T> {\n    pub fn max(&self) -> T {\n        if self.b > self.a { self.b } else { self.a }\n    }\n}\n"
+  ]
+}

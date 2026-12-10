@@ -1,0 +1,8 @@
+{
+  "bug": "fn count_char(text: &str, c: char) -> usize {\n    let mut count = 0;\n    for x in text.chars() {\n        if x != c {\n            count += 1;\n        }\n    }\n    count\n}\n\nfn capitalise_first(s: &mut String) {\n    if s.is_empty() {\n        return; // nothing to capitalise\n    }\n    let first = s.remove(0); // takes the first letter out of s\n    *s = format!(\"{}{s}\", first.to_uppercase());\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "fn count_char(text: &str, c: char) -> usize {\n    let mut count = 0;\n    for x in text.chars() {\n        if x != c {\n            count += 1;\n        }\n    }\n    count\n}\n\nfn capitalise_first(s: &mut String) {\n    if s.is_empty() {\n        return; // nothing to capitalise\n    }\n    let first = s.remove(0); // takes the first letter out of s\n    *s = format!(\"{}{s}\", first.to_uppercase());\n}\n",
+    "fn count_char(text: &str, c: char) -> usize {\n    let mut count = 0;\n    for x in text.chars() {\n        if x == c {\n            count += 1;\n        }\n    }\n    count\n}\n\nfn capitalise_first(s: &mut String) {\n    if s.is_empty() {\n        return; // nothing to capitalise\n    }\n    let first = s.remove(0); // takes the first letter out of s\n    *s = format!(\"{}\", first.to_uppercase());\n}\n"
+  ]
+}

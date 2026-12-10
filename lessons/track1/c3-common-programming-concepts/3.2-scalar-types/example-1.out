@@ -1,0 +1,9 @@
+u8: 0..=255, i32: -2147483648..=2147483647
+checked:    Some(255) and None
+saturating: 255
+wrapping:   4
+overflowing:(4, true)
+-7 / 2 = -3, -7 % 2 = -1, 7.0 / 2.0 = 3.5
+0.1 + 0.2 = 0.30000000000000004
+300 as u8 = 44 (truncated), try_from: Err(TryFromIntError(PosOverflow))
+🦀 is a char of 4 bytes in memory, 4 bytes in UTF-8

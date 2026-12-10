@@ -1,0 +1,32 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 13,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{s} ({len} before)\");",
+      "options": ["hello, world hello, world", "hello, world (5 before)", "hello, world (6 before)"],
+      "answer": 1,
+      "explain": "It prints hello, world (5 before). Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`visit(&mut count)` is called three times, and each call runs `*counter += 1`. What does the last line print?",
+    "options": ["`visits: 1`", "`visits: 3`", "`visits: 0`", "`visits: 4`"],
+    "answer": 1,
+    "explain": "The mutable reference lets the function write to the caller's variable through `*counter`, so each call adds one to `count`."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does the compiler refuse `scores.push(...)` while `first` still borrows an element?",
+    "options": [
+      "`push` is only allowed on empty vectors.",
+      "`push` may reallocate the vector's buffer, which would leave `first` pointing at freed memory.",
+      "`first` is a copy, and copies block changes.",
+      "Vectors cannot grow after an element has been read."
+    ],
+    "answer": 1,
+    "explain": "A shared borrow promises that the data won't change or move. A push that reallocates would break that promise, so the compiler rejects it. Moving the last use of `first` above the push fixes it."
+  }
+}

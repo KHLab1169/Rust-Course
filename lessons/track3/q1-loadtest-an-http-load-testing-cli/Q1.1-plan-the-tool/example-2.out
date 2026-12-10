@@ -1,0 +1,4 @@
+ok: http://localhost:3000/health x1000 at concurrency 50
+rejected: TooConcurrent { concurrency: 50, requests: 10 }
+rejected: BadUrl("localhost:3000")
+rejected: NoRequests

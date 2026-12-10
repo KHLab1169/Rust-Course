@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "`split_at_mut` uses `unsafe` inside. Why is its signature still safe?",
+    "options": [
+      "Unsafe code becomes safe when it is in the standard library.",
+      "It only works on arrays of integers.",
+      "It checks the bounds first and creates two slices that never overlap, so callers can't misuse it.",
+      "The compiler re-checks the unsafe block at run time."
+    ],
+    "answer": 2,
+    "explain": "The function establishes the conditions the unsafe code relies on. A safe wrapper whose invariants are justified is how unsafe code is contained."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does the borrow checker reject two `&mut` slices from one Vec in safe code?",
+    "options": [
+      "It can't prove the two ranges don't overlap, so it sees two mutable borrows of the same data.",
+      "It thinks the Vec might be empty.",
+      "Mutable slices are only allowed in `unsafe` code.",
+      "Vectors can't be sliced."
+    ],
+    "answer": 0,
+    "explain": "The checker reasons about whole values, not index ranges. That is exactly the situation where a small, justified unsafe block helps."
+  }
+}

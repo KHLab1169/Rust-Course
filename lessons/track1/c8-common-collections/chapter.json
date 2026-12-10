@@ -1,0 +1,12 @@
+{
+  "id": "c8",
+  "n": "08",
+  "book": 8,
+  "title": "Common collections",
+  "goal": "Store and process data with Vec, String and HashMap, including UTF-8 text and the entry API.",
+  "resources": [
+    ["Chapter 8 in the book", "https://doc.rust-lang.org/book/ch08-00-common-collections.html"],
+    ["std::collections", "https://doc.rust-lang.org/std/collections/"]
+  ],
+  "lessons": ["8.1", "8.2", "8.3"]
+}

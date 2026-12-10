@@ -1,0 +1,12 @@
+error[E0277]: `Rc<Vec<i32>>` cannot be sent between threads safely
+ --> main.rs:7:32
+  |
+7 |       let handle = thread::spawn(move || {
+  |                    ------------- ^------
+  |                    |             |
+  |  __________________|_____________within this `{closure@main.rs:7:32: 7:39}`
+  | |                  |
+  | |                  required by a bound introduced by this call
+8 | |         println!("{clone:?}");
+9 | |     });
+  ...

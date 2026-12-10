@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Fetch delays are proportional to the URL's length, and \"bad.example\" fails. In what order do the successes appear?",
+    "options": [
+      "`finished, in completion order: [\"a.io (400 B)\", \"bee.io (600 B)\", \"longer-site.example (1900 B)\"]`",
+      "`finished, in completion order: [\"a.io (400 B)\", \"longer-site.example (1900 B)\", \"bee.io (600 B)\"]`",
+      "`finished, in completion order: [\"longer-site.example (1900 B)\", \"bee.io (600 B)\", \"a.io (400 B)\"]`"
+    ],
+    "answer": 0,
+    "explain": "`join_next` yields results as tasks finish, so the short URLs come first. The failing fetch is printed as an error without disturbing the others."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does `std::thread::sleep` inside async code do on a single-threaded runtime?",
+    "options": [
+      "It is automatically converted to `tokio::time::sleep`.",
+      "It pauses only the current task.",
+      "It panics.",
+      "It blocks the only worker thread, so no other task can run until it returns."
+    ],
+    "answer": 3,
+    "explain": "The runtime switches tasks only at `.await` points. A blocking call holds the thread; use `tokio::time::sleep` or `spawn_blocking` instead."
+  }
+}

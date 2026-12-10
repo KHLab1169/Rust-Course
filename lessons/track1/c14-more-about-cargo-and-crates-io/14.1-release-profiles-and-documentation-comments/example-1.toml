@@ -1,0 +1,14 @@
+[package]
+name = "minigrep"
+version = "0.1.0"
+edition = "2024"
+
+[profile.dev]
+opt-level = 1          # a little optimisation: faster tests, still quick to build
+
+[profile.release]
+opt-level = 3          # the default for release
+lto = true             # link-time optimisation across crates
+codegen-units = 1      # slower build, slightly faster binary
+panic = "abort"        # smaller binary; no unwinding on panic
+strip = true           # remove debug symbols from the shipped binary

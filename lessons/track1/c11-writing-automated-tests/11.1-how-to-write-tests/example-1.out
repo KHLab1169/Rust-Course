@@ -1,0 +1,12 @@
+running 5 tests
+test tests::deliberately_failing_example ... FAILED
+test tests::nobody_pays_more_than_a_cent_extra ... ok
+test tests::parses_with_question_mark ... ok
+test tests::shares_add_up_exactly ... ok
+test tests::zero_people_panics - should panic ... ok
+---- tests::deliberately_failing_example stdout ----
+thread 'tests::deliberately_failing_example' panicked at lib.rs:65:9:
+assertion `left == right` failed: remainder should go to the first people
+  left: [4, 3, 3]
+ right: [3, 3, 4]
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "The query string is `?page=0&per_page=5000`. What window does the API use?",
+    "options": [
+      "`?page=0&per_page=5000              -> page 1 per_page 5000 status None: LIMIT 5000 OFFSET 0`",
+      "`?page=0&per_page=5000              -> page 0 per_page 5000 status None: LIMIT 5000 OFFSET 0`",
+      "`?page=0&per_page=5000              -> page 1 per_page 100 status None: LIMIT 100 OFFSET 0`"
+    ],
+    "answer": 2,
+    "explain": "`normalised` raises page 0 to 1 and clamps `per_page` to the maximum of 100, so one request can't ask for thousands of rows."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which layer should check that a task title isn't empty?",
+    "options": [
+      "The service layer, so the rule applies no matter how the task is created.",
+      "The client, before sending.",
+      "The repository, inside the SQL.",
+      "The route handler only."
+    ],
+    "answer": 0,
+    "explain": "Business rules belong in the service, testable without HTTP or SQL. The route translates its errors into status codes."
+  }
+}

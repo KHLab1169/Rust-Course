@@ -1,0 +1,5 @@
+[profile.release]
+lto = true          # link-time optimisation across crates
+codegen-units = 1   # slower to compile, better optimised
+panic = "abort"     # no unwinding code
+strip = true        # remove symbols from the binary

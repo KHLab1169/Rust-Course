@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "`average(&readings)` panics because the Vec is empty. Which line is never printed?",
+    "options": [
+      "`never printed`",
+      "`average of [3, 4, 8] = 5`",
+      "`average() called with no values; the caller must check first`"
+    ],
+    "answer": 0,
+    "explain": "The panic stops `main` at the second call, after printing its message. Code after the panicking call never runs."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is `expect(\"config value must be a number\")` better than a bare `unwrap()`?",
+    "options": [
+      "`expect` never panics.",
+      "Its message appears in the panic, explaining what was expected and where to look.",
+      "`unwrap` is not allowed on Results.",
+      "`expect` returns a default value instead of panicking."
+    ],
+    "answer": 1,
+    "explain": "Both panic on `Err` or `None`, but `expect` puts your explanation in front of the underlying error, which makes the failure much easier to diagnose."
+  }
+}

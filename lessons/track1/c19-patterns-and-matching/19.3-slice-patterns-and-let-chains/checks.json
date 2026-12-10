@@ -1,0 +1,41 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 17,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"got a big number: {n}\");",
+      "options": ["one item: 7", "got a big number: 42", "got a big number: 43"],
+      "answer": 1,
+      "explain": "It prints got a big number: 42. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 21,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", matches!(c, 'a'..='z' | 'A'..='Z'));",
+      "options": ["false", "true", "starts and ends with 1"],
+      "answer": 1,
+      "explain": "It prints true. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "What does the pattern `[first, middle @ .., last]` match?",
+    "options": [
+      "Only arrays of length 3.",
+      "Slices with at least two elements, binding the ends and the slice in between.",
+      "Exactly three elements.",
+      "Any slice, including an empty one."
+    ],
+    "answer": 1,
+    "explain": "`..` stands for any number of elements (including none), and `middle @ ..` captures them as a sub-slice. `first` and `last` need two elements."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What arm completes `match values { [x] => ..., [x, rest @ ..] => ... }` on a `&[i32]`?",
+    "options": ["None is needed.", "`[_, _] => ...`", "`[] => ...`", "`[x, y, ..] => ...`"],
+    "answer": 2,
+    "explain": "The two arms cover length 1 and length 1 or more, so only the empty slice is missing, and the compiler names it."
+  }
+}

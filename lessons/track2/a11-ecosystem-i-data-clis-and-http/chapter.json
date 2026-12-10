@@ -1,0 +1,14 @@
+{
+  "id": "a11",
+  "n": "A11",
+  "book": 0,
+  "title": "Ecosystem I: data, CLIs and HTTP",
+  "goal": "Serialise data with serde, build polished command-line tools with clap, and call web APIs with reqwest.",
+  "resources": [
+    ["serde.rs", "https://serde.rs/"],
+    ["clap", "https://docs.rs/clap"],
+    ["reqwest", "https://docs.rs/reqwest"],
+    ["Command Line Applications in Rust", "https://rust-cli.github.io/book/"]
+  ],
+  "lessons": ["A11.1", "A11.2", "A11.3"]
+}

@@ -1,0 +1,5 @@
+average of [3, 4, 8] = 5
+
+thread 'main' panicked at main.rs:3:9:
+average() called with no values; the caller must check first
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,5 @@
+Ok(Settings { port: 9090, log_level: "debug", max_upload_mb: 10 })
+refusing to start:
+  - PORT must be 1-65535, got "http"
+  - LOG_LEVEL must be error, warn, info, debug or trace, got "loud"
+  - MAX_UPLOAD_MB must be a whole number

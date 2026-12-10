@@ -1,0 +1,8 @@
+{
+  "bug": "use std::collections::HashMap;\n\npub fn letter_counts(word: &str) -> HashMap<char, usize> {\n    let mut counts = HashMap::new();\n    for c in word.chars() {\n        *counts.entry(c).or_insert(1) += 1;\n    }\n    counts\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "use std::collections::HashMap;\n\npub fn letter_counts(word: &str) -> HashMap<char, usize> {\n    let mut counts = HashMap::new();\n    for c in word.chars() {\n        *counts.entry(c).or_insert(1) += 1;\n    }\n    counts\n}\n",
+    "use std::collections::HashMap;\n\npub fn letter_counts(word: &str) -> HashMap<char, usize> {\n    let mut counts = HashMap::new();\n    for c in word.chars() {\n        counts.insert(c, 1);\n    }\n    counts\n}\n"
+  ]
+}

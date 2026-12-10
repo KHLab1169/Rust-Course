@@ -1,0 +1,12 @@
+{
+  "id": "c2",
+  "n": "02",
+  "book": 2,
+  "title": "Programming a guessing game",
+  "goal": "Build a complete number-guessing game that reads input, uses an external crate for random numbers and loops until the player wins.",
+  "resources": [
+    ["Chapter 2 in the book", "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html"],
+    ["rand crate docs", "https://docs.rs/rand"]
+  ],
+  "lessons": ["2.1", "2.2", "2.3"]
+}

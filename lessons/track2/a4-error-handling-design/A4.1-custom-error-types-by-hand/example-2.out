@@ -1,0 +1,12 @@
+error[E0277]: `?` couldn't convert the error to `AppError`
+ --> main.rs:9:40
+  |
+8 | fn load(path: &str) -> Result<String, AppError> {
+  |                        ------------------------ expected `AppError` because of this
+9 |     let text = fs::read_to_string(path)?;
+  |                ------------------------^ the trait `From<std::io::Error>` is not implemented for `AppError`
+  |                |
+  |                this can't be annotated with `?` because it has type `Result<_, std::io::Error>`
+  |
+ --> main.rs:4:1
+  ...

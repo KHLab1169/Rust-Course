@@ -1,0 +1,37 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 27,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{some_number:?} {absent:?}\");",
+      "options": ["None None", "Some(5) None", "Quit", "Some(5) 0"],
+      "answer": 1,
+      "explain": "It prints Some(5) None. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`find_user(7)` finds nobody, and the caller uses `unwrap_or(\"unknown\")`. What does that line print?",
+    "options": [
+      "`user 7: null (raw: None)`",
+      "`user 7:  (raw: None)`",
+      "`user 7: unknown (raw: None)`",
+      "`user 7: unknown (raw: Some(\"unknown\"))`"
+    ],
+    "answer": 2,
+    "explain": "`find_user` returns `None` for missing users, and `unwrap_or` supplies the fallback. The raw value is still printed as `None`."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "`price` is an `Option<u32>`. Which expression adds 15% when there is a price and keeps `None` otherwise?",
+    "options": [
+      "`match price { Some(p) => Some(p * 115 / 100), None => None }`",
+      "`price * 115 / 100`",
+      "`price.unwrap() * 115 / 100`",
+      "`Some(price) * 115 / 100`"
+    ],
+    "answer": 0,
+    "explain": "The `match` works on the number only inside `Some` and passes `None` through unchanged. `unwrap` would panic on `None`, and an Option can't be multiplied directly."
+  }
+}

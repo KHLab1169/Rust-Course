@@ -1,0 +1,36 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 24,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{out:?}, buffer now {:?}, flushed {}\", b.lines, b.flushed);",
+      "options": [
+        "[\"a\", \"b\"], buffer now [], flushed 3",
+        "[\"a\", \"b\"], buffer now [], flushed 2",
+        "[a, b], buffer now [], flushed 2"
+      ],
+      "answer": 1,
+      "explain": "It prints [\"a\", \"b\"], buffer now [], flushed 2. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "What does `std::mem::take(&mut self.messages)` do?",
+    "options": [
+      "It clones the Vec.",
+      "It borrows the Vec for the rest of the function.",
+      "It deletes the Vec and leaves the field uninitialised.",
+      "It moves the Vec out and leaves an empty Vec (its Default) in its place."
+    ],
+    "answer": 3,
+    "explain": "You can't leave a field empty behind a `&mut`, so `take` swaps in a default value. `mem::replace` does the same with a value you choose."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which line correctly returns the log from `fn drain_log(&mut self) -> Vec<String>`, leaving it empty?",
+    "options": ["`&self.log`", "`drop(self.log)`", "`std::mem::take(&mut self.log)`", "`self.log`"],
+    "answer": 2,
+    "explain": "Returning `self.log` would move a field out of a borrowed struct. `take` hands back the log and leaves an empty Vec in its place."
+  }
+}

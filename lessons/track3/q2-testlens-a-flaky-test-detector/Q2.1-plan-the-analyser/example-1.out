@@ -1,0 +1,6 @@
+login::valid_password    Stable
+login::wrong_password    Flaky { pass_rate: 66, flips: 4 }
+cart::apply_coupon       Regressed { since_run: 4 }
+search::fuzzy            Broken
+sso::okta                NotEnoughData
+cart::new_feature        NotEnoughData

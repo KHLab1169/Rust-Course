@@ -1,0 +1,6 @@
+Leaderboard for a game:
+- record a score: very frequent; HashMap<PlayerId, u32> insert, O(1)
+- show a player's score: frequent; HashMap get, O(1)
+- top ten: every page view; scanning the map is O(n), which is the bottleneck at a million players
+
+Change: keep a BTreeMap<(u32, PlayerId), ()> ordered by score next to the HashMap, so the top ten is the last ten entries, O(log n + 10), at the price of two updates per score change. For top ten only, a bounded BinaryHeap rebuilt periodically is simpler.

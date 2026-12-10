@@ -1,0 +1,8 @@
+{
+  "bug": "use std::thread;\n\npub fn parallel_sum(data: Vec<u64>, parts: usize) -> u64 {\n    if data.is_empty() {\n        return 0;\n    }\n    let size = data.len().div_ceil(parts);\n    let mut handles = Vec::new();\n    for chunk in data.chunks(size) {\n        let chunk = chunk.to_vec();\n        handles.push(thread::spawn(move || chunk.iter().sum::<u64>()));\n    }\n    handles.into_iter().map(|h| h.join().unwrap()).max().unwrap_or(0)\n}\n",
+  "bugLine": 13,
+  "mutants": [
+    "use std::thread;\n\npub fn parallel_sum(data: Vec<u64>, parts: usize) -> u64 {\n    if data.is_empty() {\n        return 0;\n    }\n    let size = data.len().div_ceil(parts);\n    let mut handles = Vec::new();\n    for chunk in data.chunks(size) {\n        let chunk = chunk.to_vec();\n        handles.push(thread::spawn(move || chunk.iter().sum::<u64>()));\n    }\n    handles.into_iter().map(|h| h.join().unwrap()).max().unwrap_or(0)\n}\n",
+    "use std::thread;\n\npub fn parallel_sum(data: Vec<u64>, parts: usize) -> u64 {\n    if data.is_empty() {\n        return 0;\n    }\n    let size = data.len() / parts;\n    let mut handles = Vec::new();\n    for chunk in data.chunks(size) {\n        let chunk = chunk.to_vec();\n        handles.push(thread::spawn(move || chunk.iter().sum::<u64>()));\n    }\n    handles.into_iter().map(|h| h.join().unwrap()).sum()\n}\n"
+  ]
+}

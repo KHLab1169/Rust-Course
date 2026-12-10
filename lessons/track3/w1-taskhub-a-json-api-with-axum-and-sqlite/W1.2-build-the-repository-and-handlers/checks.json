@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Task 3 is patched with `done = true` only, using `COALESCE(?1, title)`. What does the result show?",
+    "options": [
+      "`patch done only:  Some(Task { id: 3, title: \"\", done: true })`",
+      "`patch done only:  None`",
+      "`patch done only:  Some(Task { id: 3, title: \"Dockerfile\", done: true })`"
+    ],
+    "answer": 2,
+    "explain": "`COALESCE(NULL, title)` keeps the existing title, so only the fields that were sent change."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What lets handlers use `?` on rusqlite calls?",
+    "options": [
+      "`impl From<rusqlite::Error> for ApiError`, with `ApiError` implementing `IntoResponse`.",
+      "Returning `Box<dyn Error>` from handlers.",
+      "Wrapping every handler in `catch_unwind`.",
+      "axum converts database errors automatically."
+    ],
+    "answer": 0,
+    "explain": "`?` converts the database error into the API's error type, which then becomes a 500 response with the standard JSON body."
+  }
+}

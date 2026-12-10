@@ -1,0 +1,14 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does the simulation use a fixed dt of 1/60 instead of the real time since the last frame?",
+    "options": [
+      "So the result is the same on every machine and tests can assert exact values.",
+      "To make the ball fall faster.",
+      "Because Bevy requires it.",
+      "Because Rust can't measure time."
+    ],
+    "answer": 0,
+    "explain": "With a fixed step, step() is a pure function of its input; variable frame times make results depend on machine speed, a common source of flaky tests."
+  }
+}

@@ -1,0 +1,2 @@
+Settings, Arc<Mutex<_>> and RefCell (Send only) all passed the checks
+prod limits: [10, 20, 30]

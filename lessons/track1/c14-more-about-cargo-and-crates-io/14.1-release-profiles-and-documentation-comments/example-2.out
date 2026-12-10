@@ -1,0 +1,4 @@
+running 2 tests
+test tests::rendered_docs_have_an_example_section ... ok
+test tests::zero_people - should panic ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

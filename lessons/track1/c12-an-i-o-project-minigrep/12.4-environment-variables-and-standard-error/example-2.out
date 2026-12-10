@@ -1,0 +1,5 @@
+IGNORE_CASE set? false
+error: HOME_OF_THE_BRAVE: environment variable not found
+result line 1
+warning: 1 file skipped
+result line 2

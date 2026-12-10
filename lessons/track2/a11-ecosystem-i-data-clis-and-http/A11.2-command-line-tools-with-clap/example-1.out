@@ -1,0 +1,19 @@
+$ todo add buy oat milk -p urgent
+Add { text: ["buy", "oat", "milk"], priority: Urgent } (file "todo.json", verbose false)
+
+$ todo --file work.json -v list --done
+List { done: true } (file "work.json", verbose true)
+
+$ todo done 0
+error: invalid value '0' for '<ID>': 0 is not in 1..=4294967295
+
+$ todo add x --priority someday
+error: invalid value 'someday' for '--priority <PRIORITY>'
+  [possible values: low, normal, urgent]
+
+$ todo lsit
+error: unrecognized subcommand 'lsit'
+  tip: a similar subcommand exists: 'list'
+
+$ todo --version
+todo 0.3.0

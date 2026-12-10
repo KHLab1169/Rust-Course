@@ -1,0 +1,8 @@
+{
+  "bug": "fn first_sentence(text: &str) -> &str {\n    for (i, &byte) in text.as_bytes().iter().enumerate() {\n        if byte == b'.' || byte == b'!' || byte == b'?' {\n            return text[..i].trim();\n        }\n    }\n    text.trim()\n}\n\nfn middle(values: &[i32]) -> &[i32] {\n    if values.len() < 3 {\n        &[]\n    } else {\n        &values[1..values.len() - 1]\n    }\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "fn first_sentence(text: &str) -> &str {\n    for (i, &byte) in text.as_bytes().iter().enumerate() {\n        if byte == b'.' || byte == b'!' || byte == b'?' {\n            return text[..i].trim();\n        }\n    }\n    text.trim()\n}\n\nfn middle(values: &[i32]) -> &[i32] {\n    if values.len() < 3 {\n        &[]\n    } else {\n        &values[1..values.len() - 1]\n    }\n}\n",
+    "fn first_sentence(text: &str) -> &str {\n    for (i, &byte) in text.as_bytes().iter().enumerate() {\n        if byte == b'.' || byte == b'!' || byte == b'?' {\n            return text[..=i].trim();\n        }\n    }\n    text.trim()\n}\n\nfn middle(values: &[i32]) -> &[i32] {\n    if values.len() < 3 {\n        &[]\n    } else {\n        &values[1..]\n    }\n}\n"
+  ]
+}

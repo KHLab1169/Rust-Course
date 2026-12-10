@@ -1,0 +1,90 @@
+[
+  {
+    "id": "c7-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How many library crates can one package contain?",
+    "options": ["At most one", "Any number", "Exactly two", "None, packages only contain binaries"],
+    "answer": [0],
+    "explain": "A package has at most one library crate but any number of binary crates."
+  },
+  {
+    "id": "c7-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "By default, items in a module are...",
+    "options": [
+      "Private: visible only inside their own module and its child modules",
+      "Public everywhere",
+      "Public inside the crate only",
+      "Visible only in tests"
+    ],
+    "answer": [0],
+    "explain": "Use pub to make an item visible outside its module."
+  },
+  {
+    "id": "c7-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "If a pub struct has a private field, what can code outside the module do?",
+    "options": [
+      "Use the struct but not construct it with a literal or touch that field",
+      "Nothing at all with the struct",
+      "Read the private field but not change it",
+      "Construct it with a struct literal"
+    ],
+    "answer": [0],
+    "explain": "Outside code needs a public constructor to build it."
+  },
+  {
+    "id": "c7-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does super refer to in a path?",
+    "options": ["The parent module", "The crate root", "The standard library", "The current function"],
+    "answer": [0],
+    "explain": "super goes up one level, like .. in a file path."
+  },
+  {
+    "id": "c7-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Where does mod network; in src/main.rs look for the module's code?",
+    "options": [
+      "src/network.rs or src/network/mod.rs",
+      "src/main/network.rs",
+      "Only in Cargo.toml",
+      "Anywhere in the project"
+    ],
+    "answer": [0],
+    "explain": "The compiler looks next to the parent file."
+  },
+  {
+    "id": "c7-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does pub use do?",
+    "options": [
+      "Brings a name into scope and re-exports it for others",
+      "Makes a module public",
+      "Imports a crate from crates.io",
+      "Copies code into the current file"
+    ],
+    "answer": [0],
+    "explain": "Re-exporting lets callers use a shorter or different path."
+  },
+  {
+    "id": "c7-07",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are true about enums and structs in a module?",
+    "options": [
+      "All variants of a pub enum are public",
+      "All fields of a pub struct are public",
+      "Struct fields are private unless marked pub",
+      "Enum variants must each be marked pub"
+    ],
+    "answer": [0, 2],
+    "explain": "Enums are only useful with public variants, so pub on the enum covers them; struct fields are private by default."
+  }
+]

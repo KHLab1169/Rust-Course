@@ -1,0 +1,8 @@
+{
+  "bug": "fn next_seed(seed: u64) -> u64 {\n    seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)\n}\n\nfn roll(seed: u64) -> u64 {\n    (next_seed(seed) >> 33) % 6\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "fn next_seed(seed: u64) -> u64 {\n    seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)\n}\n\nfn roll(seed: u64) -> u64 {\n    (next_seed(seed) >> 33) % 6\n}\n",
+    "fn next_seed(seed: u64) -> u64 {\n    seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)\n}\n\nfn roll(seed: u64) -> u64 {\n    (next_seed(seed) >> 62) % 6 + 1\n}\n"
+  ]
+}

@@ -1,0 +1,5 @@
+Editor: VS Code + rust-analyzer
+1. Inlay hints showed `let args: Vec<String>` on a collect() call.
+2. F12 on `read_to_string` opened std::fs in the standard library source.
+3. On an unused variable warning, the quick fix offered to prefix it
+   with an underscore.

@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn parse_line(line: &str) -> Result<i64, String> {\n    match line.parse::<i64>() {\n        Ok(n) => Ok(n),\n        Err(_) => Err(format!(\"'{line}' is not a number\")),\n    }\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "pub fn parse_line(line: &str) -> Result<i64, String> {\n    match line.parse::<i64>() {\n        Ok(n) => Ok(n),\n        Err(_) => Err(format!(\"'{line}' is not a number\")),\n    }\n}\n",
+    "pub fn parse_line(line: &str) -> Result<i64, String> {\n    let line = line.trim();\n    match line.parse::<i64>() {\n        Ok(n) => Ok(n),\n        Err(_) => Err(format!(\"{line} is not a number\")),\n    }\n}\n"
+  ]
+}

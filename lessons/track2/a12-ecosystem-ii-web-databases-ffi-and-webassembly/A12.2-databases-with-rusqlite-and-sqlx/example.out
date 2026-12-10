@@ -1,0 +1,13 @@
+[
+    Bug {
+        id: 2,
+        title: "Typo on page",
+        severity: "low",
+    },
+    Bug {
+        id: 3,
+        title: "Robert'); DROP TABLE bugs;--",
+        severity: "low",
+    },
+]
+3 bugs total; the table survived the injection attempt

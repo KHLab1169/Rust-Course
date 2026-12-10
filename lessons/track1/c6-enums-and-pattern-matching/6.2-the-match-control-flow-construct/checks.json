@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "`describe(Some(-5))` meets these arms in order: a guard `t < -20`, then `t @ -20..=0`, then `1 | 2 | 3`, then `Some(t)`. What does it print?",
+    "options": ["`extreme cold`", "`-5°`", "`barely above zero`", "`-5°: freezing`"],
+    "answer": 3,
+    "explain": "-5 is not below -20, so the guard arm is skipped. It falls into the `-20..=0` range, and `t @` binds it so the message can show the value."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is the shortest fix for a `match` on an `Option<u32>` that only handles `Some(n)`?",
+    "options": [
+      "Add a `None => ...` arm.",
+      "Use `if` instead of `match`, with no else branch.",
+      "Add `#[allow(non_exhaustive)]`.",
+      "Change the type to `u32`."
+    ],
+    "answer": 0,
+    "explain": "The compiler names the missing pattern. Handling `None` explicitly (or with `_ =>`) makes the match exhaustive."
+  }
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "a7-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "When is RwLock a better choice than Mutex?",
+    "options": [
+      "When reads are far more frequent than writes",
+      "When writes are frequent",
+      "Always",
+      "When the data is a single integer"
+    ],
+    "answer": [0],
+    "explain": "For a single integer an atomic is usually better."
+  },
+  {
+    "id": "a7-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which ordering is enough for a simple statistics counter?",
+    "options": ["Relaxed", "SeqCst only", "Acquire only", "None; counters need a Mutex"],
+    "answer": [0],
+    "explain": "Relaxed still makes each increment atomic."
+  },
+  {
+    "id": "a7-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why is Condvar::wait called in a while loop?",
+    "options": [
+      "Wakeups can be spurious, so the condition must be rechecked",
+      "wait only works once",
+      "To avoid deadlocks with RwLock",
+      "It is not; a single call is enough"
+    ],
+    "answer": [0],
+    "explain": "The loop rechecks the shared state after every wakeup."
+  },
+  {
+    "id": "a7-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does compare_exchange(0, id, ...) do?",
+    "options": [
+      "Writes id only if the current value is 0, atomically, and reports what it found",
+      "Always writes id",
+      "Swaps two atomics",
+      "Waits until the value becomes 0"
+    ],
+    "answer": [0],
+    "explain": "Ok means it wrote; Err carries the current value."
+  },
+  {
+    "id": "a7-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are true about rayon's par_iter?",
+    "options": [
+      "It splits work across a thread pool",
+      "The borrow checker still prevents data races",
+      "It is always faster than iter",
+      "fold plus reduce avoids sharing one locked collection"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Small workloads can be slower in parallel."
+  },
+  {
+    "id": "a7-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What replaces lazy_static and once_cell for global, lazily initialised values in modern std?",
+    "options": ["std::sync::LazyLock and OnceLock", "static mut", "thread_local! only", "const fn"],
+    "answer": [0],
+    "explain": "LazyLock was stabilised in Rust 1.80."
+  },
+  {
+    "id": "a7-07",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why can a thread started with s.spawn inside std::thread::scope borrow a local Vec?",
+    "options": [
+      "Every scoped thread is joined before scope returns, so the borrow cannot outlive the Vec",
+      "scope clones the Vec for each thread",
+      "Scoped threads run one at a time",
+      "The Vec is moved into a global"
+    ],
+    "answer": [0],
+    "explain": "That guarantee is what removes the 'static requirement of thread::spawn."
+  },
+  {
+    "id": "a7-08",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Two threads each need locks A and B. Which rule makes a deadlock impossible?",
+    "options": [
+      "Always lock them in the same fixed order, for example lower id first",
+      "Use RwLock instead of Mutex",
+      "Lock them in the order the arguments arrive",
+      "Sleep between the two locks"
+    ],
+    "answer": [0],
+    "explain": "A global lock order means no cycle of threads waiting on each other can form."
+  },
+  {
+    "id": "a7-09",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "A program spawns scoped threads with (0..4).map(|_| s.spawn(work)).map(|h| h.join().unwrap()).sum(). What is wrong?",
+    "options": [
+      "The lazy iterator joins each thread before spawning the next, so nothing runs in parallel",
+      "It does not compile",
+      "join can only be called once per scope",
+      "Nothing; it runs four threads at once"
+    ],
+    "answer": [0],
+    "explain": "Collect the handles into a Vec first, then join them."
+  },
+  {
+    "id": "a7-10",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Counting words in 10,000 documents on 8 threads: which design is usually fastest?",
+    "options": [
+      "Each thread counts into its own HashMap; merge the 8 maps at the end",
+      "One Arc<Mutex<HashMap>> that every thread updates per word",
+      "One thread, to avoid overhead",
+      "An AtomicUsize per word"
+    ],
+    "answer": [0],
+    "explain": "Nothing is shared while the threads run, so they never wait for each other."
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "In a doc example, what does a line starting with `# ` do?",
+    "options": [
+      "It prints the line as a heading.",
+      "It runs as part of the doc test but is hidden from the rendered documentation.",
+      "It's a comment that is ignored entirely.",
+      "It marks the line as expected to fail."
+    ],
+    "answer": 1,
+    "explain": "Hidden lines let examples use `?` and setup code while readers see only the interesting part."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does `#![warn(missing_docs)]` at the crate root do?",
+    "options": [
+      "Produces a warning for every public item without a doc comment.",
+      "Fails the build if any comment is misspelled.",
+      "Hides undocumented items from docs.rs.",
+      "Generates placeholder docs automatically."
+    ],
+    "answer": 0,
+    "explain": "It keeps documentation coverage complete over time: a new public function without docs is flagged immediately."
+  }
+}

@@ -1,0 +1,9 @@
+error[E0382]: borrow of partially moved value: `base`
+  --> main.rs:10:30
+   |
+ 9 |     let other = Config { port: 9090, ..base };
+   |                 ----------------------------- value partially moved here
+10 |     println!("{other:?} and {base:?}");
+   |                              ^^^^ value borrowed here after partial move
+   |
+   = note: partial move occurs because `base.host` has type `String`, which does not implement the `Copy` trait

@@ -1,0 +1,5 @@
+Write("hi")
+Move { x: 1, y: 2 }
+ChangeColor(0, 128, 255)
+Quit
+Some(5) None

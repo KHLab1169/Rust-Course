@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why list 0, u32::MAX and 0x8000_0000 explicitly when 10,000 random values are already checked?",
+    "options": [
+      "The oracle only works on those values.",
+      "To make the program run longer.",
+      "Random inputs rarely hit edge values, and edges are where bugs hide.",
+      "Random values can't be negative."
+    ],
+    "answer": 2,
+    "explain": "Property tests and explicit edge cases complement each other: randomness explores broadly, and the listed values make sure the boundaries are always tried."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "Which line is printed for the weak suite?",
+    "options": [
+      "`weak: pass on real code = true, mutant caught = true`",
+      "`weak: pass on real code = false, mutant caught = false`",
+      "`weak: pass on real code = true, mutant caught = false`"
+    ],
+    "answer": 2,
+    "explain": "Neither 1000 nor 8000 sits at the 5000 boundary, where >= and > disagree, so the mutant survives even though every line is covered."
+  }
+}

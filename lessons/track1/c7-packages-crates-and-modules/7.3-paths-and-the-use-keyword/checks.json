@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What does `pub use self::model::Item;` inside `shop` let callers write?",
+    "options": [
+      "`model::Item` from any crate",
+      "Nothing new; it only renames the struct",
+      "`Item` anywhere in the crate without importing it",
+      "`shop::Item` instead of `shop::model::Item`"
+    ],
+    "answer": 3,
+    "explain": "`pub use` re-exports an item at a shorter, more convenient path, so the public API doesn't have to mirror the internal folder structure."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "The crate root has `use reports::total;`. Why can't the child module `printing` call `total()`?",
+    "options": [
+      "A `use` only creates a shortcut in its own scope, and `printing` is a separate scope.",
+      "`use` statements only apply to the next line.",
+      "Child modules can't call functions from their parent.",
+      "`total` is private to `reports`."
+    ],
+    "answer": 0,
+    "explain": "Each module has its own namespace. `printing` needs its own `use`, or a path like `super::total()` or `crate::reports::total()`."
+  }
+}

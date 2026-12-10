@@ -1,0 +1,5 @@
+Error: could not start the server
+
+Caused by:
+    0: APP_PORT is not set
+    1: environment variable not found

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "The prime table is a `LazyLock`, built on first access. Which line is printed right after `main woke up, ready = true`?",
+    "options": [
+      "`first access: 17 primes below 60`",
+      "`  (building the prime table once)`",
+      "`second access: largest is 59`"
+    ],
+    "answer": 1,
+    "explain": "The closure inside `LazyLock::new` runs during the first access, so its message appears before the \"first access\" line is finished printing, and never again."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does the bounded queue use `wait_while` rather than a plain `wait`?",
+    "options": [
+      "`wait` only works with RwLock.",
+      "`wait` doesn't release the lock.",
+      "It re-checks the condition after every wakeup, which handles spurious wakeups correctly.",
+      "`wait_while` is faster."
+    ],
+    "answer": 2,
+    "explain": "A thread can wake up without the condition being true. `wait_while` loops until the condition no longer holds."
+  }
+}

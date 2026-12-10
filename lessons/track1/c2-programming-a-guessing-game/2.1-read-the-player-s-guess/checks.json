@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "The user typed `  42` and pressed Enter. What does `guess` contain after `read_line`?",
+    "options": [
+      "`\"  42\"`, without the newline",
+      "`\"42\"`, already trimmed",
+      "`42` as a number",
+      "`\"  42\\n\"`, spaces and newline included"
+    ],
+    "answer": 3,
+    "explain": "`read_line` keeps everything typed, including the newline from Enter. That is why the program calls `trim()` before parsing."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What single change makes this program compile?",
+    "options": [
+      "Use `String::from(\"\")` instead of `String::new()`.",
+      "Call `read_line(guess)` instead of `read_line(&mut guess)`.",
+      "Add `use std::io::Write;` at the top.",
+      "Declare the variable with `let mut guess`."
+    ],
+    "answer": 3,
+    "explain": "`read_line` needs a mutable reference to fill the string, and a mutable reference requires a mutable binding. The compiler's help line shows the missing `mut`."
+  }
+}

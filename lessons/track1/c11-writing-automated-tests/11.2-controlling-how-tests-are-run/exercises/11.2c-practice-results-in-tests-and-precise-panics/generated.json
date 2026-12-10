@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn parse_port(text: &str) -> Result<u16, String> {\n    let text = text.trim();\n    let n: u16 = match text.parse() {\n        Ok(n) => n,\n        Err(_) => return Err(format!(\"not a number: {text}\")),\n    };\n    if n == 0 || n > 65535 {\n        return Err(format!(\"port out of range: {n}\"));\n    }\n    Ok(n as u16)\n}\n\npub fn clamp_volume(v: i32) -> u8 {\n    assert!(v >= 0, \"volume must not be negative\");\n    v.min(100) as u8\n}\n",
+  "bugLine": 3,
+  "mutants": [
+    "pub fn parse_port(text: &str) -> Result<u16, String> {\n    let text = text.trim();\n    let n: u16 = match text.parse() {\n        Ok(n) => n,\n        Err(_) => return Err(format!(\"not a number: {text}\")),\n    };\n    if n == 0 || n > 65535 {\n        return Err(format!(\"port out of range: {n}\"));\n    }\n    Ok(n as u16)\n}\n\npub fn clamp_volume(v: i32) -> u8 {\n    assert!(v >= 0, \"volume must not be negative\");\n    v.min(100) as u8\n}\n",
+    "pub fn parse_port(text: &str) -> Result<u16, String> {\n    let text = text.trim();\n    let n: u64 = match text.parse() {\n        Ok(n) => n,\n        Err(_) => return Err(format!(\"not a number: {text}\")),\n    };\n    if n == 0 || n > 65535 {\n        return Err(format!(\"port out of range: {n}\"));\n    }\n    Ok(n as u16)\n}\n\npub fn clamp_volume(v: i32) -> u8 {\n    let v = v.max(0);\n    v.min(100) as u8\n}\n"
+  ]
+}

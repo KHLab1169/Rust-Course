@@ -1,0 +1,2 @@
+macro:   <h1>Menu</h1><ul><li>tea</li><li>cake</li></ul><p>Open daily</p>
+builder: <h1>Menu</h1><p>Open daily</p>

@@ -1,0 +1,12 @@
+error[E0603]: tuple struct constructor `Percent` is private
+  --> main.rs:11:24
+   |
+ 2 |     pub struct Percent(u8);
+   |                        -- a constructor is private if any of the fields is private
+11 |     let bogus = money::Percent(250);
+   |                        ^^^^^^^ private tuple struct constructor
+   |
+  --> main.rs:2:5
+   |
+ 2 |     pub struct Percent(u8);
+  ...

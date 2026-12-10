@@ -1,0 +1,4 @@
+join_all, in input order: ["a.example: 200 OK", "b.example: 200 OK", "c.example: 200 OK"]
+us won: mirror-us: 200 OK
+slow.example: gave up after 20 ms
+got fast.example: 200 OK

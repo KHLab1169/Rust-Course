@@ -1,0 +1,8 @@
+"the" appears 3 times
+first three words: [("brown", 1), ("dog", 1), ("end", 1)]
+overwrote tea: old value Some(10)
+stock: [("cake", 5), ("tea", 10)]
+scones: None, tea: Some(10)
+a: ["ada", "alan"]
+b: ["ben", "bea"]
+c: ["cy"]

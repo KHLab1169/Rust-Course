@@ -1,0 +1,5 @@
+[4, 12]
+WARN  importer: row skipped row=2 value="x7"
+INFO  importer: finished loaded=2 total=3
+DEBUG importer: parsing row=1
+INFO  importer: finished loaded=1 total=1

@@ -1,0 +1,7 @@
+running 5 tests
+test tests::all_errors ... ok
+test tests::empty_run_has_no_percentiles ... ok
+test tests::nearest_rank_on_a_hundred_values ... ok
+test tests::single_request_is_every_percentile ... ok
+test tests::statuses_are_counted_in_order ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

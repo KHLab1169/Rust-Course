@@ -1,0 +1,2 @@
+weak: pass on real code = true, mutant caught = false
+strong: pass on real code = true, mutant caught = true

@@ -1,0 +1,8 @@
+{
+  "bug": "pub mod units {\n    pub mod length {\n        pub fn km_to_miles(km: f64) -> f64 {\n            km / 0.621371\n        }\n    }\n\n    pub mod weight {\n        pub fn kg_to_lb(kg: f64) -> f64 {\n            kg * 2.20462\n        }\n    }\n}\n\npub use units::length::km_to_miles;\n\npub fn marathon_miles() -> f64 {\n    use crate::units::length;\n    length::km_to_miles(42.195)\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "pub mod units {\n    pub mod length {\n        pub fn km_to_miles(km: f64) -> f64 {\n            km / 0.621371\n        }\n    }\n\n    pub mod weight {\n        pub fn kg_to_lb(kg: f64) -> f64 {\n            kg * 2.20462\n        }\n    }\n}\n\npub use units::length::km_to_miles;\n\npub fn marathon_miles() -> f64 {\n    use crate::units::length;\n    length::km_to_miles(42.195)\n}\n",
+    "pub mod units {\n    pub mod length {\n        pub fn km_to_miles(km: f64) -> f64 {\n            km * 0.621371\n        }\n    }\n\n    pub mod weight {\n        pub fn kg_to_lb(kg: f64) -> f64 {\n            kg * 2.20462\n        }\n    }\n}\n\npub use units::length::km_to_miles;\n\npub fn marathon_miles() -> f64 {\n    use crate::units::length;\n    length::km_to_miles(42.0)\n}\n"
+  ]
+}

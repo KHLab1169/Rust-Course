@@ -1,0 +1,4 @@
+Ok(Config { query: "to", file_path: "poem.txt", ignore_case: false })
+Err("didn't get a file path")
+Err("didn't get a query string")
+["I'm nobody! Who are you?", "Are you nobody, too?"]

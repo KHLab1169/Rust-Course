@@ -1,0 +1,2 @@
+10000 random values and 4 edge cases agree
+popcount(0xFF) = 8

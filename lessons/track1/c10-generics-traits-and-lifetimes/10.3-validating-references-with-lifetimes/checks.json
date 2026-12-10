@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What does `fn longest<'a>(x: &'a str, y: &'a str) -> &'a str` promise?",
+    "options": [
+      "The returned reference is valid only while both inputs are still alive.",
+      "Both strings must have the same length.",
+      "The result lives for the whole program.",
+      "The function copies the longer string."
+    ],
+    "answer": 0,
+    "explain": "Lifetime annotations relate references to each other. The compiler then checks at each call that the result isn't used after either input has been dropped."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In this run `longest` would actually return `outer`, yet the code doesn't compile. Why?",
+    "options": [
+      "`inner` is longer than `outer`.",
+      "The compiler runs the program and sees an error.",
+      "The compiler checks the signature's promise, and the signature says the result may come from `inner`.",
+      "Strings in blocks always have the `'static` lifetime."
+    ],
+    "answer": 2,
+    "explain": "Borrow checking works on signatures, not on one particular execution. Since the result could borrow from `inner`, using it after `inner` is dropped is rejected."
+  }
+}

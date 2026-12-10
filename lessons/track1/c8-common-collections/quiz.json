@@ -1,0 +1,91 @@
+[
+  {
+    "id": "c8-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does this not compile?",
+    "options": [
+      "push needs a mutable borrow while first still borrows v",
+      "You cannot index a Vec",
+      "vec! creates an immutable vector",
+      "push takes two arguments"
+    ],
+    "answer": [0],
+    "explain": "Pushing may reallocate, which would invalidate first.",
+    "code": "let mut v = vec![1, 2, 3];\nlet first = &v[0];\nv.push(4);\nprintln!(\"{first}\");"
+  },
+  {
+    "id": "c8-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does v.get(100) return for a three-element Vec<i32>?",
+    "options": ["None", "A panic", "0", "Some(0)"],
+    "answer": [0],
+    "explain": "get returns Option; indexing with [] would panic."
+  },
+  {
+    "id": "c8-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why can you not write s[0] on a String?",
+    "options": [
+      "Strings are UTF-8 and a byte position may not be a whole character",
+      "Strings are immutable",
+      "Indexing is only for arrays of numbers",
+      "You can; it returns a char"
+    ],
+    "answer": [0],
+    "explain": "Rust makes you choose bytes, chars or a slice explicitly."
+  },
+  {
+    "id": "c8-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does *map.entry(k).or_insert(0) += 1; do?",
+    "options": [
+      "Inserts 0 if k is missing, then adds 1 to the value",
+      "Always resets the value to 1",
+      "Fails if k is missing",
+      "Adds 1 to the key"
+    ],
+    "answer": [0],
+    "explain": "or_insert returns a mutable reference to the existing or new value."
+  },
+  {
+    "id": "c8-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What happens to a String key after map.insert(key, 1)?",
+    "options": [
+      "It is moved into the map",
+      "It is copied into the map",
+      "The map stores a reference to it",
+      "It is dropped"
+    ],
+    "answer": [0],
+    "explain": "Owned values move into the map."
+  },
+  {
+    "id": "c8-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does \"hé\".len() return?",
+    "options": ["3", "2", "4", "1"],
+    "answer": [0],
+    "explain": "len counts bytes, and é takes two bytes in UTF-8."
+  },
+  {
+    "id": "c8-07",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which correctly combine strings?",
+    "options": [
+      "format!(\"{a}{b}\")",
+      "a + &b where a is a String",
+      "&a + &b where both are &str",
+      "a.push_str(&b) where a is a mutable String"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "The + operator needs an owned String on the left."
+  }
+]

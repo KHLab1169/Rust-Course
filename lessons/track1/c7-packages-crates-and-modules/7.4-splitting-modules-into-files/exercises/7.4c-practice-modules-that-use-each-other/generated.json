@@ -1,0 +1,8 @@
+{
+  "bug": "pub mod inventory {\n    pub const TAX_RATE: f64 = 0.15;\n\n    pub mod item {\n        pub struct Item {\n            pub name: String,\n            pub price: f64,\n            pub qty: u32,\n        }\n\n        impl Item {\n            pub fn price_with_tax(&self) -> f64 {\n                self.price * super::TAX_RATE\n            }\n        }\n    }\n\n    pub fn total_value(items: &[item::Item]) -> f64 {\n        let mut total = 0.0;\n        for i in items {\n            total += i.price_with_tax() * f64::from(i.qty);\n        }\n        total\n    }\n}\n",
+  "bugLine": 13,
+  "mutants": [
+    "pub mod inventory {\n    pub const TAX_RATE: f64 = 0.15;\n\n    pub mod item {\n        pub struct Item {\n            pub name: String,\n            pub price: f64,\n            pub qty: u32,\n        }\n\n        impl Item {\n            pub fn price_with_tax(&self) -> f64 {\n                self.price * super::TAX_RATE\n            }\n        }\n    }\n\n    pub fn total_value(items: &[item::Item]) -> f64 {\n        let mut total = 0.0;\n        for i in items {\n            total += i.price_with_tax() * f64::from(i.qty);\n        }\n        total\n    }\n}\n",
+    "pub mod inventory {\n    pub const TAX_RATE: f64 = 0.15;\n\n    pub mod item {\n        pub struct Item {\n            pub name: String,\n            pub price: f64,\n            pub qty: u32,\n        }\n\n        impl Item {\n            pub fn price_with_tax(&self) -> f64 {\n                self.price * (1.0 + super::TAX_RATE)\n            }\n        }\n    }\n\n    pub fn total_value(items: &[item::Item]) -> f64 {\n        let mut total = 0.0;\n        for i in items {\n            total += i.price_with_tax();\n        }\n        total\n    }\n}\n"
+  ]
+}

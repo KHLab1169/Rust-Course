@@ -1,0 +1,81 @@
+[
+  {
+    "id": "a11-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does #[serde(default)] on a field do when the key is missing?",
+    "options": ["Uses the type's Default value", "Returns an error", "Uses null", "Skips the whole struct"],
+    "answer": [0],
+    "explain": "Use default = \"path\" for a custom function."
+  },
+  {
+    "id": "a11-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How does clap's derive API turn doc comments into output?",
+    "options": [
+      "They become the help text for the command and each argument",
+      "They are ignored",
+      "They become log messages",
+      "They are only for rustdoc"
+    ],
+    "answer": [0],
+    "explain": "Running --help shows them."
+  },
+  {
+    "id": "a11-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why call error_for_status() on a reqwest response?",
+    "options": [
+      "To turn 4xx and 5xx responses into errors",
+      "To retry failed requests",
+      "To parse JSON",
+      "To set a timeout"
+    ],
+    "answer": [0],
+    "explain": "Otherwise a 404 counts as a successful request."
+  },
+  {
+    "id": "a11-04",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are true about serde?",
+    "options": [
+      "One derive works with many formats such as JSON and TOML",
+      "Unknown fields are ignored unless you deny them",
+      "Invalid input causes a panic",
+      "Enums can be tagged with #[serde(tag = \"...\")]"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Invalid input returns a descriptive error."
+  },
+  {
+    "id": "a11-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why should one reqwest::Client be reused across requests?",
+    "options": [
+      "It keeps a connection pool, avoiding new TLS handshakes",
+      "Clients cannot be created twice",
+      "It caches responses forever",
+      "It is required for JSON"
+    ],
+    "answer": [0],
+    "explain": "Clone it freely; clones share the pool."
+  },
+  {
+    "id": "a11-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does ExitCode::from(2) from main communicate?",
+    "options": [
+      "A specific failure code that scripts and CI can test",
+      "That the program succeeded",
+      "That two errors occurred",
+      "Nothing; the code is ignored"
+    ],
+    "answer": [0],
+    "explain": "Exit codes are how command-line programs report outcomes."
+  }
+]

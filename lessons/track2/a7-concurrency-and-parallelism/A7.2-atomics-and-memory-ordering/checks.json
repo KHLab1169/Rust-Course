@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Eight threads each call `hits.fetch_add(1, Relaxed)` 10,000 times. What is printed?",
+    "options": [
+      "`hits: 10000 (expected 80000)`",
+      "`hits: 80000 (expected 80000)`",
+      "`hits: 79998 (expected 80000)`"
+    ],
+    "answer": 1,
+    "explain": "Atomic operations never lose updates, even with Relaxed ordering. Relaxed only means no ordering guarantees for other memory, which a counter doesn't need."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which orderings should a \"data ready\" flag use?",
+    "options": [
+      "`Relaxed` on both sides.",
+      "`store(true, Release)` on the writer and `load(Acquire)` on the reader.",
+      "`Acquire` on the store and `Release` on the load.",
+      "`SeqCst` on the store only."
+    ],
+    "answer": 1,
+    "explain": "A Release store paired with an Acquire load guarantees that everything written before the store is visible after the load sees the new value."
+  }
+}

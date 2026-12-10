@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn increases(values: &[i32]) -> usize {\n    values.windows(2).filter(|w| w[1] >= w[0]).count()\n}\n\npub fn pairwise_diffs(a: &[i32], b: &[i32]) -> Vec<i32> {\n    a.iter().zip(b).map(|(x, y)| y - x).collect()\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "pub fn increases(values: &[i32]) -> usize {\n    values.windows(2).filter(|w| w[1] >= w[0]).count()\n}\n\npub fn pairwise_diffs(a: &[i32], b: &[i32]) -> Vec<i32> {\n    a.iter().zip(b).map(|(x, y)| y - x).collect()\n}\n",
+    "pub fn increases(values: &[i32]) -> usize {\n    values.windows(2).filter(|w| w[1] > w[0]).count()\n}\n\npub fn pairwise_diffs(a: &[i32], b: &[i32]) -> Vec<i32> {\n    a.iter().zip(b).map(|(x, y)| x - y).collect()\n}\n"
+  ]
+}

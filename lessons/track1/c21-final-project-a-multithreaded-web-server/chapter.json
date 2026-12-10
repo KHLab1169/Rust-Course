@@ -1,0 +1,12 @@
+{
+  "id": "c21",
+  "n": "21",
+  "book": 21,
+  "title": "Final project: a multithreaded web server",
+  "goal": "Build an HTTP server from TCP sockets up, make it handle requests in parallel with a thread pool you write yourself, and shut it down gracefully.",
+  "resources": [
+    ["Chapter 21 in the book", "https://doc.rust-lang.org/book/ch21-00-final-project-a-web-server.html"],
+    ["std::net", "https://doc.rust-lang.org/std/net/"]
+  ],
+  "lessons": ["21.1", "21.2", "21.3"]
+}

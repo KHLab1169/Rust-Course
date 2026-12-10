@@ -1,0 +1,51 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 11,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{big} {small} {hex} {float} {quotient} {remainder} {is_fun} {heart}\");",
+      "options": [
+        "9000000000 256 255 7 -3 1 true ❤",
+        "wrapping: 0",
+        "9000000000 255 255 7 -3 1 true ❤",
+        "9000000001 255 255 7 -3 1 true ❤"
+      ],
+      "answer": 2,
+      "explain": "It prints 9000000000 255 255 7 -3 1 true ❤. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 12,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"checked: {:?}\", small.checked_add(1)); // None instead of overflow",
+      "options": ["checked: None", "wrapping: 0", "checked: Some(0)", "checked: 0"],
+      "answer": 0,
+      "explain": "It prints checked: None. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "What do `300 as u8` and `u8::try_from(300)` do?",
+    "options": [
+      "Both panic, because 300 does not fit in a u8.",
+      "Both give 255, the largest u8.",
+      "`as` silently truncates to 44, while `try_from` returns an error.",
+      "`as` returns an error and `try_from` truncates to 44."
+    ],
+    "answer": 2,
+    "explain": "`as` keeps only the low 8 bits (300 − 256 = 44) without complaint. `try_from` checks the range and reports `Err` when the value does not fit."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How do you fix multiplying `items: i32` by `price: f64`?",
+    "options": [
+      "Declare both as `let` without types.",
+      "Nothing: Rust converts the i32 to f64 automatically.",
+      "Convert explicitly, for example `items as f64 * price` or `f64::from(items) * price`.",
+      "Add `#[allow(mixed_types)]` above the function."
+    ],
+    "answer": 2,
+    "explain": "Rust never converts between number types implicitly, because every implicit conversion could silently lose precision. You choose the conversion and write it out."
+  }
+}

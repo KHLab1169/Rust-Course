@@ -1,0 +1,142 @@
+[
+  {
+    "id": "a8-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does JoinSet::join_next return results in?",
+    "options": [
+      "The order in which tasks finish",
+      "The order in which they were spawned",
+      "Random order",
+      "Reverse spawn order"
+    ],
+    "answer": [0],
+    "explain": "That makes it ideal for processing results as soon as they are ready."
+  },
+  {
+    "id": "a8-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Where should CPU-heavy or blocking code run in a Tokio application?",
+    "options": [
+      "In tokio::task::spawn_blocking (or a dedicated thread)",
+      "Directly inside async functions",
+      "In a select! branch",
+      "In tokio::spawn with a sleep"
+    ],
+    "answer": [0],
+    "explain": "Blocking the async workers stalls every task."
+  },
+  {
+    "id": "a8-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "When is std::sync::Mutex acceptable in async code?",
+    "options": [
+      "When the guard is never held across an .await",
+      "Never",
+      "Always",
+      "Only on the current-thread runtime"
+    ],
+    "answer": [0],
+    "explain": "Otherwise use tokio::sync::Mutex."
+  },
+  {
+    "id": "a8-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does a Semaphore with 3 permits enforce?",
+    "options": [
+      "At most three holders at a time",
+      "Exactly three tasks in total",
+      "Three retries",
+      "A three-second timeout"
+    ],
+    "answer": [0],
+    "explain": "Permits are returned when dropped."
+  },
+  {
+    "id": "a8-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which channel suits a shutdown flag that many tasks watch?",
+    "options": [
+      "tokio::sync::watch",
+      "std::sync::mpsc",
+      "tokio::sync::oneshot with many receivers",
+      "A Vec of bools"
+    ],
+    "answer": [0],
+    "explain": "watch broadcasts the latest value to every receiver."
+  },
+  {
+    "id": "a8-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are reasons to add timeouts to a network server?",
+    "options": [
+      "Idle clients would otherwise hold resources forever",
+      "Slow or malicious clients could exhaust connections",
+      "Timeouts make the server faster for normal clients",
+      "They give predictable failure behaviour"
+    ],
+    "answer": [0, 1, 3],
+    "explain": "Timeouts limit damage; they do not speed up healthy requests."
+  },
+  {
+    "id": "a8-07",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What must a future do before returning Poll::Pending?",
+    "options": [
+      "Make sure its waker will be called when it is worth polling again",
+      "Sleep the thread until it is ready",
+      "Spawn a new task",
+      "Nothing; the executor polls it again in a loop"
+    ],
+    "answer": [0],
+    "explain": "Without a wake-up the executor never polls it again and the task hangs."
+  },
+  {
+    "id": "a8-08",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does calling an async fn without .await do?",
+    "options": [
+      "Creates a future that does nothing until it is polled",
+      "Runs it in the background",
+      "Runs it to completion immediately",
+      "Spawns it on the Tokio runtime"
+    ],
+    "answer": [0],
+    "explain": "Futures are lazy; dropping one without polling means its body never runs."
+  },
+  {
+    "id": "a8-09",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why is std::thread::sleep inside a Tokio task a problem?",
+    "options": [
+      "It blocks the executor thread, so other tasks on that thread cannot be polled",
+      "It panics inside async code",
+      "It sleeps for the wrong duration",
+      "It is not; Tokio detects it and yields"
+    ],
+    "answer": [0],
+    "explain": "Use tokio::time::sleep, which returns Pending and registers a timer wake-up instead."
+  },
+  {
+    "id": "a8-10",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "A token bucket has capacity 10 and refills 2 tokens per second. What does it allow?",
+    "options": [
+      "A burst of up to 10 requests, then a steady 2 per second",
+      "Exactly 10 requests in total",
+      "At most 2 requests in flight at once",
+      "10 requests per second"
+    ],
+    "answer": [0],
+    "explain": "Capacity is the burst; the refill rate is the long-run limit. A Semaphore limits requests in flight instead."
+  }
+]

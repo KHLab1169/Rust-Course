@@ -1,6 +1,6 @@
 """Practice data built from the exercise specs, written into page/data/ (then run `python -m tools.build`).
 
-    uv run python -m tools.content.practice add       # Rust: weekly challenges and refactoring exercises from the specs
+    uv run python -m tools.content.practice add       # exercises from spec files (none left: see lessons/)
     uv run python -m tools.content.practice bugs      # "Find the bug": one planted bug per graded exercise
     uv run python -m tools.content.practice mutants   # "Write the tests": up to 3 buggy versions per exercise
 
@@ -25,9 +25,9 @@ from .. import specs as specs_package
 ROOT = coursepage.ROOT
 SPECS = ROOT / "tools" / "specs"
 LANG = json.loads((ROOT / "page" / "course.json").read_text(encoding="utf-8"))["language"]
-# Spec files that add exercises of their own (the rest refine existing ones). The Python course has none
-# left: every exercise is a lesson folder (tools/lessons.py), so "add" changes nothing there.
-ADDS = {"py": [], "rs": ["rs_challenges", "rs_refactor"]}
+# Spec files that add exercises of their own (the rest refine existing ones). Neither course has any left:
+# every exercise is a lesson folder (tools/lessons.py), so "add" changes nothing.
+ADDS = {"py": [], "rs": []}
 WANT = 3  # buggy versions per exercise for "Write the tests"
 
 # Small changes to a Python model answer; a change counts as a bug only if the tests catch it.
@@ -87,6 +87,8 @@ def load_spec(name):
 
 def rust_exercises(names=None):
     """rspec's exercise list after loading the Rust spec files (all of them, or the named ones)."""
+    if not any(name.startswith("rs_") for name in spec_names()):
+        return []  # every Rust exercise is a lesson folder now
     from .. import rspec  # Rust course only
 
     rspec.EXERCISES.clear()
@@ -250,8 +252,8 @@ def put_row(track1, lesson_id, row):
 
 
 def planted_wrong_answers():
-    """(exercise id, the spec's own model answer or None, wrong answers) for the Python course: from the
-    spec files in file-name order, then from the exercises kept as lesson folders (tools/lessons.py)."""
+    """(exercise id, the spec's own model answer or None, wrong answers): from the Python course's spec
+    files in file-name order, then from the exercises kept as lesson folders (tools/lessons.py)."""
     for name in spec_names():
         module = load_spec(name)
         for eid, bads in getattr(module, "BAD", {}).items():
@@ -287,12 +289,12 @@ def cmd_bugs(content):
             if eid not in out and fallback:
                 out[eid] = fallback
     else:
-        for e in rust_exercises():
-            g = grade.get(e["eid"])
+        for eid, spec_solution, bads in planted_wrong_answers():
+            g = grade.get(eid)
             if g and not is_refactor(g):
-                small = [p for p in planted(e["solution"], e.get("bad")) if p[0] <= 3]
+                small = [p for p in planted(spec_solution or sols.get(eid) or "", bads) if p[0] <= 3]
                 if small:
-                    out[e["eid"]] = {"code": small[0][2], "line": small[0][1]}
+                    out[eid] = {"code": small[0][2], "line": small[0][1]}
     for g in grade.values():
         g.pop("bug", None)
         g.pop("bugLine", None)
@@ -341,12 +343,12 @@ def cmd_mutants(content):
                     add(eid, cand)
                     last_pattern = pattern
     else:
-        for e in rust_exercises():
-            g = grade.get(e["eid"])
-            if g and e["eid"] in sols and not g.get("mutation") and not is_refactor(g):
-                for bad in e.get("bad") or []:
+        for eid, _, bads in planted_wrong_answers():
+            g = grade.get(eid)
+            if g and eid in sols and not g.get("mutation") and not is_refactor(g):
+                for bad in bads or []:
                     if isinstance(bad, str):
-                        add(e["eid"], bad)
+                        add(eid, bad)
     for g in grade.values():
         g.pop("mutants", None)
     for eid, lst in out.items():

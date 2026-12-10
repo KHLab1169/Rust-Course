@@ -1,0 +1,7 @@
+2 new problem(s), 2 allow-listed
+  known   login::sso_redirect Flaky(70)
+  known   cart::coupon_expiry Flaky(90)
+  NEW     search::fuzzy_match Flaky(55)
+  NEW     checkout::tax_rounding Regressed
+exit code 1
+with only known problems: exit code 0

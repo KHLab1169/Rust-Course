@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does the Config constructor take the IGNORE_CASE value as a parameter instead of reading the environment itself?",
+    "options": [
+      "Environment variables can only be read in `main`.",
+      "Tests can pass the value directly without changing the real environment, which matters because tests run in parallel.",
+      "`env::var` doesn't work in libraries.",
+      "It makes the program faster."
+    ],
+    "answer": 1,
+    "explain": "Passing the value in makes the constructor a pure function of its inputs, so each test controls exactly what it gets."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "You run `minigrep to poem.txt > results.txt`. Where do the error messages printed with `eprintln!` go?",
+    "options": [
+      "Nowhere: they are discarded.",
+      "Into `results.txt` along with the results.",
+      "To the terminal, because only standard output is redirected.",
+      "Into a file called `errors.txt`."
+    ],
+    "answer": 2,
+    "explain": "`>` redirects standard output only. Error messages on standard error stay visible, while the results go to the file."
+  }
+}

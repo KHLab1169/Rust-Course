@@ -1,0 +1,5 @@
+asking for month #7
+
+thread 'main' panicked at main.rs:5:17:
+index out of bounds: the len is 3 but the index is 7
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

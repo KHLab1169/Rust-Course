@@ -1,0 +1,3 @@
+User { name: "Ben", email: "ben@example.com", active: true, logins: 3 }
+ada still has her name: Ada (logins copied: 3)
+Rgb(0, 128, 128) green=128 | Meters(1.82) = 182 cm | Unit

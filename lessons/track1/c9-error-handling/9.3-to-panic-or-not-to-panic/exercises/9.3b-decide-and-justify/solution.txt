@@ -1,0 +1,7 @@
+1. Result: files go missing in normal operation; the caller can
+   create a default or show a helpful message.
+2. Panic: the caller broke the documented contract, which is a bug
+   to fix, not a condition to handle.
+3. Result: users type bad input all the time.
+4. Panic (expect with a message): the string is fixed in the code,
+   so a failure means the code itself is wrong.

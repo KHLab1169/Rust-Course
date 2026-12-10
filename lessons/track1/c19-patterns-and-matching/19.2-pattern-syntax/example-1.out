@@ -1,0 +1,10 @@
+["zero", "small", "13 is the lucky number", "single digit 7", "negative", "big"]
+vertical move by 5
+horizontal move by -3
+diagonal to (1, 1)
+empty note
+note: hi
+rgb, red 255 blue 64
+hsv, hue 210
+quit
+x = 1, z unused = 3, first 10, last 40

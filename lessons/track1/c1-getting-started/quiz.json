@@ -1,0 +1,80 @@
+[
+  {
+    "id": "c1-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which tool installs Rust and switches between toolchain versions?",
+    "options": ["rustup", "rustc", "cargo", "rustfmt"],
+    "answer": [0],
+    "explain": "rustup manages toolchains; rustc compiles and cargo builds projects."
+  },
+  {
+    "id": "c1-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does println! end with an exclamation mark?",
+    "options": ["It is a macro", "It prints in bold", "It is unsafe", "It flushes the output immediately"],
+    "answer": [0],
+    "explain": "Names that end in ! are macros, which expand into more code at compile time."
+  },
+  {
+    "id": "c1-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does cargo check do?",
+    "options": [
+      "Checks that the code compiles without producing a program",
+      "Runs the tests",
+      "Formats the code",
+      "Checks for newer dependencies"
+    ],
+    "answer": [0],
+    "explain": "cargo check skips code generation, so it is the fastest way to find compile errors."
+  },
+  {
+    "id": "c1-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Where does cargo build --release put the program?",
+    "options": ["target/release", "target/debug", "bin/release", "the project folder"],
+    "answer": [0],
+    "explain": "Release builds go to target/release; normal builds go to target/debug."
+  },
+  {
+    "id": "c1-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which file lists a Cargo project's name, version, edition and dependencies?",
+    "options": ["Cargo.toml", "Cargo.lock", "src/main.rs", "rust-toolchain"],
+    "answer": [0],
+    "explain": "Cargo.toml is the manifest; Cargo.lock records the exact versions that were resolved."
+  },
+  {
+    "id": "c1-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which statements about rustc are true?",
+    "options": [
+      "It produces a program that runs without Rust installed",
+      "It needs a Cargo.toml file",
+      "It compiles a single .rs file passed on the command line",
+      "It downloads dependencies"
+    ],
+    "answer": [0, 2],
+    "explain": "rustc compiles source files to native programs; downloading dependencies is Cargo's job."
+  },
+  {
+    "id": "c1-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "In Rust, where does every program start running?",
+    "options": [
+      "The main function",
+      "The first line of the file",
+      "A function called start",
+      "The lib.rs file"
+    ],
+    "answer": [0],
+    "explain": "The entry point of a binary is fn main."
+  }
+]

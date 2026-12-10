@@ -1,0 +1,4 @@
+longest chain below 300000: 442 steps, starting at 230631
+same answer in parallel: true
+worker threads: several; parallel faster: true
+sorted 50000 words, first ["w0", "w1", "w10"], total length 288890

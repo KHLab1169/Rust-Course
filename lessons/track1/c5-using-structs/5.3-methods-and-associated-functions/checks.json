@@ -1,0 +1,56 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 26,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"area {}, holds small: {}\", big.area(), big.can_hold(&small));",
+      "options": [
+        "area 1500, holds small: false",
+        "area 1500, holds small: true",
+        "Rectangle { width: 35, height: 55 }",
+        "area 1501, holds small: true"
+      ],
+      "answer": 1,
+      "explain": "It prints area 1500, holds small: true. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 28,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{big:?}\");",
+      "options": [
+        "Rectangle { width: 35, height: 55 }",
+        "Rectangle { width: 36, height: 55 }",
+        "Rectangle { width: 35, height: 56 }",
+        "area 1500, holds small: true"
+      ],
+      "answer": 0,
+      "explain": "It prints Rectangle { width: 35, height: 55 }. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "Why can't `small` be used after `small.into_square()`?",
+    "options": [
+      "`into_square` takes `self` by value, so it consumed `small`.",
+      "`small` was not declared `mut`.",
+      "Methods that start with `into` delete their struct.",
+      "`into_square` takes `&mut self` and locks `small`."
+    ],
+    "answer": 0,
+    "explain": "A method's receiver decides what happens to the value: `&self` borrows, `&mut self` borrows mutably, and `self` takes ownership. By convention, `into_*` methods consume."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "`increment` is declared with `&mut self`. What must the caller do?",
+    "options": [
+      "Rename the method so it starts with `set_`.",
+      "Nothing: methods can always change their struct.",
+      "Declare the value with `let mut counter`.",
+      "Call it as `Counter::increment(counter)`."
+    ],
+    "answer": 2,
+    "explain": "A `&mut self` method needs a mutable borrow, and mutable borrows require a mutable binding. The signature makes the side effect visible at every call site."
+  }
+}

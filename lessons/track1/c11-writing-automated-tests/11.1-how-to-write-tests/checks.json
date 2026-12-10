@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What makes a test marked `#[should_panic(expected = \"...\")]` pass?",
+    "options": [
+      "The test returns `Err`.",
+      "The test panics, and the panic message contains the expected text.",
+      "The test finishes without panicking.",
+      "Any panic at all, whatever the message."
+    ],
+    "answer": 1,
+    "explain": "`should_panic` inverts the usual rule, and `expected` makes it precise: a panic for a different reason still fails the test."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does `assert_eq!(a, b)` with a `Money` struct need `#[derive(Debug)]`?",
+    "options": [
+      "`assert_eq!` converts values to strings to compare them.",
+      "When the values differ, `assert_eq!` prints both, which requires `Debug`.",
+      "Tests only compile in debug builds.",
+      "`Debug` makes comparisons faster."
+    ],
+    "answer": 1,
+    "explain": "Comparison uses `PartialEq`, and the failure message uses `Debug`. The compiler checks both even when the test would pass."
+  }
+}

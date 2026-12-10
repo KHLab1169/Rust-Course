@@ -1,0 +1,13 @@
+{
+  "id": "w2",
+  "n": "W2",
+  "book": 0,
+  "title": "kvlog: a persistent key-value store",
+  "goal": "Build a small log-structured key-value store like Bitcask, with an append-only file, an in-memory index, crash-safe writes, compaction and a command-line client.",
+  "resources": [
+    ["Bitcask paper", "https://riak.com/assets/bitcask-intro.pdf"],
+    ["std::fs::OpenOptions", "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html"],
+    ["PingCAP talent plan (Rust projects)", "https://github.com/pingcap/talent-plan"]
+  ],
+  "lessons": ["W2.1", "W2.2", "W2.3"]
+}

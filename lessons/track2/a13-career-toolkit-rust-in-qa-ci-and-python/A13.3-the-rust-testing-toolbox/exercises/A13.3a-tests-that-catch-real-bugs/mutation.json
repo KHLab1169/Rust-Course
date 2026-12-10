@@ -1,0 +1,25 @@
+{
+  "impl": "/// Shipping cost in cents: 500 up to 1000 g, then 200 per started 500 g above that.\n/// Express doubles the price. Orders of 10000 cents or more ship free (but not express).\npub fn shipping_cost(weight_g: u32, express: bool, order_cents: u32) -> u32 {\n    let base = if weight_g <= 1000 { 500 } else { 500 + 200 * (weight_g - 1000).div_ceil(500) };\n    if express {\n        base * 2\n    } else if order_cents >= 10000 {\n        0\n    } else {\n        base\n    }\n}\n",
+  "mutants": [
+    {
+      "desc": "the base price covers up to 1500 g",
+      "code": "/// Shipping cost in cents: 500 up to 1000 g, then 200 per started 500 g above that.\n/// Express doubles the price. Orders of 10000 cents or more ship free (but not express).\npub fn shipping_cost(weight_g: u32, express: bool, order_cents: u32) -> u32 {\n    let base = if weight_g <= 1500 { 500 } else { 500 + 200 * (weight_g - 1000).div_ceil(500) };\n    if express {\n        base * 2\n    } else if order_cents >= 10000 {\n        0\n    } else {\n        base\n    }\n}\n"
+    },
+    {
+      "desc": "rounds the extra weight down instead of up",
+      "code": "/// Shipping cost in cents: 500 up to 1000 g, then 200 per started 500 g above that.\n/// Express doubles the price. Orders of 10000 cents or more ship free (but not express).\npub fn shipping_cost(weight_g: u32, express: bool, order_cents: u32) -> u32 {\n    let base = if weight_g <= 1000 { 500 } else { 500 + 200 * ((weight_g - 1000) / 500) };\n    if express {\n        base * 2\n    } else if order_cents >= 10000 {\n        0\n    } else {\n        base\n    }\n}\n"
+    },
+    {
+      "desc": "express adds 500 instead of doubling",
+      "code": "/// Shipping cost in cents: 500 up to 1000 g, then 200 per started 500 g above that.\n/// Express doubles the price. Orders of 10000 cents or more ship free (but not express).\npub fn shipping_cost(weight_g: u32, express: bool, order_cents: u32) -> u32 {\n    let base = if weight_g <= 1000 { 500 } else { 500 + 200 * (weight_g - 1000).div_ceil(500) };\n    if express {\n        base + 500\n    } else if order_cents >= 10000 {\n        0\n    } else {\n        base\n    }\n}\n"
+    },
+    {
+      "desc": "free shipping also applies to express",
+      "code": "/// Shipping cost in cents: 500 up to 1000 g, then 200 per started 500 g above that.\n/// Express doubles the price. Orders of 10000 cents or more ship free (but not express).\npub fn shipping_cost(weight_g: u32, express: bool, order_cents: u32) -> u32 {\n    let base = if weight_g <= 1000 { 500 } else { 500 + 200 * (weight_g - 1000).div_ceil(500) };\n    if order_cents >= 10000 {\n        0\n    } else if express {\n        base * 2\n    } else {\n        base\n    }\n}\n"
+    },
+    {
+      "desc": "free shipping starts above 10000 instead of at it",
+      "code": "/// Shipping cost in cents: 500 up to 1000 g, then 200 per started 500 g above that.\n/// Express doubles the price. Orders of 10000 cents or more ship free (but not express).\npub fn shipping_cost(weight_g: u32, express: bool, order_cents: u32) -> u32 {\n    let base = if weight_g <= 1000 { 500 } else { 500 + 200 * (weight_g - 1000).div_ceil(500) };\n    if express {\n        base * 2\n    } else if order_cents > 10000 {\n        0\n    } else {\n        base\n    }\n}\n"
+    }
+  ]
+}

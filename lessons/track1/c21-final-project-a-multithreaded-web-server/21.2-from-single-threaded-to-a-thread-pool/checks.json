@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why must each worker receive the job in a separate `let` statement?",
+    "options": [
+      "The lock guard is dropped at the end of that statement, so the next worker can take a job while this one runs.",
+      "`let` statements run faster than loops.",
+      "Jobs can only be received once per worker.",
+      "It avoids moving the receiver."
+    ],
+    "answer": 0,
+    "explain": "Releasing the lock before running the job lets all workers run in parallel; that's how eight jobs finish in two rounds on four workers."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "In `while let Ok(job) = receiver.lock().unwrap().recv() { job(); }`, why do the jobs run one at a time?",
+    "options": [
+      "`recv` only returns one job per second.",
+      "`while let` loops can't run in threads.",
+      "The temporary lock guard lives until the end of the loop body, so each worker holds the mutex while running its job.",
+      "The channel only holds one job."
+    ],
+    "answer": 2,
+    "explain": "Temporaries in a `while let` condition live for the whole body. Receiving with a separate `let` drops the guard first."
+  }
+}

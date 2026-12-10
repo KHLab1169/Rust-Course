@@ -1,0 +1,16 @@
+# Dockerfile
+FROM rust:1.97 AS build
+WORKDIR /app
+COPY . .
+RUN cargo build --release --locked
+
+FROM gcr.io/distroless/cc-debian12
+COPY --from=build /app/target/release/taskhub /taskhub
+ENV TASKHUB_ADDR=0.0.0.0:3000 TASKHUB_DB=/data/taskhub.db
+VOLUME /data
+USER nonroot
+EXPOSE 3000
+ENTRYPOINT ["/taskhub"]
+
+# $ docker build -t taskhub .
+# $ docker run -p 3000:3000 -v taskhub-data:/data taskhub

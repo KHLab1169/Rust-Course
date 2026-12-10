@@ -1,0 +1,9 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "The request is /tasks/42?verbose=true&page=1. What does the program print?",
+    "options": ["`task 0 (full details)`", "`task 42 (full details)`", "`task 42`"],
+    "answer": 1,
+    "explain": "The path extractor gives 42 and the query extractor finds verbose=true, so get_task gets both typed arguments, just as a framework's extractors would supply them."
+  }
+}

@@ -1,0 +1,4 @@
+u8 1  u64 8  char 4
+&str 16  String 24  Vec<u8> 24
+Box<u64> 8  Option<Box<u64>> 8
+Shape 24  Option<u32> 8

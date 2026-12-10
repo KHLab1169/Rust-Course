@@ -1,0 +1,10 @@
+# In the project being tested (after the test step):
+- name: Download last 20 test reports
+  uses: dawidd6/action-download-artifact@v6
+  with:
+    name: junit-reports
+    path: reports/
+    workflow_conclusion: ""
+    if_no_artifact_found: warn
+- name: Check for flaky tests
+  run: testlens reports/ --min-runs 5 --fail-on-flaky --allow-list .testlens-allow

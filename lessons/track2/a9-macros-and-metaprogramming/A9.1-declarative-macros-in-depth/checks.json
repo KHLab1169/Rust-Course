@@ -1,0 +1,45 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 24,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{:?} {}\", Severity::parse(\"high\"), Severity::Critical.as_str());",
+      "options": ["4 levels: [Low, Medium, High, Critical]", "Some(High) critical", "None critical"],
+      "answer": 1,
+      "explain": "It prints Some(High) critical. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 25,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} levels: {:?}\", Severity::ALL.len(), Severity::ALL);",
+      "options": [
+        "5 levels: [Low, Medium, High, Critical]",
+        "4 levels: [Low, Medium, High, Critical]",
+        "Some(High) critical"
+      ],
+      "answer": 1,
+      "explain": "It prints 4 levels: [Low, Medium, High, Critical]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`max_of!` recurses on its tail. What does `max_of!(3, 17, 8, 12)` print?",
+    "options": ["`max: 12`", "`max: 40`", "`max: 17`", "`max: 3`"],
+    "answer": 2,
+    "explain": "The macro compares the first value with the maximum of the rest, recursively, until one value remains."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How can a macro give a friendlier message for a common misuse?",
+    "options": [
+      "Add a final rule that matches the wrong form and calls `compile_error!(\"...\")`.",
+      "Use `panic!` in the expansion.",
+      "Write the message in a doc comment.",
+      "Mark the macro `#[deny(misuse)]`."
+    ],
+    "answer": 0,
+    "explain": "`compile_error!` produces a compile-time error with your text, instead of the generic \"no rules expected the token\"."
+  }
+}

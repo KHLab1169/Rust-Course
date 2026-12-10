@@ -1,0 +1,9 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "Search is sent first with an empty query. Which line is printed for it?",
+    "options": ["`Some(\"type something to search\")`", "`None`", "`[\"tea\", \"teapot\"] None`"],
+    "answer": 0,
+    "explain": "The guarded Search arm catches the empty query and sets an error instead of searching. The later search for \"tea\" prints the results with no error."
+  }
+}

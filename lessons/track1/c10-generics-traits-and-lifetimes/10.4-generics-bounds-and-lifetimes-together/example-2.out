@@ -1,0 +1,12 @@
+error[E0277]: `T` doesn't implement `std::fmt::Display`
+ --> main.rs:8:39
+  |
+8 |         format!("{}: {}", self.label, self.value)
+  |                      --               ^^^^^^^^^^ `T` cannot be formatted with the default formatter
+  |                      |
+  |                      required by this formatting parameter
+  |
+  = note: in format strings you may be able to use `{:?}` (or {:#?} for pretty-print) instead
+help: consider restricting type parameter `T` with trait `Display`
+  |
+  ...

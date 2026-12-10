@@ -1,0 +1,5 @@
+["hi", "a very lon…"]
+archived 2, inbox now [], archive ["hi", "a very lon…"]
+state went from draft to published
+plain text               borrowed? true  -> plain text
+<b>bold</b> & more       borrowed? false -> &lt;b&gt;bold&lt;/b&gt; &amp; more

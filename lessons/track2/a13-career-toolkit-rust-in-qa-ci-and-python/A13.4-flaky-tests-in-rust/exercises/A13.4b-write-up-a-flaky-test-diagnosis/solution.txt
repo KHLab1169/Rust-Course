@@ -1,0 +1,9 @@
+Cause: cargo test runs tests in parallel, and both tests write and read the same file, so one test sometimes reads the other's data.
+
+Proof: run the pair 50 times with the default settings and note the failures, then 50 times with cargo test -- --test-threads=1. If the failures disappear when tests run one at a time, they share state.
+
+Fix: give each test its own directory with tempfile::tempdir() and pass the path into the code under test, so the tests can't touch each other's files. Don't fix it with --test-threads=1 in CI: that hides the problem and slows every run.
+
+Other causes:
+1. Environment variables: std::env::set_var changes the whole process, so parallel tests see each other's values. Pass configuration in as a parameter or a map, as minigrep's IGNORE_CASE exercise did.
+2. Real time and sleeps: a test that sleeps 100 ms and expects work to be done fails on a slow machine. Inject a clock, or poll for the condition with a timeout instead of sleeping.

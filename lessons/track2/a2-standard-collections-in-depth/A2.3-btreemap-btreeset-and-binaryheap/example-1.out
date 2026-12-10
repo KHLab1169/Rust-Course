@@ -1,0 +1,6 @@
+in date order: [9, 7, -2, 1, 4]
+Nov 2-4: [("2026-11-02", 7), ("2026-11-03", -2), ("2026-11-04", 1)]
+first Some(("2026-11-01", 9)), last Some(("2026-11-05", 4))
+ids 10..=70: [19, 42, 64]
+[9] fix outage; [9] call customer; [5] review PR; [2] send newsletter; 
+top 3 prices: [45, 30, 18]

@@ -1,0 +1,3 @@
+between 1005 and 1030: [(1005, 940), (1010, 85), (1020, 1210)]
+three slowest: [1210, 940, 310]
+first at least 300 ms is at index 3

@@ -1,0 +1,16 @@
+{
+  "id": "a6",
+  "n": "A06",
+  "book": 0,
+  "title": "Crates, Cargo and documentation",
+  "goal": "Organise a crate for others, manage dependencies and features deliberately, and write documentation that is tested and easy to navigate.",
+  "resources": [
+    ["The Cargo Book, features", "https://doc.rust-lang.org/cargo/reference/features.html"],
+    [
+      "The Cargo Book, specifying dependencies",
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html"
+    ],
+    ["The rustdoc book", "https://doc.rust-lang.org/rustdoc/"]
+  ],
+  "lessons": ["A6.1", "A6.2", "A6.3"]
+}

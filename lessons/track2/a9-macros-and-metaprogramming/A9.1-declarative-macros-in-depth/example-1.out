@@ -1,0 +1,4 @@
+["low", "normal", "urgent"]
+Ok(Urgent) Err("unknown Priority: \"meh\"")
+max: 17
+the caller's variable is untouched; max_of!(1, 2) = 2

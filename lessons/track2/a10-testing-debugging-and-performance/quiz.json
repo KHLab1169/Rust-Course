@@ -1,0 +1,86 @@
+[
+  {
+    "id": "a10-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why make a component depend on a trait such as Clock instead of the system clock directly?",
+    "options": [
+      "So tests can inject a fake and control time",
+      "Traits are faster than functions",
+      "The system clock is not available in Rust",
+      "To avoid lifetimes"
+    ],
+    "answer": [0],
+    "explain": "Dependency injection makes behaviour deterministic in tests."
+  },
+  {
+    "id": "a10-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does proptest do when it finds a failing input?",
+    "options": [
+      "Shrinks it to a minimal failing case and saves it for future runs",
+      "Retries until it passes",
+      "Ignores it",
+      "Reports only the first random input"
+    ],
+    "answer": [0],
+    "explain": "Saved cases live in proptest-regressions/."
+  },
+  {
+    "id": "a10-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does #[instrument] from tracing add?",
+    "options": [
+      "A span recording the function call and its arguments",
+      "A benchmark",
+      "A breakpoint",
+      "A unit test"
+    ],
+    "answer": [0],
+    "explain": "Every event inside the function is tagged with the span."
+  },
+  {
+    "id": "a10-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why use criterion instead of timing once with Instant?",
+    "options": [
+      "It repeats measurements, warms up and reports statistics",
+      "It runs faster code",
+      "It works in debug builds only",
+      "It is required by cargo"
+    ],
+    "answer": [0],
+    "explain": "Single measurements are noisy."
+  },
+  {
+    "id": "a10-05",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are good properties to test?",
+    "options": [
+      "decode(encode(x)) == x",
+      "A fast function agrees with a simple trusted one",
+      "The output of sort is ordered",
+      "The function returns 42 for input 7"
+    ],
+    "answer": [0, 1, 2],
+    "explain": "The last is an example test, not a property."
+  },
+  {
+    "id": "a10-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does a seeded StdRng give a test?",
+    "options": [
+      "The same random sequence on every run",
+      "True randomness",
+      "Faster random numbers",
+      "Thread safety"
+    ],
+    "answer": [0],
+    "explain": "Reproducibility makes failures debuggable."
+  }
+]

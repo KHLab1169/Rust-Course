@@ -1,0 +1,8 @@
+{
+  "bug": "fn largest(values: [i32; 5]) -> i32 {\n    let mut best = 0; // start with a real reading, not 0\n    for v in values {\n        if v > best {\n            best = v;\n        }\n    }\n    best\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn largest(values: [i32; 5]) -> i32 {\n    let mut best = 0; // start with a real reading, not 0\n    for v in values {\n        if v > best {\n            best = v;\n        }\n    }\n    best\n}\n",
+    "fn largest(values: [i32; 5]) -> i32 {\n    let mut best = values[0]; // start with a real reading, not 0\n    for v in values {\n        if v < best {\n            best = v;\n        }\n    }\n    best\n}\n"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "example-1": {
+    "kind": "pick",
+    "q": "`TASKHUB_ADDR` is set to `localhost:http`. What does loading the config return?",
+    "options": [
+      "`Ok(Config { addr: 127.0.0.1:3000, db: \"taskhub.db\", max_body_kb: 64 })`",
+      "`Err(\"TASKHUB_ADDR=\\\"localhost:http\\\" is not an address: invalid socket address syntax\")`",
+      "`Err(\"TASKHUB_MAX_BODY_KB must be between 1 and 10240, got 0\")`"
+    ],
+    "answer": 1,
+    "explain": "`SocketAddr` needs an IP and a numeric port. The loader fails fast with a message naming the variable, instead of misbehaving later."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "Shutdown is requested 50 ms into a 300 ms request. What does the client get?",
+    "options": [
+      "`in-flight request finished: \"\"`",
+      "`in-flight request finished: \"connection reset\"`",
+      "`in-flight request finished: \"report ready\"`"
+    ],
+    "answer": 2,
+    "explain": "Graceful shutdown stops accepting new connections but lets in-flight requests finish before the server exits."
+  }
+}

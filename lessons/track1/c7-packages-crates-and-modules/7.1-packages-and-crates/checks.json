@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "How did Cargo know there are two binaries in this package?",
+    "options": [
+      "From the file layout: `src/main.rs` is the default binary and every file in `src/bin/` is another.",
+      "Each binary must be listed in `Cargo.lock`.",
+      "Binaries are detected by searching for `fn main` in every file.",
+      "The library declares them with `pub bin`."
+    ],
+    "answer": 0,
+    "explain": "Cargo follows conventions: `lib.rs` is the library, `main.rs` the default binary, and `src/bin/*.rs` extra binaries. No configuration is needed."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is `analyse` written to return data instead of printing?",
+    "options": [
+      "Printing is not allowed inside modules.",
+      "Logic that returns values can be tested and reused; `main` only handles input and output.",
+      "Returning data is faster than printing.",
+      "Library crates cannot use `println!`."
+    ],
+    "answer": 1,
+    "explain": "Keeping logic pure and pushing input and output to the edges is the professional shape: tests call `analyse` directly, and other binaries can reuse it."
+  }
+}

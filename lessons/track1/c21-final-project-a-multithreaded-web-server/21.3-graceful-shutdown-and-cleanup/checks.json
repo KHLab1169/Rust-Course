@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What makes each worker's loop end when the pool is dropped?",
+    "options": [
+      "`Drop` drops the sender, so `recv` returns an error once the queue is empty.",
+      "The pool sends a \"stop\" closure to each worker.",
+      "Each worker is killed with a signal.",
+      "Workers count jobs and stop after eight."
+    ],
+    "answer": 0,
+    "explain": "When every sender is gone, the channel closes. Workers finish their current jobs, see the error, exit their loops and are joined."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How does the pool drop its sender inside `fn drop(&mut self)`?",
+    "options": [
+      "It stores the sender in an `Option` and calls `self.sender.take()`.",
+      "It clones the sender and drops the clone.",
+      "It sets the sender to null.",
+      "It calls `drop(self.sender)` directly."
+    ],
+    "answer": 0,
+    "explain": "You can't move a field out of a borrowed struct. `Option::take` moves the value out and leaves `None` behind."
+  }
+}

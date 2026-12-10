@@ -1,0 +1,15 @@
+Statistics
+  - percentiles of 1..=100 ms give p50 = 50, p95 = 95, p99 = 99
+  - a single sample is every percentile
+  - all errors: error rate 100%, no latency percentiles (None)
+  - status code counts group correctly (200 x 3, 503 x 1)
+Scheduling
+  - exactly N outcomes for N requests
+  - peak in-flight requests never exceeds the concurrency limit
+  - concurrency larger than requests still works
+  - total time is close to (N / c) x latency with a fake target
+CLI
+  - defaults apply when only the URL is given
+  - -c 0 is rejected with a clear message
+  - a non-number for -n is rejected
+  - a missing URL prints usage

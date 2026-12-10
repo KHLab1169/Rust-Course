@@ -1,0 +1,4 @@
+15
+[1, 2, 3, 4]
+thread data
+[Rectangle { width: 3, height: 5 }, Rectangle { width: 10, height: 1 }] after 2 key calls

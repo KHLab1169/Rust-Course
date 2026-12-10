@@ -1,0 +1,6 @@
+INFO  [request_id=r-101] request started
+DEBUG [request_id=r-101 user_id=7] querying database
+INFO  [request_id=r-101] loaded ada
+INFO  [request_id=r-102] request started
+DEBUG [request_id=r-102 user_id=9] querying database
+WARN  [request_id=r-102] user not found

@@ -1,0 +1,9 @@
+src/
+  main.rs        read config, open DB, build app, serve        (no tests)
+  app.rs         fn app(state) -> Router                       (HTTP tests via oneshot)
+  handlers.rs    thin: extract, call service, map to response  (HTTP tests)
+  model.rs       Task, NewTask, TaskPatch, validation          (unit tests)
+  repo.rs        TaskRepo over rusqlite                        (unit tests, in-memory DB)
+  error.rs       ApiError + IntoResponse                       (unit tests)
+tests/
+  api.rs         full flows: create, list, patch, delete       (integration)

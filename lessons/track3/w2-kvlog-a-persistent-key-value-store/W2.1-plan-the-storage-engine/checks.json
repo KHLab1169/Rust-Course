@@ -1,0 +1,40 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 29,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{} bytes: {:?}\", bytes.len(), &bytes[4..13]);",
+      "options": [
+        "21 bytes: [1, 4, 0, 0, 0, 4, 0, 0, 0]",
+        "21 bytes: [2, 4, 0, 0, 0, 4, 0, 0, 0]",
+        "22 bytes: [1, 4, 0, 0, 0, 4, 0, 0, 0]"
+      ],
+      "answer": 0,
+      "explain": "It prints 21 bytes: [1, 4, 0, 0, 0, 4, 0, 0, 0]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does each record carry a CRC32 checksum?",
+    "options": [
+      "So a corrupted or half-written record is detected on replay instead of being returned as a wrong value.",
+      "To encrypt the value.",
+      "To compress the data.",
+      "To sort records by key."
+    ],
+    "answer": 0,
+    "explain": "Disks and power failures can corrupt bytes. A checksum mismatch marks where the valid log ends."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "The last record was cut off mid-write. After truncating to the valid length and appending \"c\" = \"cranberry\", what does replay return?",
+    "options": [
+      "`after the next write: [(\"a\", \"apple\"), (\"b\", \"banana\"), (\"c\", \"cranberry\")]`",
+      "`after the next write: [(\"a\", \"apple\"), (\"b\", \"banana\")]`",
+      "`after the next write: [(\"a\", \"apple\"), (\"b\", \"banana\"), (\"c\", \"cherry\")]`"
+    ],
+    "answer": 0,
+    "explain": "Truncating at the end of the last complete record removes the torn bytes, so the new record follows cleanly. \"cherry\" was never fully written."
+  }
+}

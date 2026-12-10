@@ -1,0 +1,16 @@
+// src/geometry.rs  (add this line)
+pub mod solids;
+
+// src/geometry/solids.rs
+use std::f64::consts::PI;
+
+pub fn sphere_volume(r: f64) -> f64 {
+    4.0 / 3.0 * PI * r.powi(3)
+}
+
+// src/main.rs
+mod geometry;
+
+fn main() {
+    println!("{:.2}", geometry::solids::sphere_volume(1.0));
+}

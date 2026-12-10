@@ -1,0 +1,38 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "What does the line with the padding specs print?",
+    "options": [
+      "`height: 0.29 m, padded: [   9] [9   ] [0009]`",
+      "`height: 0.29 m, padded: [9   ] [   9] [0009]`",
+      "`height: 0.29 m, padded: [   9] [9   ] [   9]`",
+      "`height: 0.2900 m, padded: [   9] [9   ] [0009]`"
+    ],
+    "answer": 0,
+    "explain": "Numbers are right-aligned by default (`{:4}`), `{:<4}` left-aligns, and `{:04}` pads with zeros. `{:.2}` keeps two decimals."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why is this mistake caught before the program ever runs?",
+    "options": [
+      "Cargo runs the program once in the background to look for errors.",
+      "Rust converts the missing argument to an empty string and warns.",
+      "`println!` is a macro, so the compiler checks the format string against the arguments at compile time.",
+      "The operating system checks every string before running a program."
+    ],
+    "answer": 2,
+    "explain": "Macros expand at compile time, so the number of `{}` placeholders and arguments is checked during compilation. Many languages only discover this when the line runs."
+  },
+  "example-3": {
+    "kind": "predict",
+    "q": "The same file is compiled with `rustc -O main.rs`, which turns on optimisation and turns off debug checks. What does the last line print?",
+    "options": [
+      "`Built with debug checks: false`",
+      "`Built with debug checks: true`",
+      "`Built with debug checks: -O`",
+      "Nothing: `cfg!` only works in Cargo projects."
+    ],
+    "answer": 0,
+    "explain": "`cfg!(debug_assertions)` is decided when the program is compiled. `-O` (like `cargo build --release`) turns debug assertions off, so it becomes false."
+  }
+}

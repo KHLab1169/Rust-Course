@@ -1,0 +1,15 @@
+## Guarantees
+- A completed `set` is never lost by a process crash.
+- With `--sync`, a completed `set` also survives power loss.
+- A torn final record is detected by checksum and dropped on open.
+
+## Limits
+- One process at a time per data file (no locking yet).
+- All keys must fit in memory; values live on disk.
+
+## Benchmarks (10k keys, 100-byte values, NVMe SSD)
+| operation      | time     |
+|----------------|----------|
+| set (no sync)  | [x] ms   |
+| set (sync)     | [y] s    |
+| get            | [z] ms   |

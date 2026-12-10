@@ -1,0 +1,12 @@
+{
+  "id": "c9",
+  "n": "09",
+  "book": 9,
+  "title": "Error handling",
+  "goal": "Tell bugs from recoverable failures, handle Result values, propagate errors with ?, and design types that validate themselves.",
+  "resources": [
+    ["Chapter 9 in the book", "https://doc.rust-lang.org/book/ch09-00-error-handling.html"],
+    ["std::result", "https://doc.rust-lang.org/std/result/"]
+  ],
+  "lessons": ["9.1", "9.2", "9.3"]
+}

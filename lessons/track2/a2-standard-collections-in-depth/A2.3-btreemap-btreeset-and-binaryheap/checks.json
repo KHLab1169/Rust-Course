@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "In what order does a BTreeMap iterate its entries?",
+    "options": [
+      "In insertion order.",
+      "In sorted key order, regardless of insertion order.",
+      "In an arbitrary order that changes between runs.",
+      "Most recently used first."
+    ],
+    "answer": 1,
+    "explain": "A BTreeMap keeps keys sorted, which also makes range queries like `range(\"2026-11-02\"..=\"2026-11-04\")` efficient."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "Montréal–Toronto is 540 km directly, Montréal–Ottawa 200 then Ottawa–Toronto 450, and Montréal–Kingston 400 then Kingston–Toronto 260. What does Dijkstra report for Toronto?",
+    "options": ["`Toronto    450 km`", "`Toronto    650 km`", "`Toronto    540 km`", "`Toronto    660 km`"],
+    "answer": 2,
+    "explain": "The direct road (540) beats both detours (650 and 660). The min-heap settles each city at its shortest distance and skips longer entries found later."
+  }
+}

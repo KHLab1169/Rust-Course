@@ -1,0 +1,4 @@
+ok: data for ok
+busy: will retry after 2s
+gone: skipping missing gone
+disk: giving up: cache file locked

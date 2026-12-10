@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Going from a 90% to a 99% cache hit rate does what to database reads?",
+    "options": [
+      "Cuts them tenfold again, from 10% to 1% of all reads.",
+      "Doubles them.",
+      "Nothing much: 90% is already nearly perfect.",
+      "Removes the need for a database."
+    ],
+    "answer": 0,
+    "explain": "Only misses reach the database, so the share of reads it sees is 1 minus the hit rate. Small improvements near 100% make large differences."
+  },
+  "example-2": {
+    "kind": "pick",
+    "q": "Eight requests arrive at t=0 at a bucket with capacity 5. How many are allowed?",
+    "options": [
+      "`8 requests at t=0: 5 allowed`",
+      "`8 requests at t=0: 2 allowed`",
+      "`8 requests at t=0: 8 allowed`"
+    ],
+    "answer": 0,
+    "explain": "The bucket starts full with five tokens and no time has passed to refill it, so the first five get a token and the rest are refused."
+  }
+}

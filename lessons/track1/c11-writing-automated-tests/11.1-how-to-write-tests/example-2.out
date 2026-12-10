@@ -1,0 +1,10 @@
+error[E0277]: `Money` doesn't implement `Debug`
+ --> main.rs:9:9
+  |
+9 |         assert_eq!(Money(5), Money(5));
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Debug` is not implemented for `Money`
+  |
+  = note: add `#[derive(Debug)]` to `Money` or manually `impl Debug for Money`
+help: consider annotating `Money` with `#[derive(Debug)]`
+  |
+3 | struct Money(u32);

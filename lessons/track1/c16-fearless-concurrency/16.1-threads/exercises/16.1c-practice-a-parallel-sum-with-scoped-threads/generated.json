@@ -1,0 +1,8 @@
+{
+  "bug": "use std::thread;\n\npub fn parallel_sum(values: &[i64], parts: usize) -> i64 {\n    if values.is_empty() {\n        return 0;\n    }\n    let size = values.len().div_ceil(parts.max(1));\n    thread::scope(|s| {\n        let handles: Vec<_> = values[1..].chunks(size).map(|chunk| s.spawn(move || chunk.iter().sum::<i64>())).collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n",
+  "bugLine": 9,
+  "mutants": [
+    "use std::thread;\n\npub fn parallel_sum(values: &[i64], parts: usize) -> i64 {\n    if values.is_empty() {\n        return 0;\n    }\n    let size = values.len().div_ceil(parts.max(1));\n    thread::scope(|s| {\n        let handles: Vec<_> = values[1..].chunks(size).map(|chunk| s.spawn(move || chunk.iter().sum::<i64>())).collect();\n        handles.into_iter().map(|h| h.join().unwrap()).sum()\n    })\n}\n",
+    "use std::thread;\n\npub fn parallel_sum(values: &[i64], parts: usize) -> i64 {\n    if values.is_empty() {\n        return 0;\n    }\n    let size = values.len().div_ceil(parts.max(1));\n    thread::scope(|s| {\n        let handles: Vec<_> = values.chunks(size).map(|chunk| s.spawn(move || chunk.iter().sum::<i64>())).collect();\n        handles.into_iter().take(1).map(|h| h.join().unwrap()).sum()\n    })\n}\n"
+  ]
+}

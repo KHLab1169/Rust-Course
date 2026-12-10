@@ -1,0 +1,54 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 14,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"count after creating b = {}\", Rc::strong_count(&a));",
+      "options": [
+        "count after c goes out of scope = 2",
+        "count after creating b = 3",
+        "count after creating b = 2"
+      ],
+      "answer": 2,
+      "explain": "It prints count after creating b = 2. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 19,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"count after c goes out of scope = {}\", Rc::strong_count(&a));",
+      "options": [
+        "count after c goes out of scope = 3",
+        "count after creating c = 3",
+        "count after c goes out of scope = 2"
+      ],
+      "answer": 2,
+      "explain": "It prints count after c goes out of scope = 2. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "`shared` is created, then `b` and `c` each clone it, and `c` goes out of scope. What is the count then?",
+    "options": [
+      "`count after c goes out of scope = 2`",
+      "`count after c goes out of scope = 0`",
+      "`count after c goes out of scope = 3`",
+      "`count after c goes out of scope = 1`"
+    ],
+    "answer": 0,
+    "explain": "The count went 1 → 2 → 3 as owners were added. Dropping `c` removes one owner, leaving `shared` and `b`."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Several owners share a `Vec` and need to push to it. Which type fits?",
+    "options": [
+      "`Rc<Vec<i32>>`",
+      "`&mut Vec<i32>` in each owner",
+      "`Rc<RefCell<Vec<i32>>>`",
+      "`Box<Vec<i32>>`"
+    ],
+    "answer": 2,
+    "explain": "Rc only gives shared access. RefCell adds checked mutable borrowing at run time, so each owner can push, one borrow at a time."
+  }
+}

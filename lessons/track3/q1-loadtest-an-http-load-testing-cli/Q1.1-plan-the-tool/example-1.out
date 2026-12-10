@@ -1,0 +1,6 @@
+mean       59 ms   <- looks healthy
+p50        22 ms
+p95        26 ms
+p99      1240 ms
+p99.9    1260 ms
+31 users in 1000 waited over half a second

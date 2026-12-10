@@ -1,0 +1,4 @@
+poll 1: Pending
+poll 2: Pending
+  inside the async fn: done, done
+poll 3: Ready(42)

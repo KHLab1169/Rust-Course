@@ -1,0 +1,81 @@
+[
+  {
+    "id": "a12-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is an extractor in axum?",
+    "options": [
+      "A handler parameter type that pulls data such as JSON, path or state out of the request",
+      "A middleware that compresses responses",
+      "A database driver",
+      "A macro that generates routes"
+    ],
+    "answer": [0],
+    "explain": "Json<T>, Path<T>, Query<T> and State<T> are extractors."
+  },
+  {
+    "id": "a12-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How do SQL parameters such as ?1 prevent SQL injection?",
+    "options": [
+      "Values are sent separately from the SQL text, so they cannot change the query",
+      "They escape quotes in the string",
+      "They encrypt the query",
+      "They only allow numbers"
+    ],
+    "answer": [0],
+    "explain": "Never build SQL with format!."
+  },
+  {
+    "id": "a12-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What do CString and CStr handle?",
+    "options": [
+      "NUL-terminated C strings, owned and borrowed",
+      "UTF-16 strings for Windows",
+      "Compressed strings",
+      "Strings in WebAssembly"
+    ],
+    "answer": [0],
+    "explain": "CString owns and adds the NUL; CStr borrows one."
+  },
+  {
+    "id": "a12-04",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Why does every FFI call need unsafe?",
+    "options": [
+      "The compiler cannot check the foreign code's promises about pointers and memory",
+      "C is always slower",
+      "FFI calls allocate memory",
+      "It does not; FFI is safe by default"
+    ],
+    "answer": [0],
+    "explain": "You take responsibility, ideally inside a small safe wrapper."
+  },
+  {
+    "id": "a12-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does a rusqlite Transaction do if it is dropped without commit?",
+    "options": ["Rolls back", "Commits automatically", "Panics", "Leaves the database locked"],
+    "answer": [0],
+    "explain": "RAII makes early returns safe."
+  },
+  {
+    "id": "a12-06",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are good uses of WebAssembly in the browser?",
+    "options": [
+      "CPU-heavy parsing or image processing",
+      "Games and simulations",
+      "Reusing an existing Rust library on the web",
+      "Replacing all HTML and CSS"
+    ],
+    "answer": [0, 1, 2],
+    "explain": "WASM complements HTML, CSS and JavaScript rather than replacing them."
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "How does the `FakeMailer` record calls when `send` takes `&self`?",
+    "options": [
+      "It changes the trait to `&mut self` in tests only.",
+      "It keeps the messages in a `RefCell<Vec<_>>` and borrows it mutably inside `send`.",
+      "It writes them to a file.",
+      "It uses a `static mut` vector."
+    ],
+    "answer": 1,
+    "explain": "Interior mutability lets a fake keep the real trait's signature while recording everything it was asked to do."
+  },
+  "example-2": {
+    "kind": "predict",
+    "q": "`play` sums the rolls and checks for two sixes in a row. What does `play(&mut Scripted(vec![2, 6, 6, 1]), 4)` return?",
+    "options": [
+      "`scripted double six: (15, true)`",
+      "`scripted double six: (15, false)`",
+      "`scripted double six: (14, true)`"
+    ],
+    "answer": 0,
+    "explain": "The scripted fake returns exactly 2, 6, 6, 1: the sum is 15 and there are two sixes in a row. Injected fakes make rare cases trivial to test."
+  }
+}

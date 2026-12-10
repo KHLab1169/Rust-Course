@@ -1,0 +1,3 @@
+server got "ping 1"
+client got "pong 1"
+UDP has no connection: each datagram is addressed separately

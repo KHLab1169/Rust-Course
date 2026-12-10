@@ -1,0 +1,7 @@
+1. Macro (or thiserror's derive): it generates many items with a
+   fixed shape, which functions cannot do.
+2. Builder: optional settings read clearly as chained methods and
+   get autocompletion and type checking.
+3. Macro: each pair becomes its own named #[test] function.
+4. Function: format! inside a plain function is simple, debuggable
+   and needs no metaprogramming.

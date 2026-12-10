@@ -1,0 +1,12 @@
+error[E0277]: cannot multiply `i32` by `f64`
+ --> main.rs:4:23
+  |
+4 |     let total = items * price;
+  |                       ^ no implementation for `i32 * f64`
+  |
+  = help: the trait `Mul<f64>` is not implemented for `i32`
+help: the following other types implement trait `Mul<Rhs>`
+  = note: `i32` implements `Mul`
+  |
+  = note: in this macro invocation
+  ...

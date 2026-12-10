@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn to_hex(bytes: &[u8]) -> String {\n    bytes.iter().map(|b| format!(\"{b:02x}\")).collect()\n}\n\npub fn from_hex(text: &str) -> Option<Vec<u8>> {\n    if !text.len().is_multiple_of(2) || !text.is_ascii() {\n        return None;\n    }\n    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok()).collect()\n}\n\npub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {\n    if a.len() != b.len() {\n        return false;\n    }\n    let mut diff = 0u8;\n    for (x, y) in a.iter().zip(b) {\n        diff = x ^ y;\n    }\n    diff == 0\n}\n",
+  "bugLine": 18,
+  "mutants": [
+    "pub fn to_hex(bytes: &[u8]) -> String {\n    bytes.iter().map(|b| format!(\"{b:02x}\")).collect()\n}\n\npub fn from_hex(text: &str) -> Option<Vec<u8>> {\n    if !text.len().is_multiple_of(2) || !text.is_ascii() {\n        return None;\n    }\n    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok()).collect()\n}\n\npub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {\n    if a.len() != b.len() {\n        return false;\n    }\n    let mut diff = 0u8;\n    for (x, y) in a.iter().zip(b) {\n        diff = x ^ y;\n    }\n    diff == 0\n}\n",
+    "pub fn to_hex(bytes: &[u8]) -> String {\n    bytes.iter().map(|b| format!(\"{b:x}\")).collect()\n}\n\npub fn from_hex(text: &str) -> Option<Vec<u8>> {\n    if !text.len().is_multiple_of(2) || !text.is_ascii() {\n        return None;\n    }\n    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok()).collect()\n}\n\npub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {\n    if a.len() != b.len() {\n        return false;\n    }\n    let mut diff = 0u8;\n    for (x, y) in a.iter().zip(b) {\n        diff |= x ^ y;\n    }\n    diff == 0\n}\n"
+  ]
+}

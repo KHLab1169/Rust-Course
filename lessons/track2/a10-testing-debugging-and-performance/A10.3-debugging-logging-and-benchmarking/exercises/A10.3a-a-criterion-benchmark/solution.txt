@@ -1,0 +1,32 @@
+# Cargo.toml
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "vowels"
+harness = false
+
+// benches/vowels.rs
+use criterion::{criterion_group, criterion_main, Criterion};
+use std::hint::black_box;
+
+fn by_match(s: &str) -> usize {
+    s.bytes().filter(|b| matches!(b, b'a' | b'e' | b'i' | b'o' | b'u')).count()
+}
+
+fn by_contains(s: &str) -> usize {
+    s.chars().filter(|c| "aeiou".contains(*c)).count()
+}
+
+fn bench(c: &mut Criterion) {
+    let text = "the quick brown fox jumps over the lazy dog ".repeat(230);
+    c.bench_function("match bytes", |b| b.iter(|| by_match(black_box(&text))));
+    c.bench_function("contains chars", |b| b.iter(|| by_contains(black_box(&text))));
+}
+
+criterion_group!(benches, bench);
+criterion_main!(benches);
+
+// $ cargo bench
+// match bytes      time: [~3 µs ...]
+// contains chars   time: [~15 µs ...]

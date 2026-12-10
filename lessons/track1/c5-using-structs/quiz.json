@@ -1,0 +1,80 @@
+[
+  {
+    "id": "c5-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does the shorthand User { email, username, active: true, sign_in_count: 1 } rely on?",
+    "options": [
+      "Variables named the same as the fields",
+      "A Default implementation",
+      "The order of fields in the struct",
+      "A derive attribute"
+    ],
+    "answer": [0],
+    "explain": "Field init shorthand works when a variable has the same name as the field."
+  },
+  {
+    "id": "c5-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which attribute lets you print a struct with {:?}?",
+    "options": ["#[derive(Debug)]", "#[derive(Display)]", "#[debug]", "#[print]"],
+    "answer": [0],
+    "explain": "Debug can be derived; Display has to be written by hand."
+  },
+  {
+    "id": "c5-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "How do you call an associated function named new on a type Point?",
+    "options": ["Point::new()", "Point.new()", "new Point()", "Point->new()"],
+    "answer": [0],
+    "explain": "Associated functions without self are called with the :: path syntax."
+  },
+  {
+    "id": "c5-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does &self mean in a method signature?",
+    "options": [
+      "The method borrows the instance immutably",
+      "The method takes ownership",
+      "The method can change the instance",
+      "The method is static"
+    ],
+    "answer": [0],
+    "explain": "&self is self: &Self, a shared borrow of the instance."
+  },
+  {
+    "id": "c5-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "After let u2 = User { email: new_email, ..u1 } where username is a String, what is true?",
+    "options": [
+      "u1 can no longer be used as a whole because username moved",
+      "u1 is unchanged and fully usable",
+      "u2 shares memory with u1",
+      "It does not compile"
+    ],
+    "answer": [0],
+    "explain": "Struct update moves non-Copy fields; you could still use u1.email because it was not moved."
+  },
+  {
+    "id": "c5-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which method signature lets a method change the struct's fields?",
+    "options": ["fn grow(&mut self)", "fn grow(&self)", "fn grow(self: Copy)", "fn grow()"],
+    "answer": [0],
+    "explain": "Changing fields requires a mutable borrow."
+  },
+  {
+    "id": "c5-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does dbg!(x) return?",
+    "options": ["The value it was given", "Nothing", "A String with the debug text", "A Result"],
+    "answer": [0],
+    "explain": "dbg! prints to stderr and hands the value back, so it fits inside expressions."
+  }
+]

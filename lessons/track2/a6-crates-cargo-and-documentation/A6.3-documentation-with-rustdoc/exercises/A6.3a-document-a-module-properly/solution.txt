@@ -1,0 +1,19 @@
+//! # textstats
+//! Word, line and character statistics for text.
+#![warn(missing_docs)]
+
+/// Counts words separated by whitespace.
+///
+/// For characters instead of words, see [`char_count`].
+///
+/// ```
+/// assert_eq!(textstats::word_count("one two"), 2);
+/// ```
+pub fn word_count(s: &str) -> usize { s.split_whitespace().count() }
+
+/// Counts Unicode scalar values (what Rust calls `char`s).
+///
+/// ```
+/// assert_eq!(textstats::char_count("naïve"), 5);
+/// ```
+pub fn char_count(s: &str) -> usize { s.chars().count() }

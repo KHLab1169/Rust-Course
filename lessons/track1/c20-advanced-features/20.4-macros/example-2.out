@@ -1,0 +1,2 @@
+(3 + 1)^4 = 256, and the caller's tmp is still 3
+count!(a b c d) = 4

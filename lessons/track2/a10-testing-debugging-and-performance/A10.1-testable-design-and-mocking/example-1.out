@@ -1,0 +1,5 @@
+running 3 tests
+test tests::reports_mailer_failures ... ok
+test tests::sends_during_working_hours ... ok
+test tests::stays_quiet_at_night ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out

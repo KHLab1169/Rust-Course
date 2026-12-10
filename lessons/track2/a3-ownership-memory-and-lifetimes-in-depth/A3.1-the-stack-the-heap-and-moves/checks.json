@@ -1,0 +1,51 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 8,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"&str {}  String {}  Vec<u8> {}\", size_of::<&str>(), size_of::<String>(), size_of::<Vec<u8>>());",
+      "options": [
+        "&str 16  String 24  Vec<u8> 24",
+        "Shape 24  Option<u32> 8",
+        "&str 17  String 24  Vec<u8> 24",
+        "&str 16  String 25  Vec<u8> 24"
+      ],
+      "answer": 0,
+      "explain": "It prints &str 16  String 24  Vec<u8> 24. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 10,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"Shape {}  Option<u32> {}\", size_of::<Shape>(), size_of::<Option<u32>>());",
+      "options": ["Box<u64> 8  Option<Box<u64>> 8", "Shape 25  Option<u32> 8", "Shape 24  Option<u32> 8"],
+      "answer": 2,
+      "explain": "It prints Shape 24  Option<u32> 8. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "predict",
+    "q": "On a 64-bit machine, how big are a String, a `Vec<u64>`, a `&str` and a `&[u8]`?",
+    "options": [
+      "`String 24, Vec<u64> 24, &str 8, &[u8] 8`",
+      "`String 16, Vec<u64> 24, &str 16, &[u8] 16`",
+      "`String 24, Vec<u64> 24, &str 16, &[u8] 16`",
+      "`String 8, Vec<u64> 8, &str 8, &[u8] 8`"
+    ],
+    "answer": 2,
+    "explain": "Owned buffers store a pointer, a length and a capacity (three words). Slices store a pointer and a length (two words)."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Moving a vector of a million elements into a function copies how much data?",
+    "options": [
+      "Only the 24-byte header (pointer, length, capacity); the heap buffer stays where it is.",
+      "Nothing at all.",
+      "Half the elements, the other half are shared.",
+      "All million elements."
+    ],
+    "answer": 0,
+    "explain": "A move transfers ownership of the existing buffer. That's why moves are cheap, and why the old variable can't be used afterwards."
+  }
+}

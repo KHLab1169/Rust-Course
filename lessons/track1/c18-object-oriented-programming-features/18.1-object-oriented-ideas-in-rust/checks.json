@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why can't outside code break the cached average of `AveragedCollection`?",
+    "options": [
+      "The average is recomputed on every read.",
+      "The fields are private, so the only way to change the list is through `add` and `remove`, which update the average.",
+      "The struct is immutable.",
+      "Vectors can't be changed after creation."
+    ],
+    "answer": 1,
+    "explain": "Encapsulation turns an invariant (\"the average matches the list\") into something the type guarantees, rather than something callers must remember."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "How does Rust provide the code reuse that inheritance gives in other languages?",
+    "options": [
+      "Default methods in traits, and composition: structs that contain other types.",
+      "Macros copy methods between structs.",
+      "Every struct inherits from a base `Object` type.",
+      "Structs can extend other structs with `extends`."
+    ],
+    "answer": 0,
+    "explain": "A trait's default method is written once and reused by every implementor, and bigger types are built by containing smaller ones."
+  }
+}

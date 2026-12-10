@@ -1,0 +1,11 @@
+<!-- tests/fixtures/run1.xml -->
+<testsuites>
+  <testsuite name="cart">
+    <testcase classname="cart" name="add_item" time="0.10"/>
+    <testcase classname="cart" name="coupon" time="0.40"><failure message="timeout"/></testcase>
+    <testcase classname="cart" name="refund" time="0.20"><failure message="500"/></testcase>
+    <testcase classname="cart" name="gift_wrap" time="0.01"><skipped/></testcase>
+  </testsuite>
+</testsuites>
+<!-- run2.xml and run3.xml: identical except coupon has no <failure/>
+     in run2, so coupon is flaky and refund always fails -->

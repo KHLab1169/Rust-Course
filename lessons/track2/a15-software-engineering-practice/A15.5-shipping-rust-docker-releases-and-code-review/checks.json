@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "Which version does a breaking change produce from 0.9.3?",
+    "options": [
+      "`breaking   1.4.2 -> 2.0.0   0.9.3 -> 0.10.0`",
+      "`breaking   1.4.2 -> 2.0.0   0.9.3 -> 1.0.0`",
+      "`breaking   1.4.2 -> 1.5.0   0.9.3 -> 0.9.4`"
+    ],
+    "answer": 0,
+    "explain": "Before 1.0, Cargo treats a minor bump (0.9 to 0.10) as incompatible, so tools bump the minor version for breaking changes. After 1.0, the major version goes up."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does the gate report both failures instead of stopping at clippy?",
+    "options": [
+      "Because cargo deny must run after clippy.",
+      "So the author can fix everything in one round instead of pushing once per failure.",
+      "Because fmt passed.",
+      "To make CI run faster."
+    ],
+    "answer": 1,
+    "explain": "Each CI round trip costs minutes of waiting. Running every independent check and listing all failures respects the author's time."
+  }
+}

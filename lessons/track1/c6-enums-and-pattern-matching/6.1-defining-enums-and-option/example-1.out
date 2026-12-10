@@ -1,0 +1,6 @@
+write "hi"
+move to (3, -1)
+colour #0080ff
+quit
+user 1: Ada (raw: Some("Ada"))
+user 7: unknown (raw: None)

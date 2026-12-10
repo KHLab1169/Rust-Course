@@ -1,0 +1,10 @@
+Target      http://localhost:3000/health
+Requests    1000 (4 errors, 0.4%)
+Throughput  812.4 req/s
+Latency     p50 11 ms | p95 38 ms | p99 412 ms
+Statuses    200x990 503x6
+
+{"url":"http://localhost:3000/health","requests":1000,"errors":4,"throughput_rps":812.4,"p50_ms":11,"p95_ms":38,"p99_ms":412,"statuses":{"200":990,"503":6}}
+
+--max-p99 300 -> exit code 1
+--max-p99 500 -> exit code 0

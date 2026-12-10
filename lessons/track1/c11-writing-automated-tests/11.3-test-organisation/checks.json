@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why can a unit test call the private function `tax`?",
+    "options": [
+      "Tests ignore privacy rules.",
+      "`#[cfg(test)]` makes everything public.",
+      "`tax` is public inside the crate by default.",
+      "The test module is a child of `pricing`, and child modules can see their parent's private items."
+    ],
+    "answer": 3,
+    "explain": "Privacy in Rust is about module boundaries, and `mod tests` sits inside `pricing`. Integration tests in `tests/` are separate crates and only see public items."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Why does shared test setup go in `tests/common/mod.rs` rather than `tests/common.rs`?",
+    "options": [
+      "Cargo can't read files named `common.rs`.",
+      "It makes the helpers public.",
+      "Every `.rs` file directly in `tests/` is compiled as its own test crate; a subfolder is not.",
+      "`mod.rs` files run before all tests."
+    ],
+    "answer": 2,
+    "explain": "Placing helpers in a subfolder stops Cargo from treating them as a test file (which would show up as \"running 0 tests\"), while test files can still use them with `mod common;`."
+  }
+}

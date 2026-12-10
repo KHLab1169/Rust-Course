@@ -1,0 +1,46 @@
+{
+  "example": [
+    {
+      "kind": "predict",
+      "line": 30,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{}\", c_len(\"héllo\"));",
+      "options": ["6", "5", "6.0", "-6"],
+      "answer": 0,
+      "explain": "It prints 6. Open the output above to see it with the rest of the program."
+    },
+    {
+      "kind": "predict",
+      "line": 33,
+      "q": "Before you open the output: what does this line print?",
+      "code": "println!(\"{v:?}\");",
+      "options": ["[-2, 0, 5, 9]", "(-2, 0, 5, 9)", "[9, 5, 0, -2]", "[-2, 0, 5]"],
+      "answer": 0,
+      "explain": "It prints [-2, 0, 5, 9]. Open the output above to see it with the rest of the program."
+    }
+  ],
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does `c_len` create a `CString` before calling `strlen`?",
+    "options": [
+      "Rust strings can't be passed by pointer.",
+      "To convert the text to ASCII.",
+      "`strlen` only accepts heap memory.",
+      "C needs a NUL-terminated string, and `CString` guarantees one (rejecting text with an inner NUL)."
+    ],
+    "answer": 3,
+    "explain": "Rust `&str` isn't NUL-terminated. `CString::new` adds the terminator and fails if the text already contains a NUL byte, which C would treat as the end."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What is required to call a function declared in an `unsafe extern \"C\"` block?",
+    "options": [
+      "Building with `--release`.",
+      "Nothing: foreign functions are safe by default.",
+      "Marking `main` as `extern \"C\"`.",
+      "An `unsafe { }` block at the call site, ideally with a SAFETY comment."
+    ],
+    "answer": 3,
+    "explain": "The compiler can't check what C code does with the arguments, so the caller must promise it's correct. Wrapping the call in a safe function contains that promise."
+  }
+}

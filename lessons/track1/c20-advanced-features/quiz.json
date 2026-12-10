@@ -1,0 +1,104 @@
+[
+  {
+    "id": "c20-01",
+    "type": "multi",
+    "pool": "quiz",
+    "prompt": "Which of these does unsafe let you do?",
+    "options": [
+      "Dereference a raw pointer",
+      "Turn off the borrow checker",
+      "Call an unsafe function",
+      "Access or modify a mutable static variable"
+    ],
+    "answer": [0, 2, 3],
+    "explain": "The borrow checker still runs inside unsafe blocks."
+  },
+  {
+    "id": "c20-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Why does Iterator use an associated type (type Item) instead of a generic parameter?",
+    "options": [
+      "A type should implement Iterator only once, with one item type",
+      "Associated types are faster",
+      "Generic traits cannot have methods",
+      "For compatibility with C"
+    ],
+    "answer": [0],
+    "explain": "A generic parameter would allow many implementations for one type."
+  },
+  {
+    "id": "c20-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is the newtype pattern used for?",
+    "options": [
+      "Implementing an outside trait on an outside type, or adding type safety",
+      "Creating new primitive types",
+      "Allocating on the heap",
+      "Running code in parallel"
+    ],
+    "answer": [0],
+    "explain": "Wrapping in a local tuple struct satisfies the orphan rule."
+  },
+  {
+    "id": "c20-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is the type of panic!(\"x\")?",
+    "options": ["! (the never type)", "()", "String", "Result<(), String>"],
+    "answer": [0],
+    "explain": "It never returns, so it can stand in for any type."
+  },
+  {
+    "id": "c20-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does $( $x:expr ),* match in a macro_rules pattern?",
+    "options": [
+      "Zero or more comma-separated expressions",
+      "Exactly one expression",
+      "One or more identifiers",
+      "A block of statements"
+    ],
+    "answer": [0],
+    "explain": "* means zero or more; + would mean one or more."
+  },
+  {
+    "id": "c20-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What does the bound T: ?Sized allow?",
+    "options": [
+      "T may be a dynamically sized type such as str or dyn Trait",
+      "T must be sized",
+      "T can be any size up to 1 KB",
+      "T is optional"
+    ],
+    "answer": [0],
+    "explain": "Generic parameters are Sized by default."
+  },
+  {
+    "id": "c20-07",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "When should you write a SAFETY comment?",
+    "options": [
+      "Above every unsafe block, explaining why it is sound",
+      "Only in libraries",
+      "Never; unsafe is self-explanatory",
+      "Only for FFI calls"
+    ],
+    "answer": [0],
+    "explain": "Reviewers and clippy rely on it."
+  },
+  {
+    "id": "c20-08",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are kinds of procedural macro?",
+    "options": ["Custom derive", "Attribute-like", "Function-like", "macro_rules!"],
+    "answer": [0, 1, 2],
+    "explain": "macro_rules! defines a declarative macro."
+  }
+]

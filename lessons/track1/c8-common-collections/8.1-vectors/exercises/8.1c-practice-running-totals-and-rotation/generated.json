@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn running_total(values: &[i32]) -> Vec<i32> {\n    let mut totals = Vec::with_capacity(values.len());\n    let mut sum = 0;\n    for &v in values {\n        sum += v;\n        totals.push(sum);\n    }\n    totals\n}\n\npub fn rotate_left(values: &mut [i32], k: usize) {\n    if values.is_empty() {\n        return;\n    }\n    let k = k.min(values.len());\n    values.rotate_left(k);\n}\n",
+  "bugLine": 15,
+  "mutants": [
+    "pub fn running_total(values: &[i32]) -> Vec<i32> {\n    let mut totals = Vec::with_capacity(values.len());\n    let mut sum = 0;\n    for &v in values {\n        totals.push(sum);\n        sum += v;\n    }\n    totals\n}\n\npub fn rotate_left(values: &mut [i32], k: usize) {\n    if values.is_empty() {\n        return;\n    }\n    let k = k % values.len();\n    values.rotate_left(k);\n}\n",
+    "pub fn running_total(values: &[i32]) -> Vec<i32> {\n    let mut totals = Vec::with_capacity(values.len());\n    let mut sum = 0;\n    for &v in values {\n        sum += v;\n        totals.push(sum);\n    }\n    totals\n}\n\npub fn rotate_left(values: &mut [i32], k: usize) {\n    if values.is_empty() {\n        return;\n    }\n    let k = k.min(values.len());\n    values.rotate_left(k);\n}\n"
+  ]
+}

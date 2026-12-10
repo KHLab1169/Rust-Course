@@ -1,0 +1,25 @@
+{
+  "example-1": {
+    "kind": "predict",
+    "q": "An endless stream yields 0, 1, 2, ... and goes through `filter(even)`, `map(format \"tick {n}\")` and `take(4)`. What is collected?",
+    "options": [
+      "`[\"tick 0\", \"tick 2\", \"tick 4\", \"tick 6\"]`",
+      "`[\"tick 0\", \"tick 1\", \"tick 2\", \"tick 3\"]`",
+      "`[\"tick 2\", \"tick 4\", \"tick 6\", \"tick 8\"]`"
+    ],
+    "answer": 0,
+    "explain": "Stream adaptors work like iterator adaptors: only even numbers pass, and `take(4)` stops after four of them."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What must a hand-written `poll` do before returning `Poll::Pending`?",
+    "options": [
+      "Panic if the value isn't ready.",
+      "Return `Pending` and nothing else; the runtime polls in a loop.",
+      "Sleep the thread until the value is ready.",
+      "Arrange for the waker to be called, so the runtime knows to poll again."
+    ],
+    "answer": 3,
+    "explain": "Runtimes only poll futures that were woken. A future that returns Pending without registering the waker may never be polled again."
+  }
+}

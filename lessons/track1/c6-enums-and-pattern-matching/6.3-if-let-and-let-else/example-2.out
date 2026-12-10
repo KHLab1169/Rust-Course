@@ -1,0 +1,12 @@
+error[E0308]: `else` clause of `let...else` does not diverge
+ --> main.rs:2:42
+  |
+2 |       let Ok(p) = text.parse::<u16>() else {
+  |  __________________________________________^
+3 | |         println!("bad port, using 8080");
+4 | |     };
+  | |_____^ expected `!`, found `()`
+  |
+  = note:   expected type `!`
+  = help: try adding a diverging expression, such as `return` or `panic!(..)`
+  ...

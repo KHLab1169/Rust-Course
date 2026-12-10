@@ -1,0 +1,8 @@
+{
+  "bug": "use std::thread;\n\npub type Job = Box<dyn FnOnce() -> i32 + Send>;\n\npub fn run_jobs(jobs: Vec<Job>) -> Vec<Option<i32>> {\n    let handles: Vec<_> = jobs.into_iter().map(thread::spawn).collect();\n    handles.into_iter().map(|h| Some(h.join().unwrap_or(0))).collect()\n}\n",
+  "bugLine": 7,
+  "mutants": [
+    "use std::thread;\n\npub type Job = Box<dyn FnOnce() -> i32 + Send>;\n\npub fn run_jobs(jobs: Vec<Job>) -> Vec<Option<i32>> {\n    jobs.into_iter().map(|j| thread::spawn(j).join().ok()).collect()\n}\n",
+    "use std::thread;\n\npub type Job = Box<dyn FnOnce() -> i32 + Send>;\n\npub fn run_jobs(jobs: Vec<Job>) -> Vec<Option<i32>> {\n    let handles: Vec<_> = jobs.into_iter().map(thread::spawn).collect();\n    handles.into_iter().map(|h| Some(h.join().unwrap_or(0))).collect()\n}\n"
+  ]
+}

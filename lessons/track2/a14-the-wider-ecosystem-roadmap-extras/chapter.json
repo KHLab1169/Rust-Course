@@ -1,0 +1,28 @@
+{
+  "id": "a14",
+  "n": "A14",
+  "book": 0,
+  "title": "The wider ecosystem: roadmap extras",
+  "goal": "Cover the roadmap.sh/rust topics the other modules only mention: cryptography, more web frameworks, CLI and terminal crates, networking beyond HTTP, other runtimes, games and graphics, embedded, and desktop GUIs.",
+  "resources": [
+    ["roadmap.sh Rust roadmap", "https://roadmap.sh/rust"],
+    ["ring", "https://docs.rs/ring"],
+    ["RustCrypto", "https://github.com/RustCrypto"],
+    ["actix-web", "https://actix.rs/"],
+    ["Rocket", "https://rocket.rs/"],
+    ["Loco", "https://loco.rs/"],
+    ["clap derive tutorial", "https://docs.rs/clap/latest/clap/_derive/_tutorial/index.html"],
+    ["ratatui", "https://ratatui.rs/"],
+    ["quinn", "https://github.com/quinn-rs/quinn"],
+    ["smol", "https://github.com/smol-rs/smol"],
+    ["Wasmtime", "https://docs.wasmtime.dev/"],
+    ["Wasmer", "https://wasmer.io/"],
+    ["Bevy", "https://bevyengine.org/"],
+    ["macroquad", "https://macroquad.rs/"],
+    ["The Embedded Rust Book", "https://docs.rust-embedded.org/book/"],
+    ["rppal", "https://github.com/golemparts/rppal"],
+    ["Tauri", "https://tauri.app/"],
+    ["gtk-rs", "https://gtk-rs.org/"]
+  ],
+  "lessons": ["A14.1", "A14.2", "A14.3", "A14.4", "A14.5", "A14.6", "A14.7", "A14.8"]
+}

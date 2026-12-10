@@ -1,0 +1,15 @@
+enum Command {
+    Quit,
+    Move { x: i32, y: i32 },
+    Say(String),
+    Color(u8, u8, u8),
+}
+
+fn describe(command: &Command) -> String {
+    match command {
+        Command::Quit => String::from("quit"),
+        Command::Move { x, y } => format!("move to ({x}, {y})"),
+        Command::Say(text) => format!("say: {text}"),
+        Command::Color(r, g, b) => format!("color #{r:X}{g:X}{b:X}"),
+    }
+}

@@ -1,0 +1,4 @@
+{
+  "example-1": "cargo test output",
+  "example-2": "Compiler output"
+}

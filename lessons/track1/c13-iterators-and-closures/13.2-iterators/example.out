@@ -1,0 +1,4 @@
+[2, 4, 6] 6
+[Shoe { size: 10, style: "sneaker" }, Shoe { size: 10, style: "boot" }]
+[('a', 3), ('b', 2), ('c', 1)]
+sum of even squares = 220

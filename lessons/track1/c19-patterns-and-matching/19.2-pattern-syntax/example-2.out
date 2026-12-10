@@ -1,0 +1,2 @@
+matched, and `expected` is now 10 (a new variable!)
+10 is not 5: the guard compared properly

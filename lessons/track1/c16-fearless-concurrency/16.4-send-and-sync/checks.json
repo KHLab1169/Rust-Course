@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "What change makes the program that sends an `Rc` to another thread compile?",
+    "options": [
+      "Add `move` to the closure.",
+      "Replace `Rc` with `Arc`.",
+      "Wrap the Rc in a Box.",
+      "Clone the Rc before spawning."
+    ],
+    "answer": 1,
+    "explain": "Rc's counter isn't updated atomically, so it isn't `Send`. Arc uses atomic operations and can be shared between threads."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which statement about `RefCell<T>` is true?",
+    "options": [
+      "It is `Send` (it can move to another thread) but not `Sync` (it can't be shared between threads).",
+      "It is both `Send` and `Sync`.",
+      "It is `Sync` but not `Send`.",
+      "It is neither `Send` nor `Sync`."
+    ],
+    "answer": 0,
+    "explain": "Moving a RefCell to one other thread is fine, but sharing it would let two threads borrow at once, and its borrow counter isn't thread-safe. Use a Mutex or RwLock for shared access."
+  }
+}

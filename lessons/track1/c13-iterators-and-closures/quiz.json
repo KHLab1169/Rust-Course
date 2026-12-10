@@ -1,0 +1,87 @@
+[
+  {
+    "id": "c13-01",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "Which closure trait does a closure implement if it moves a captured value out when called?",
+    "options": ["FnOnce only", "Fn", "FnMut", "All three"],
+    "answer": [0],
+    "explain": "Moving a value out can only happen once."
+  },
+  {
+    "id": "c13-02",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does this print?",
+    "options": [
+      "Only done",
+      "saw 1, saw 2, saw 3, then done",
+      "done, then saw 1, saw 2, saw 3",
+      "Nothing; it does not compile"
+    ],
+    "answer": [0],
+    "explain": "Iterator adaptors are lazy; nothing consumes it.",
+    "code": "let v = vec![1, 2, 3];\nlet it = v.iter().map(|x| { println!(\"saw {x}\"); x * 2 });\nprintln!(\"done\");"
+  },
+  {
+    "id": "c13-03",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What is the difference between iter() and into_iter() on a Vec?",
+    "options": [
+      "iter borrows the items; into_iter takes ownership of them",
+      "There is no difference",
+      "into_iter is faster but unsafe",
+      "iter returns a Vec"
+    ],
+    "answer": [0],
+    "explain": "into_iter consumes the vector."
+  },
+  {
+    "id": "c13-04",
+    "type": "single",
+    "pool": "quiz",
+    "prompt": "What does the move keyword do on a closure?",
+    "options": [
+      "Forces the closure to take ownership of the values it captures",
+      "Makes the closure run on another thread",
+      "Moves the closure into a Box",
+      "Prevents the closure from capturing anything"
+    ],
+    "answer": [0],
+    "explain": "Ownership is needed when the closure outlives the current scope."
+  },
+  {
+    "id": "c13-05",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "What is the value?",
+    "options": ["20", "30", "10", "16"],
+    "answer": [0],
+    "explain": "The squares are 1, 4, 9, 16; the even ones are 4 and 16.",
+    "code": "(1..=4).map(|x| x * x).filter(|x| x % 2 == 0).sum::<i32>()"
+  },
+  {
+    "id": "c13-06",
+    "type": "single",
+    "pool": "exam",
+    "prompt": "Which do you need to implement to make your type an Iterator?",
+    "options": [
+      "The associated type Item and the next method",
+      "map and filter",
+      "IntoIterator only",
+      "A for loop"
+    ],
+    "answer": [0],
+    "explain": "Every other method has a default built on next."
+  },
+  {
+    "id": "c13-07",
+    "type": "multi",
+    "pool": "exam",
+    "prompt": "Which are consuming adaptors (they use up the iterator)?",
+    "options": ["sum", "collect", "map", "count"],
+    "answer": [0, 1, 3],
+    "explain": "map is an iterator adaptor that produces another lazy iterator."
+  }
+]

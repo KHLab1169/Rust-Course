@@ -1,0 +1,26 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Where should `tracing_subscriber::fmt().init()` be called?",
+    "options": [
+      "In every function that logs.",
+      "In the application's `main`, never in a library.",
+      "In each library's `lib.rs`.",
+      "Inside `#[instrument]` functions."
+    ],
+    "answer": 1,
+    "explain": "Libraries only emit events. The application chooses how to format and filter them, once, at start-up."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "What does `black_box` do in a criterion benchmark?",
+    "options": [
+      "It stops the compiler from optimising the benchmarked work away.",
+      "It makes timings more accurate by disabling the CPU cache.",
+      "It hides the benchmark from the report.",
+      "It runs the code in a sandbox."
+    ],
+    "answer": 0,
+    "explain": "If the compiler can see a result is unused, it may delete the computation entirely. `black_box` makes the input and output opaque."
+  }
+}

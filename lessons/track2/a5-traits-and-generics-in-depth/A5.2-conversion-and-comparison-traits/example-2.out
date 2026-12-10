@@ -1,0 +1,3 @@
+Some("txt") Some("pdf") Some("csv") None
+lookup with &str thanks to Borrow: Some(12)
+NaN == NaN? false (so f64 is PartialEq but not Eq)

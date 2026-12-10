@@ -1,0 +1,13 @@
+{
+  "id": "c17",
+  "n": "17",
+  "book": 17,
+  "title": "Async and await",
+  "goal": "Write asynchronous code with async and await, run many tasks concurrently on one thread, combine futures, and process streams.",
+  "resources": [
+    ["Chapter 17 in the book", "https://doc.rust-lang.org/book/ch17-00-async-await.html"],
+    ["Tokio tutorial", "https://tokio.rs/tokio/tutorial"],
+    ["Asynchronous Programming in Rust", "https://rust-lang.github.io/async-book/"]
+  ],
+  "lessons": ["17.1", "17.2", "17.3", "17.4"]
+}

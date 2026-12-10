@@ -1,0 +1,21 @@
+{
+  "example-1": {
+    "kind": "concept",
+    "q": "Why does the Pages workflow run `cargo test` before `wasm-pack build`?",
+    "options": [
+      "GitHub requires tests before deploying.",
+      "wasm-pack needs the test binaries.",
+      "So a broken simulation is never deployed: the native pattern tests must pass first.",
+      "It warms up the Rust cache."
+    ],
+    "answer": 2,
+    "explain": "The fast native tests act as a gate in the same workflow, before anything is published."
+  },
+  "example-2": {
+    "kind": "concept",
+    "q": "Which release setting removes unused code across crates to shrink the .wasm file?",
+    "options": ["`opt-level = 0`", "`codegen-units = 16`", "`debug = true`", "`lto = true`"],
+    "answer": 3,
+    "explain": "Link-time optimisation sees the whole program at once and drops what's unused. Combined with `opt-level = \"s\"` and wasm-opt, the module shrinks to about 16 KB."
+  }
+}

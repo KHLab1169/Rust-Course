@@ -1,0 +1,12 @@
+add/
+├── Cargo.toml          [workspace]
+│                       resolver = "3"
+│                       members = ["adder", "add_one"]
+├── adder/              (binary)  Cargo.toml: [dependencies] add_one = { path = "../add_one" }
+│   └── src/main.rs     fn main() { println!("{}", add_one::add_one(10)); }
+└── add_one/            (library)
+    └── src/lib.rs      pub fn add_one(x: i32) -> i32 { x + 1 }
+
+$ cargo run -p adder          # build and run one member
+$ cargo test -p add_one       # test one member
+$ cargo install ripgrep       # install a binary from crates.io into ~/.cargo/bin

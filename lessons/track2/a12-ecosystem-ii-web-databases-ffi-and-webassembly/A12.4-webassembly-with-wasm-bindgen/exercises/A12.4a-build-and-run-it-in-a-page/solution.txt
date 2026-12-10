@@ -1,0 +1,14 @@
+<!-- index.html -->
+<textarea id="t" rows="8" cols="60"></textarea>
+<p id="out"></p>
+<script type="module">
+  import init, { reading_time } from "./pkg/reading.js";
+  await init();
+  const t = document.getElementById("t");
+  const out = document.getElementById("out");
+  t.addEventListener("input", () => { out.textContent = reading_time(t.value); });
+</script>
+
+$ wasm-pack build --target web
+$ python -m http.server 8000
+# open http://localhost:8000
