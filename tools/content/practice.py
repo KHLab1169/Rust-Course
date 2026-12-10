@@ -15,6 +15,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import tempfile
 
@@ -133,20 +134,30 @@ def planted(sol, bads):
 def python_grader():
     grader = coursepage.load_module(ROOT / "page" / "py" / "grader.py")
 
+    timed_out = []
+
     def timeout(*_):
+        timed_out.append(True)
         raise TimeoutError()
 
     signal.signal(signal.SIGALRM, timeout)
 
     def grade(code, spec):
-        """Test results, or None if the code hangs or crashes the grader."""
+        """Test results, or None if the code is too slow or crashes the grader.
+
+        Code that reaches the time limit is never usable, even when the grader turns the interruption
+        into an ordinary failed test: whether the result came back before the next interruption
+        depended on how busy the machine was (#52), and a learner's tests would crawl on it anyway.
+        """
+        timed_out.clear()
         try:
             signal.setitimer(signal.ITIMER_REAL, 4, 0.3)  # keep interrupting until grading gives up
-            return json.loads(grader.grade(code, json.dumps(spec)))
+            results = json.loads(grader.grade(code, json.dumps(spec)))
         except BaseException:  # noqa: BLE001 - a hang or crash just means "not a usable bug"
             return None
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
+        return None if timed_out else results
 
     return grade
 
@@ -349,6 +360,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("command", choices=["add", "bugs", "mutants"])
     args = parser.parse_args()
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        # The order of a set of strings changes from run to run unless the hash seed is fixed, and with it
+        # whether some versions pass a test (list(set(...)) can come out sorted by chance). Run again with
+        # a fixed seed, so the same code always gives the same data (#52).
+        again = [sys.executable, "-m", "tools.content.practice", args.command]
+        sys.exit(subprocess.run(again, env={**os.environ, "PYTHONHASHSEED": "0"}, cwd=ROOT).returncode)
     content, track1 = coursepage.load_data("content"), coursepage.load_data("track1")
     if args.command == "add":
         cmd_add(content, track1)
