@@ -45,6 +45,8 @@ jobs:
         run: node tools/grade_check.js 8766 1.2c
       - name: Browser smoke test
         run: node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
+      - name: Accessibility (axe finds no serious or critical problems in the main views)
+        run: node tools/a11y_check.js 8766 3.2
       - name: Damaged, hostile or foreign progress files can't break the page or run code
         run: node tools/progress_check.js 8766
       - name: Natural voice (downloads the real files, checks fingerprints, reads a lesson)
