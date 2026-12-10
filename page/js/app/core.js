@@ -3739,7 +3739,7 @@ function pzLeaf(i, next) {
     i.id +
     " " +
     i.t +
-    (done ? " (complete" + (due ? ", review due" : "") + ")" : next ? " (next up)" : "") +
+    (done ? " (complete" + (due ? ", review due" : "") + ")" : next ? " next up" : "") +
     (exs.length ? ". Exercises " + exd + " of " + exs.length : "");
   return (
     '<button type="button" class="' +
@@ -3755,7 +3755,7 @@ function pzLeaf(i, next) {
     '">' +
     '<span class="mk" aria-hidden="true"></span><span class="bx"><span class="id">' +
     esc(i.id) +
-    '</span><span class="tt">' +
+    '</span> <span class="tt">' +
     esc(i.t) +
     "</span>" +
     (exs.length
@@ -3767,7 +3767,7 @@ function pzLeaf(i, next) {
           .join("") +
         "</span>"
       : "") +
-    (next ? '<span class="tag">Next</span>' : "") +
+    (next ? ' <span class="tag">Next</span>' : "") +
     "</span></button>"
   );
 }
@@ -5363,7 +5363,7 @@ function enhanceEditors(root) {
     var tips = document.createElement("p");
     tips.className = "kbd-tips";
     tips.innerHTML =
-      '<span class="fs">Text size <button type="button" data-act="edfs" data-v="-1" aria-label="Smaller code text">A\u2212</button><button type="button" data-act="edfs" data-v="1" aria-label="Larger code text">A+</button></span><span><kbd>' +
+      '<span class="fs">Text size <button type="button" data-act="edfs" data-v="-1" title="Smaller code text"><span aria-hidden="true">A\u2212</span><span class="sr-only">Smaller code text</span></button><button type="button" data-act="edfs" data-v="1" title="Larger code text"><span aria-hidden="true">A+</span><span class="sr-only">Larger code text</span></button></span><span><kbd>' +
       MODK +
       "</kbd>+<kbd>Enter</kbd> open in Playground</span>" +
       (spec ? "<span><kbd>" + MODK + "</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> run tests</span>" : "") +
@@ -5595,7 +5595,7 @@ function buildIdx() {
   });
 }
 function palHtml() {
-  return '<div class="pal-box" role="dialog" aria-modal="true" aria-label="Search the course"><div class="pal-in"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="pal-q" type="text" placeholder="Search lessons and exercises: try \'borrow\', \'trait\' or 4.2" autocomplete="off" spellcheck="false" aria-controls="pal-r"><button type="button" class="pal-x" data-act="palclose">Esc</button></div><ul id="pal-r" role="listbox"></ul><p class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p></div>';
+  return '<div class="pal-box" role="dialog" aria-modal="true" aria-label="Search the course"><div class="pal-in"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="pal-q" type="text" placeholder="Search lessons and exercises: try \'borrow\', \'trait\' or 4.2" autocomplete="off" spellcheck="false" aria-controls="pal-r"><button type="button" class="pal-x" data-act="palclose">Esc</button></div><ul id="pal-r" role="listbox" aria-label="Matching lessons and exercises"></ul><p class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p></div>';
 }
 function palSearch(q) {
   if (!IDX) buildIdx();
