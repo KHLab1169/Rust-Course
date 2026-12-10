@@ -10,7 +10,9 @@ style(code)       -> [{"line": n, "msg": text}]
 import json
 import os
 import re
+import secrets
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -27,7 +29,14 @@ def _run_capped(cmd, cwd, env=None):
     """Run a compiled program for at most RUN_SECONDS, keeping at most MAX_OUTPUT_BYTES of its output.
     Returns (stdout, stderr, returncode, why) where why is "", "timeout" or "too_much"."""
     proc = subprocess.Popen(
-        cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        cmd,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        # Its own process group, so programs it starts can be stopped with it.
+        start_new_session=os.name != "nt",
     )
     kept = {"stdout": bytearray(), "stderr": bytearray()}
     too_much = threading.Event()
@@ -38,7 +47,7 @@ def _run_capped(cmd, cwd, env=None):
             buf += chunk
             if len(kept["stdout"]) + len(kept["stderr"]) > MAX_OUTPUT_BYTES:
                 too_much.set()
-                proc.kill()
+                _stop_all(proc)
                 break
         pipe.close()
 
@@ -50,14 +59,31 @@ def _run_capped(cmd, cwd, env=None):
         proc.wait(timeout=RUN_SECONDS)
     except subprocess.TimeoutExpired:
         why = "timeout"
-        proc.kill()
+        _stop_all(proc)
         proc.wait()
+    _stop_all(proc)  # anything it started and left running, which would also keep the pipes open
     for r in readers:
         r.join(timeout=5)
     if too_much.is_set():
         why = "too_much"
     text = {n: bytes(b[:MAX_OUTPUT_BYTES]).decode("utf-8", "replace") for n, b in kept.items()}
     return text["stdout"], text["stderr"], proc.returncode, why
+
+
+def _stop_all(proc):
+    """Stop the program and every process it started."""
+    if os.name == "nt":
+        if proc.poll() is None:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False)
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass  # the group is gone already
+    try:
+        proc.kill()
+    except OSError:
+        pass
 
 
 def tool(name):
@@ -84,8 +110,27 @@ def fn_name(i, name):
     return f"t{i + 1:02d}_{slug}"
 
 
-def test_module(spec):
-    """The hidden tests, as Rust source to append to the learner's code."""
+# Each hidden test ends by writing a token of its own to stderr, which the test harness doesn't capture.
+# A test counts as passed only if the harness says so and its token arrived: the learner's code can
+# print a fake "test ... ok" line, but it doesn't know the tokens, which are new on every run.
+VERDICT = [
+    "",
+    "    struct GraderVerdict(&'static str, bool);",
+    "    impl Drop for GraderVerdict {",
+    "        fn drop(&mut self) {",
+    "            // Runs when the test returns or panics; the bool says whether it should panic.",
+    "            if std::thread::panicking() == self.1 {",
+    "                use std::io::Write;",
+    '                let _ = writeln!(std::io::stderr(), "\\n{}", self.0);',
+    "            }",
+    "        }",
+    "    }",
+]
+
+
+def test_module(spec, tokens=None):
+    """The hidden tests, as Rust source to append to the learner's code. With tokens ({test function
+    name: token}), each test reports its result with its token (see VERDICT)."""
     parts = [
         "",
         "#[cfg(test)]",
@@ -95,6 +140,8 @@ def test_module(spec):
     ]
     for h in spec.get("prelude", "").splitlines():
         parts.append("    " + h)
+    if tokens:
+        parts += VERDICT
     for i, case in enumerate(spec["cases"]):
         if case.get("forbid"):
             continue
@@ -102,7 +149,13 @@ def test_module(spec):
         parts.append("    #[test]")
         if case.get("attrs"):
             parts.append("    " + case["attrs"])
-        parts.append(f"    fn {fn_name(i, case['name'])}() {{")
+        name = fn_name(i, case["name"])
+        parts.append(f"    fn {name}() {{")
+        if tokens:
+            should_panic = "should_panic" in case.get("attrs", "")
+            parts.append(
+                f'        let _verdict = GraderVerdict("{tokens[name]}", {str(should_panic).lower()});'
+            )
         for line in case["body"].rstrip("\n").split("\n"):
             parts.append("        " + line if line else "")
         parts.append("    }")
@@ -170,15 +223,64 @@ def _assert_detail(text):
     return "Your code panicked: " + text.strip().split("\n")[0], text.strip().split("\n")[1:4]
 
 
-def _strip_comments(code):
-    code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), code, flags=re.S)
-    return re.sub(r"//[^\n]*", "", code)
+# A character literal: 'x', '\n', '\'', '\u{1F600}'. Anything else after a ' is a lifetime or a label.
+CHAR_LITERAL = re.compile(r"'(?:[^'\\\n]|\\(?:u\{[0-9a-fA-F]{1,6}\}|x[0-9a-fA-F]{2}|.))'")
+RAW_STRING = re.compile(r'b?r(#*)"')
+
+
+def _code_only(code):
+    """The code with comments and the contents of string and character literals blanked out (each
+    character becomes a space, newlines stay), so the line structure is kept. The quotes remain, so a
+    pattern can still look for an empty string."""
+    out, i, n = [], 0, len(code)
+
+    def blank(text):
+        return re.sub(r"[^\n]", " ", text)
+
+    while i < n:
+        if code.startswith("//", i):
+            end = code.find("\n", i)
+            end = n if end < 0 else end
+            out.append(blank(code[i:end]))
+            i = end
+        elif code.startswith("/*", i):
+            depth, j = 1, i + 2  # block comments nest in Rust
+            while j < n and depth:
+                if code.startswith("/*", j):
+                    depth, j = depth + 1, j + 2
+                elif code.startswith("*/", j):
+                    depth, j = depth - 1, j + 2
+                else:
+                    j += 1
+            out.append(blank(code[i:j]))
+            i = j
+        elif (raw := RAW_STRING.match(code, i)) and (
+            i == 0 or not (code[i - 1].isalnum() or code[i - 1] == "_")
+        ):
+            close = '"' + raw.group(1)
+            end = code.find(close, raw.end())
+            end = n if end < 0 else end
+            out.append(code[i : raw.end()] + blank(code[raw.end() : end]) + code[end : end + len(close)])
+            i = end + len(close)
+        elif code[i] == '"':
+            j = i + 1
+            while j < n and code[j] != '"':
+                j += 2 if code[j] == "\\" else 1
+            out.append('"' + blank(code[i + 1 : j]) + '"')
+            i = j + 1
+        elif code[i] == "'" and (char := CHAR_LITERAL.match(code, i)):
+            out.append("'" + blank(char.group(0)[1:-1]) + "'")
+            i = char.end()
+        else:
+            out.append(code[i])
+            i += 1
+    return "".join(out)
 
 
 def static_checks(code, spec):
     """Cases with "forbid": [[regex, message], ...] read the source instead of running it
     (the refactoring exercises use them: the behaviour tests run, and these check the clean-up)."""
-    src, out = _strip_comments(code), []
+    src, out = _code_only(code), []
     for case in spec.get("cases", []):
         if not case.get("forbid"):
             continue
@@ -194,11 +296,16 @@ def static_checks(code, spec):
     return out
 
 
-def _parse_run(stdout, spec, n_learner=0):
+def _parse_run(stdout, spec, n_learner=0, tokens=None, stderr=""):
     names = {fn_name(i, c["name"]): c["name"] for i, c in enumerate(spec["cases"]) if not c.get("forbid")}
     status_of = {}
     for m in re.finditer(r"^test grader_tests::(\w+)(?: - should panic)? \.\.\. (ok|FAILED)", stdout, re.M):
         status_of[m.group(1)] = m.group(2) == "ok"
+    if tokens is not None:
+        reported = set(stderr.split())
+        for fn in list(status_of):
+            if status_of[fn] and tokens.get(fn) not in reported:
+                del status_of[fn]  # "ok" without the test's token: not from the test, so it didn't finish
     blocks = {}
     for m in re.finditer(
         r"^---- grader_tests::(\w+) stdout ----\n(.*?)(?=^---- grader_tests::|^failures:\s*$|\Z)",
@@ -255,8 +362,9 @@ def _parse_run(stdout, spec, n_learner=0):
     return tests
 
 
-def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
-    """Compile source as a test binary and run it. Returns (error_dict or None, stdout)."""
+def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to, with_stderr=False):
+    """Compile source as a test binary and run it. Returns (error_dict or None, stdout), plus stderr
+    with with_stderr."""
     src = os.path.join(tmp, "exercise.rs")
     with open(src, "w", encoding="utf-8") as f:
         f.write(source)
@@ -280,7 +388,8 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
     try:
         cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
     except subprocess.TimeoutExpired:
-        return {"error": "Compiling took over 2 minutes and was stopped.", "tests": None}, ""
+        failed = {"error": "Compiling took over 2 minutes and was stopped.", "tests": None}
+        return (failed, "", "") if with_stderr else (failed, "")
     errs = [
         d
         for d in _diagnostics(cp.stderr)
@@ -296,15 +405,17 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to):
             or cp.stderr[-2000:]
         )
         line = _primary_line(mine[0]) - n_learner_from if mine else 0
-        return {"error": text, "errline": line, "tests": None, "compile": True, "yours": bool(mine)}, ""
-    out, _, _, why = _run_capped(
+        failed = {"error": text, "errline": line, "tests": None, "compile": True, "yours": bool(mine)}
+        return (failed, "", "") if with_stderr else (failed, "")
+    os.remove(src)  # the hidden tests' tokens are in it; the learner's code runs next
+    out, err, _, why = _run_capped(
         [exe, "--test-threads=1", "--color", "never"], tmp, dict(os.environ, RUST_BACKTRACE="0")
     )
     if why == "timeout":
         out += f"\n[stopped after {RUN_SECONDS} seconds]"
     elif why == "too_much":
         out += "\n" + TOO_MUCH
-    return None, out
+    return (None, out, err) if with_stderr else (None, out)
 
 
 def _learner_results(stdout):
@@ -370,7 +481,14 @@ def grade(code, spec, workdir=None):
             return grade_mutation(code, spec, rustc, tmp)
         learner = code.rstrip("\n") + "\n"
         n_learner = learner.count("\n")
-        err, out = _build_and_run(rustc, tmp, learner + test_module(spec), 0, n_learner)
+        tokens = {
+            fn_name(i, case["name"]): secrets.token_hex(16)
+            for i, case in enumerate(spec["cases"])
+            if not case.get("forbid")
+        }
+        err, out, stderr = _build_and_run(
+            rustc, tmp, learner + test_module(spec, tokens), 0, n_learner, with_stderr=True
+        )
         if err:
             text = err.get("error", "")
             if err.get("compile") and not err.get("yours"):
@@ -382,7 +500,8 @@ def grade(code, spec, workdir=None):
                 text = "Your code doesn't compile yet.\n\n" + text
             err["error"] = text
             return err
-        return {"tests": _parse_run(out, spec, n_learner) + static_checks(code, spec), "error": ""}
+        tests = _parse_run(out, spec, n_learner, tokens, stderr)
+        return {"tests": tests + static_checks(code, spec), "error": ""}
     finally:
         if not workdir:
             shutil.rmtree(tmp, ignore_errors=True)

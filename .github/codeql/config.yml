@@ -1,0 +1,10 @@
+# What CodeQL scans: the course's own source. Vendored files (Pyodide, highlight.js, fonts) and the
+# generated pages are left out; they are built from page/ and tools/, which are scanned.
+paths-ignore:
+  - pyodide
+  - vendor
+  - page/vendor
+  - node_modules
+  - build
+  - index.html
+  - py-worker.js
