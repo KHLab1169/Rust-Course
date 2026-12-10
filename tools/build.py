@@ -4,7 +4,7 @@
 
 Renders page/template.html.j2 (settings in page/course.json) to build/page.html, the page that is
 published online, then writes index.html, the offline copy with fonts and highlight.js stored locally.
-For the Python course it also writes py-worker.js, with the grader from page/py/grader.py.
+For the Python course it also writes py-worker.js, with page/py/grader.py and page/py/pro_notes.py.
 """
 
 import json
@@ -58,13 +58,13 @@ def render() -> str:
 
 
 def worker() -> None:
-    """py-worker.js, the web worker that runs Python: page/worker/py-worker.js with the grader inserted."""
-    template = (PAGE / "worker" / "py-worker.js").read_text(encoding="utf-8")
-    grader = (PAGE / "py" / "grader.py").read_text(encoding="utf-8")
-    assert template.count("__GRADER_SOURCE__") == 1
-    (ROOT / "py-worker.js").write_text(
-        template.replace("__GRADER_SOURCE__", json.dumps(grader)), encoding="utf-8"
-    )
+    """py-worker.js, the web worker that runs Python: page/worker/py-worker.js with the grader and
+    pro_notes inserted."""
+    text = (PAGE / "worker" / "py-worker.js").read_text(encoding="utf-8")
+    for marker, name in (("__GRADER_SOURCE__", "grader.py"), ("__PRO_NOTES_SOURCE__", "pro_notes.py")):
+        assert text.count(marker) == 1
+        text = text.replace(marker, json.dumps((PAGE / "py" / name).read_text(encoding="utf-8")))
+    (ROOT / "py-worker.js").write_text(text, encoding="utf-8")
 
 
 def main() -> None:
