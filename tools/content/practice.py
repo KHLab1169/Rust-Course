@@ -214,7 +214,8 @@ def write_bugs(content, language):
 def write_mutants(content, language):
     """Set each exercise's "mutants": up to MUTANTS_PER_EXERCISE buggy versions, hand-written wrong
     answers first, then (Python) mutations of the model answer that some tests catch."""
-    specs, answers, mutants = content["grade"], model_answers(content), {}
+    specs, answers = content["grade"], model_answers(content)
+    mutants: dict[str, list[str]] = {}
 
     def normalised(code):
         return "\n".join(line.rstrip() for line in code.strip().split("\n"))

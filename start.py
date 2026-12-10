@@ -19,6 +19,7 @@ import os
 import sys
 import threading
 import webbrowser
+from typing import Any
 
 import courseapp  # next to this file; Python looks in the script's own folder first
 import rsgrade
@@ -44,26 +45,26 @@ class RustCourseHandler(courseapp.CourseHandler):
         ("POST", "/api/run"): "post_run",
     }
 
-    def get_rust(self):
+    def get_rust(self) -> courseapp.Reply:
         """Whether Rust is installed, and its version."""
         return 200, rsgrade.status()
 
-    def post_grade(self):
+    def post_grade(self) -> courseapp.Reply:
         code, spec = self.read_code(needs_spec=True)
         with COMPILING:
             return 200, rsgrade.grade(code, spec)
 
-    def post_style(self):
+    def post_style(self) -> courseapp.Reply:
         code, spec = self.read_code(needs_spec=True)
         with COMPILING:
             return 200, {"notes": rsgrade.style_for(code, spec)}
 
-    def post_run(self):
+    def post_run(self) -> courseapp.Reply:
         code, _ = self.read_code(needs_spec=False)
         with COMPILING:
             return 200, rsgrade.run(code)
 
-    def read_code(self, needs_spec):
+    def read_code(self, needs_spec: bool) -> tuple[str, Any]:
         """(code, spec) from the request. Only the course page may ask this computer to compile:
         read_json() refuses requests from other websites."""
         request = self.read_json(MAX_CODE_REQUEST_BYTES)
@@ -77,7 +78,7 @@ class RustCourseHandler(courseapp.CourseHandler):
         return code, spec
 
 
-def parse_args(argv=None):
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=f"Start the {NAME} at http://127.0.0.1:{PORT}/")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--stop", action="store_true", help="stop a course started from the app menu")
@@ -89,7 +90,7 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.stop:
         if courseapp.PidFile(HERE).stop_server(PORT):
@@ -125,7 +126,7 @@ def main(argv=None):
     return 0
 
 
-def port_busy(open_browser=True):
+def port_busy(open_browser: bool = True) -> int:
     """Explain why the course can't start: its port is taken. Usually that's another copy of the
     course, often an older version still running after a new one was installed."""
     url = f"http://127.0.0.1:{PORT}/"

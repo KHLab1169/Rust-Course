@@ -524,7 +524,7 @@ def print_report(course, found, code_of, show_lines):
         for r in allowed:
             print(f"  {r['lesson']:6} {r['item']:28} {r['concept']}: {r['allowed']}")
         print()
-    by_item = {}
+    by_item: dict[tuple[str, str], list[str]] = {}
     for r in early:
         by_item.setdefault((r["lesson"], r["item"]), []).append(
             f"{r['concept']} (introduced {r['introduced']})"

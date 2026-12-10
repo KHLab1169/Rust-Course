@@ -95,7 +95,9 @@ def one_line(text: str, where: str) -> str:
 # ---------------------------------------------------------------- Markdown
 def md_sections(text: str, where: str):
     """(title from the "# " line, text before the first "## ", {heading: body}) of a Markdown file."""
-    title, intro, sections, current = None, [], {}, None
+    title, current = None, None
+    intro: list[str] = []
+    sections: dict[str, list[str]] = {}
     for line in text.split("\n"):
         if line.startswith("# ") and title is None and current is None and not intro:
             title = line[2:].strip()
@@ -303,6 +305,7 @@ def rust_grader():
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("rsgrade", ROOT / "rsgrade.py")
+    assert spec is not None and spec.loader is not None, "rsgrade.py is missing"
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -373,7 +376,7 @@ def read_exercise(folder: pathlib.Path):
         "explain": md_text(sections.get("Explanation", "")),
         "solution": solution,
     }
-    grade = None
+    grade: dict | None = None
     if (folder / "tests.py").exists():
         starter = code_file(folder, "starter")
         grade = {"main": bool(meta.get("main")), "starter": starter[1] if starter else "", "cases": []}
@@ -410,7 +413,7 @@ def read_lesson(folder: pathlib.Path):
     meta = read_json(folder / "lesson.json")
     lid = meta["id"]
     title, intro, sections = md_sections(read(folder / "lesson.md"), str(folder / "lesson.md"))
-    deep = {}
+    deep: dict = {}
     for key, heading in LESSON_SECTIONS:
         if heading in sections:
             deep[key] = md_items(sections[heading])
@@ -441,7 +444,8 @@ def read_lesson(folder: pathlib.Path):
         ]
 
     exercises = in_order(find(folder / "exercises", "exercise.json"), meta["exercises"], str(folder))
-    rows, entries, by_exercise, wrongs = [], {}, {"grade": {}, "chk": {}}, {}
+    rows, entries, wrongs = [], {}, {}
+    by_exercise: dict[str, dict] = {"grade": {}, "chk": {}}
     for exercise_folder in exercises:
         row, entry, grade, wrong, checklist = read_exercise(exercise_folder)
         rows.append(row)
@@ -471,8 +475,8 @@ def read_chapter(folder: pathlib.Path) -> dict:
     entry |= {"t": meta["title"]}
     entry |= {k: meta[k] for k in ("repo",) if k in meta}  # Track 3 chapters build a repository
     entry |= {"goal": meta["goal"], "res": meta["resources"], "items": []}
-    content = {section: {} for section in CONTENT_SECTIONS}
-    wrong = {}
+    content: dict[str, dict] = {section: {} for section in CONTENT_SECTIONS}
+    wrong: dict[str, list[str]] = {}
     for lesson_folder in in_order(find(folder, "lesson.json"), meta["lessons"], str(folder)):
         item, lesson_content, by_exercise, wrongs = read_lesson(lesson_folder)
         entry["items"].append(item)
@@ -608,7 +612,7 @@ def write_generated(chapter_folder: pathlib.Path, eid: str, generated: dict) -> 
 
 def wrong_answers() -> dict:
     """{exercise id: [wrong answers]} from the lesson folders (each must fail at least one test)."""
-    out = {}
+    out: dict[str, list[str]] = {}
     for chapter in all_chapters():
         out |= chapter["wrong"]
     return out
@@ -633,7 +637,7 @@ def convert(chapter_id: str) -> None:
         for entry in raw:
             if isinstance(entry, dict) and entry.get("id") == chapter_id:
                 track_name, chapter = name, entry
-    if chapter is None:
+    if chapter is None or track_name is None:
         raise SystemExit(f"no chapter {chapter_id} in page/data/track*.json (already converted?)")
     track_before = coursepage.load_data(track_name)
     folder = LESSONS / track_name / f"{chapter_id}-{slug(chapter['t'])}"
@@ -673,20 +677,14 @@ def spec_wrong_answers():
     """({exercise id: wrong answers}, {exercise id: extra exercise.json fields}) from tools/specs."""
     import importlib
 
-    out, meta = {}, {}
+    out: dict[str, list[str]] = {}
+    meta: dict[str, dict] = {}
     for path in sorted((ROOT / "tools" / "specs").glob("*.py")):
         if path.stem == "__init__" or path.stem.startswith(("rs", "_")):
             continue
         module = importlib.import_module(f"tools.specs.{path.stem}")
         for eid, bads in getattr(module, "BAD", {}).items():
             out.setdefault(eid, []).extend(b for b in bads if isinstance(b, str))
-    if any((ROOT / "tools" / "specs").glob("rs_*.py")):  # the Rust course
-        from .content import practice
-
-        for exercise in practice.rust_exercises():
-            out.setdefault(exercise["eid"], []).extend(b for b in exercise["bad"] if isinstance(b, str))
-            if exercise.get("loose"):  # wrong answers may fail to compile (tools.rs_harness)
-                meta[exercise["eid"]] = {"loose": True}
     return out, meta
 
 

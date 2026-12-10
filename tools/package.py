@@ -148,7 +148,8 @@ def check(archive: pathlib.Path, course: dict) -> None:
             deadline = time.monotonic() + 20
             while port_free(port):
                 if server.poll() is not None or time.monotonic() > deadline:
-                    raise SystemExit(f"The packaged course didn't start:\n{server.stdout.read()}")
+                    output = server.stdout.read() if server.stdout else ""
+                    raise SystemExit(f"The packaged course didn't start:\n{output}")
                 time.sleep(0.2)
             status, page = get(port, "/index.html")
             if status != 200 or not page[:100].lower().startswith(b"<!doctype html>"):
