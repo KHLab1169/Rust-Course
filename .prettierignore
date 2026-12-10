@@ -10,3 +10,8 @@ pyodide/
 py-worker.js
 *.md
 node_modules/
+# Lesson folders: figures and code (YAML too) go into the page exactly as written, and generated.json
+# comes from the tools.
+lessons/**/*.html
+lessons/**/*.yaml
+lessons/**/generated.json
