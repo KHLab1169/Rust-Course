@@ -1,4 +1,5 @@
 """Exercise specs: for each exercise, its tests, model answer, starter and wrong answers that must fail.
 
-Checked by `python -m tools.rs_harness tools/specs/<file>.py`.
+Neither course keeps any here any more: every exercise is a folder in lessons/ (see lessons/README.md).
+The package stays because tools/content/practice.py, which both courses share, imports it.
 """

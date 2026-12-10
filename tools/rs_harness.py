@@ -1,23 +1,51 @@
 """Check autograded Rust exercises: the solution passes, every wrong answer fails,
 the starter compiles against the tests, and the solution has no style notes. Exit code 1 on problems.
 
-usage: uv run python -m tools.rs_harness tools/specs/rs_practice1.py [more spec files]
+usage: uv run python -m tools.rs_harness                 # every exercise in lessons/
+       uv run python -m tools.rs_harness 3.5x 4.2c       # only these exercises
 """
 
-import importlib
+import argparse
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from . import coursepage, rspec
+from . import coursepage, lessons
 
 # rsgrade.py sits at the repository root because the local server (start.py) uses it too.
 rsgrade = coursepage.load_module(coursepage.ROOT / "rsgrade.py")
 
 
-def load(name):
-    """Import tools/specs/<name>.py; each spec adds its exercises to rspec.EXERCISES as it runs."""
-    importlib.import_module(f"tools.specs.{name}")
+def exercises(only=None):
+    """Every autograded exercise (or the ones named), from the lesson folders: {"eid", "spec" (the grader
+    spec the page uses), "solution", "bad" (the wrong answers), "starter", "loose"}."""
+    content = coursepage.load_data("content")
+    solutions = {
+        eid: entry["solution"]
+        for lesson in content["lessons"].values()
+        for eid, entry in (lesson.get("exercises") or {}).items()
+    }
+    wrong, folders = lessons.wrong_answers(), lessons.exercise_folders()
+    out = []
+    for eid, spec in content["grade"].items():
+        if only and eid not in only:
+            continue
+        meta = lessons.read_json(folders[eid] / "exercise.json") if eid in folders else {}
+        out.append(
+            {
+                "eid": eid,
+                "spec": spec,
+                "solution": solutions[eid],
+                "bad": wrong.get(eid, []),
+                "starter": spec["starter"],
+                "loose": bool(meta.get("loose")),  # wrong answers may fail to compile (refactoring)
+            }
+        )
+    if only and len(out) != len(set(only)):
+        raise SystemExit(
+            f"no graded exercise called {', '.join(sorted(set(only) - {e['eid'] for e in out}))}"
+        )
+    return out
 
 
 def check(e):
@@ -48,11 +76,12 @@ def check(e):
 
 
 def main():
-    for path in sys.argv[1:]:
-        load(os.path.splitext(os.path.basename(path))[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("exercise", nargs="*", help="exercise ids (default: all)")
+    args = parser.parse_args()
     ok = True
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        for eid, n, msgs in pool.map(check, rspec.EXERCISES):
+        for eid, n, msgs in pool.map(check, exercises(args.exercise)):
             print(f"{eid}: {n} tests " + ("ok" if not msgs else "\n   " + "\n   ".join(msgs)))
             ok = ok and not msgs
     print("ALL GOOD" if ok else "PROBLEMS")
