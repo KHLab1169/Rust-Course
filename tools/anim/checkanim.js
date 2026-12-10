@@ -1,4 +1,5 @@
 // usage: node checkanim.js file.html lid1,lid2,...|ALL  -> reports actors that leave the stage or overlap, per step
+/* global ANIM -- the page's animation registry, used inside page.evaluate() */
 const { chromium } = require("playwright");
 (async () => {
   const [file, lids] = process.argv.slice(2);

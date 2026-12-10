@@ -6,9 +6,6 @@
   var Cm = function (s) {
     return '<span class="c">' + s + "</span>";
   };
-  var C = function (s) {
-    return "<code>" + s + "</code>";
-  };
   var F = ANIM.flow,
     CF = ANIM.codeflow;
   var Q = function (q, opts, why) {

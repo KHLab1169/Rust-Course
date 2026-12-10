@@ -1,4 +1,5 @@
 // usage: node snapsteps.js file.html lid1,lid2,... outdir [width] [scheme]  -> one PNG per caption step of each animation
+/* global ANIM -- the page's animation registry, used inside page.evaluate() */
 const { chromium } = require("playwright");
 (async () => {
   const [file, lids, outdir, w, scheme] = process.argv.slice(2);

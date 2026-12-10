@@ -19,8 +19,8 @@ jobs:
           cache: npm
       - name: Install tools
         run: uv sync --locked && npm ci
-      - name: Formatting (Ruff for Python, Prettier for JS and CSS)
-        run: uv run ruff format --check . && uv run ruff check . && npx prettier --check .
+      - name: Formatting and lint (Ruff for Python, Prettier and ESLint for JS)
+        run: uv run ruff format --check . && uv run ruff check . && npx prettier --check . && npx eslint .
       - name: index.html is built from page/
         run: uv run python -m tools.build && git diff --exit-code -- index.html
       - name: Generated data is current (practice bugs and mutants, derived.json)
