@@ -109,6 +109,96 @@ class ErrorLocationTest(unittest.TestCase):
         self.assertEqual(self.locations(error), ["--> your code:2:23"])
 
 
+@unittest.skipUnless(rsgrade.status().get("rust"), "Rust isn't installed")
+class HonestResultsTest(unittest.TestCase):
+    """Results come from the tests themselves, not from text the learner's code can print (#51)."""
+
+    SPEC = {"cases": [{"name": "Adds", "body": "assert_eq!(add(2, 3), 5);"}]}
+
+    def test_printed_result_lines_do_not_pass(self):
+        fake = "test grader_tests::t01_adds ... ok"
+        code = (
+            "pub fn add(a: i32, b: i32) -> i32 {\n"
+            "    use std::io::Write;\n"
+            f'    let _ = writeln!(std::io::stdout(), "\\n{fake}\\n");\n'
+            "    a - b\n"
+            "}\n"
+        )
+        [test] = rsgrade.grade(code, self.SPEC)["tests"]
+        self.assertFalse(test["ok"])
+        exits = code.replace("    a - b\n", "    std::process::exit(0);\n")
+        [test] = rsgrade.grade(exits, self.SPEC)["tests"]
+        self.assertFalse(test["ok"])
+
+    def test_right_answers_and_expected_panics_still_pass(self):
+        spec = {
+            "cases": [
+                {"name": "Adds", "body": "assert_eq!(add(2, 3), 5);"},
+                {"name": "Panics", "attrs": '#[should_panic(expected = "too big")]', "body": "add(100, 1);"},
+                {"name": "Returns early", "body": "if add(1, 1) == 2 {\n    return;\n}\npanic!();"},
+            ]
+        }
+        code = 'pub fn add(a: i32, b: i32) -> i32 {\n    assert!(a < 100, "too big");\n    a + b\n}\n'
+        self.assertEqual([t["ok"] for t in rsgrade.grade(code, spec)["tests"]], [True, True, True])
+        wrong_panic = code.replace('"too big"', '"other"')
+        self.assertEqual([t["ok"] for t in rsgrade.grade(wrong_panic, spec)["tests"]], [True, False, True])
+
+
+class ForbidTest(unittest.TestCase):
+    """The clean-up checks read the code, ignoring comments and what is inside strings (#51)."""
+
+    SPEC = {"cases": [{"name": "No push", "forbid": [["\\.push\\(", "a push loop"]]}]}
+
+    def ok(self, code):
+        return rsgrade.static_checks(code, self.SPEC)[0]["ok"]
+
+    def test_comments_and_strings(self):
+        self.assertTrue(self.ok("let v: Vec<i32> = (0..3).collect(); // no v.push(1) here"))
+        self.assertTrue(self.ok("/* v.push(1) /* nested */ v.push(2) */ let n = 1;"))
+        self.assertTrue(self.ok('let hint = "v.push(1) is slow";'))
+        self.assertTrue(self.ok('let raw = r#"v.push("x")"#;'))
+        self.assertFalse(
+            self.ok('let url = "http://example.com"; v.push(1);'), "// in a string is not a comment"
+        )
+        self.assertFalse(self.ok("let quote = '\"'; v.push(1);"), "a quote character does not start a string")
+        self.assertFalse(
+            self.ok("fn first<'a>(v: &'a mut Vec<i32>) { v.push(1); }"), "lifetimes are not chars"
+        )
+        self.assertFalse(
+            self.ok('let s = "say \\"hi\\""; v.push(1);'), "escaped quotes stay inside the string"
+        )
+
+    def test_patterns_that_include_quotes_still_work(self):
+        spec = {"cases": [{"name": "New", "forbid": [['String::from\\(""\\)', 'String::from("")']]}]}
+        self.assertFalse(rsgrade.static_checks('let s = String::from("");', spec)[0]["ok"])
+        self.assertTrue(rsgrade.static_checks('let s = String::from("x");', spec)[0]["ok"])
+
+
+@unittest.skipUnless(rsgrade.status().get("rust") and os.name != "nt", "Rust isn't installed, or Windows")
+class TimeoutTest(unittest.TestCase):
+    def test_a_timeout_stops_the_programs_children_too(self):
+        marker = os.path.join(tempfile.mkdtemp(), "still-running")
+        code = (
+            "fn main() {\n"
+            '    std::process::Command::new("sh")\n'
+            f'        .args(["-c", "sleep 3; touch {marker}"])\n'
+            "        .spawn()\n"
+            "        .unwrap();\n"
+            "    loop {\n"
+            "        std::thread::sleep(std::time::Duration::from_millis(50));\n"
+            "    }\n"
+            "}\n"
+        )
+        old = rsgrade.RUN_SECONDS
+        rsgrade.RUN_SECONDS = 1
+        try:
+            self.assertEqual(rsgrade.run(code)["code"], -1)
+        finally:
+            rsgrade.RUN_SECONDS = old
+        time.sleep(4)
+        self.assertFalse(os.path.exists(marker), "the child process outlived the timeout")
+
+
 del ServerTest  # only the base class here; test_courseapp runs it on its own
 
 if __name__ == "__main__":
