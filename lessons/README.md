@@ -248,8 +248,9 @@ learner's program, with the learner's names in scope plus:
 | `capture(f, *args, stdin="")` | call `f` and return what it printed |
 | `rerun(stdin="", argv=None, source=None)` | run the program again and return what it printed |
 
-Write the body with four-space
-indentation, and use a failing `assert` with a message the learner can act on.
+A body can also `from pro_notes import pro_notes` (`page/py/pro_notes.py`, the "How a pro writes it"
+notes): the refactoring exercises check that the learner's code no longer gets certain notes. Write the
+body with four-space indentation, and use a failing `assert` with a message the learner can act on.
 
 ### tests.rs (Rust course)
 
