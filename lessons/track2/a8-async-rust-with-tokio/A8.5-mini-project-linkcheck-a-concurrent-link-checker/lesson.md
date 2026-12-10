@@ -20,7 +20,7 @@ Shutdown is a **cooperative** affair in async Rust: a task cannot be stopped fro
 
 ## Common mistakes
 
-**Acquiring the permit outside the spawned task.** The loop then waits before spawning and the JoinSet never holds more than one finished batch; acquire inside the task and keep the guard alive for the whole check.
+**Letting the permit go too early.** `let _ = sem.acquire().await` drops the permit at once, and a permit dropped before the check ends frees its place while the request is still running; either way more checks run than the limit allows. Bind it to a name (`let _permit = ...`) and keep it alive for the whole check. Where to acquire is a choice, not a mistake: inside the task (as here) spawns every task at once and lets the permits decide how many run, while acquiring before `spawn` and moving the permit in, as Tokio's own documentation does for incoming requests, also caps how many tasks exist at all, which matters for very long lists.
 
 **No timeout per request.** One server that never answers keeps the whole run open.
 
