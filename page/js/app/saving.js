@@ -85,7 +85,7 @@ async function resetProgress() {
         headers: { "Content-Type": "application/json" },
         body: diskBody(),
       });
-    if (cloudDoc) await pushToCloud();
+    if (CLOUD.doc) await pushToCloud();
   } catch (e) {}
   location.reload();
 }
@@ -278,10 +278,10 @@ async function initCloud() {
       setSync("local");
       return;
     }
-    cloudDb = caps[0];
-    cloudUserId = id;
-    cloudDoc = caps[0].doc("data/users/" + id + "/rust1");
-    var snap = await withTimeout(cloudDoc.get(), 10000);
+    CLOUD.db = caps[0];
+    CLOUD.userId = id;
+    CLOUD.doc = caps[0].doc("data/users/" + id + "/rust1");
+    var snap = await withTimeout(CLOUD.doc.get(), 10000);
     if (snap.exists) {
       var d = snap.data();
       if ((d.ts || 0) > PROGRESS.ts) {

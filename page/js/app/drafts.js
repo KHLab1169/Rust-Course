@@ -2,9 +2,7 @@
    and loaded back. Part of the app's shared scope: course.json sets the order. */
 /* ================= code drafts ================= */
 var CODEKEY = "rscc.code",
-  CODE = {},
-  cloudDb = null,
-  cloudUserId = null;
+  CODE = {};
 try {
   CODE = cleanCode(JSON.parse(localStorage.getItem(CODEKEY) || "{}"));
 } catch (e) {
@@ -16,11 +14,11 @@ function codeSave(eid, val) {
   try {
     localStorage.setItem(CODEKEY, JSON.stringify(CODE));
   } catch (e) {}
-  if (cloudDb && cloudUserId) {
+  if (CLOUD.db && CLOUD.userId) {
     clearTimeout(codeTimers[eid]);
     codeTimers[eid] = setTimeout(function () {
-      cloudDb
-        .collection("data/users/" + cloudUserId)
+      CLOUD.db
+        .collection("data/users/" + CLOUD.userId)
         .doc("code_" + eid)
         .set({ c: val, ts: Date.now() })
         .catch(function () {});
@@ -28,9 +26,9 @@ function codeSave(eid, val) {
   }
 }
 function codeLoadRemote(eid, ta) {
-  if (!cloudDb || !cloudUserId || CODE[eid] != null) return;
-  cloudDb
-    .collection("data/users/" + cloudUserId)
+  if (!CLOUD.db || !CLOUD.userId || CODE[eid] != null) return;
+  CLOUD.db
+    .collection("data/users/" + CLOUD.userId)
     .doc("code_" + eid)
     .get()
     .then(function (s) {

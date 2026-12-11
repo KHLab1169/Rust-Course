@@ -543,11 +543,20 @@ function migrateV1(o) {
   PROGRESS.migA = today();
   return true;
 }
-var cloudDoc = null,
-  FILE_SAVER = null,
-  cloudPushing = false,
-  cloudPushAgain = false,
-  cloudSaveTimer = null;
+// Saving to the learner's account, when the page runs where one is offered (initCloud() fills this
+// in; offline, doc stays null and nothing here is used).
+var CLOUD = {
+  doc: null, // the account's copy of PROGRESS
+  db: null, // the account's storage, where code drafts go too (drafts.js)
+  userId: null,
+  // Saves come quickly while the learner works, so save() waits for a pause (saveTimer) and
+  // pushToCloud() sends one copy at a time: a save that arrives while one is on its way sets
+  // pushAgain, so the latest progress is always the last one sent.
+  pushing: false,
+  pushAgain: false,
+  saveTimer: null,
+};
+var FILE_SAVER = null;
 // Curriculum items shown open. (Named openItems: a global called open replaced the browser's window.open.)
 var openItems = new Set();
 var firstNext = nextItem();
@@ -576,29 +585,29 @@ function save() {
     localStorage.setItem(KEY, JSON.stringify(PROGRESS));
   } catch (e) {}
   if (typeof DISK !== "undefined" && DISK) diskSoon();
-  if (cloudDoc) {
+  if (CLOUD.doc) {
     setSync("syncing");
-    clearTimeout(cloudSaveTimer);
-    cloudSaveTimer = setTimeout(pushToCloud, 700);
+    clearTimeout(CLOUD.saveTimer);
+    CLOUD.saveTimer = setTimeout(pushToCloud, 700);
   }
 }
 async function pushToCloud() {
-  if (!cloudDoc) return;
-  if (cloudPushing) {
-    cloudPushAgain = true;
+  if (!CLOUD.doc) return;
+  if (CLOUD.pushing) {
+    CLOUD.pushAgain = true;
     return;
   }
-  cloudPushing = true;
+  CLOUD.pushing = true;
   try {
     do {
-      cloudPushAgain = false;
-      await cloudDoc.set(JSON.parse(JSON.stringify(PROGRESS)));
-    } while (cloudPushAgain);
+      CLOUD.pushAgain = false;
+      await CLOUD.doc.set(JSON.parse(JSON.stringify(PROGRESS)));
+    } while (CLOUD.pushAgain);
     setSync("cloud");
   } catch (e) {
     setSync("error");
   }
-  cloudPushing = false;
+  CLOUD.pushing = false;
 }
 function countActivity(n) {
   var t = today();
