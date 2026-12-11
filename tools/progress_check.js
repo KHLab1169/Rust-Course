@@ -12,10 +12,10 @@ const port = Number(process.argv[2]);
 const course = JSON.parse(fs.readFileSync("page/course.json", "utf8"));
 const app = course.language === "rs" ? "rust-course" : "python-course";
 const other = app === "rust-course" ? "python-course" : "rust-course";
-// The localStorage key the page keeps its progress under.
-const coreJs = fs.readFileSync("page/js/app/core.js", "utf8");
-const key = coreJs.match(/^var KEY = "([^"]+)";/m)[1];
-const codeKey = coreJs.match(/^var CODEKEY = "([^"]+)"/m)[1];
+// The localStorage keys the page keeps its progress and code drafts under, read from the app's files.
+const appJs = course.app.map((name) => fs.readFileSync(`page/js/app/${name}.js`, "utf8")).join("\n");
+const key = appJs.match(/^var KEY = "([^"]+)";/m)[1];
+const codeKey = appJs.match(/^var CODEKEY = "([^"]+)"/m)[1];
 const firstLesson = "1.1";
 // A value that runs script if the page ever puts it into HTML unescaped.
 const ATTACK = '"><img src=x onerror="window.__ran=(window.__ran||[]).concat(1)">';
