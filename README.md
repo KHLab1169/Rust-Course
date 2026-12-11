@@ -156,7 +156,7 @@ The page is built from the files in `page/` by one script, `tools/build.py`, usi
 | `page/template.html.j2` | The page skeleton: head, top bar, and where each part goes |
 | `page/course.json` | Settings: title, language, which style, app and animation files to load |
 | `page/css/*.css` | Styles, one file per area (theme, Rust colours, map, animations, display settings...) |
-| `page/js/app/*.js` | The app: `core.js` (views, lessons, exercises), `flashcards.js` (flashcards and mistakes), `deep-lessons.js` (expanded lesson text), `calm.js` (Today, Review, Progress, display menu), `pro-rules.js` and `pro.js` (idiom notes), `more.js` (write the tests, listen, interview) |
+| `page/js/app/*.js` | The app: `core.js` (views, lessons, exercises), the exercise extras after it (`sync-and-typing.js`, `editor-help.js`, `lesson-checks.js`, `weekly-report.js`, `stuck-and-focus.js`, `downloads.js`, `try-it.js`, `exercise-events.js`), `flashcards.js` (flashcards and mistakes), `deep-lessons.js` (expanded lesson text), `calm.js` (Today, Review, Progress, display menu), `pro-rules.js` and `pro.js` (idiom notes), `more.js` (write the tests, listen, interview) |
 | `page/js/anim/*.js` | The animation player and the course's animations |
 | `page/data/*.json` | The course itself: `content.json` (lessons, examples, quizzes, exercises and their tests), `track1-3.json` (lesson lists), `derived.json` (worked out by `derive.py`) |
 

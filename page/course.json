@@ -16,7 +16,23 @@
     "anim",
     "errhelp"
   ],
-  "app": ["core", "flashcards", "deep-lessons", "calm", "pro-rules", "pro", "more"],
+  "app": [
+    "core",
+    "sync-and-typing",
+    "editor-help",
+    "lesson-checks",
+    "weekly-report",
+    "stuck-and-focus",
+    "downloads",
+    "try-it",
+    "exercise-events",
+    "flashcards",
+    "deep-lessons",
+    "calm",
+    "pro-rules",
+    "pro",
+    "more"
+  ],
   "animations": ["player", "story", "divmod", "anims-rs", "stories-rs", "stories-rs2", "stories-rs3"],
   "python_files": []
 }
