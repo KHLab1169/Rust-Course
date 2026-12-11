@@ -14943,6 +14943,11 @@ ERRHELP.add([
 (function () {
 "use strict";
 var DERIVED = courseData("derived");
+/* The app's core, which every later file builds on: the course data, small helpers, the saved
+   progress (S, and cleanState(), which checks progress read from outside), and values derived
+   from it: points, streaks, the plan's projection, reviews due. The other parts of the app follow
+   in the order course.json lists them; they all share one scope. */
+
 /* Course data lives in JSON blocks the build puts in the page (page/data/*.json). */
 function courseData(name) {
   return JSON.parse(document.getElementById("course-" + name).textContent);
@@ -15742,7 +15747,9 @@ function reminders() {
   }
   return out;
 }
-
+/* The main views and the blocks a lesson is made of: the home view with this week's panel, the
+   curriculum, and inside a lesson its examples, hints, code skeletons, quick-check summary and
+   recaps. Part of the app's shared scope: course.json sets the order. */
 /* ---------- views ---------- */
 function bar(p) {
   return '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>';
@@ -16594,7 +16601,9 @@ function viewCurriculum() {
     (mods || '<p class="muted">No lessons at this level in this track.</p>')
   );
 }
-
+/* The study plan: sessions planned on the learner's chosen days, the schedule editor and plan
+   panel, and the calendar file (.ics) with reminders. Part of the app's shared scope: course.json
+   sets the order. */
 function firstStudyDate() {
   var d = S.startDate > today() ? S.startDate : today();
   for (var i = 0; i < 14; i++) {
@@ -16925,7 +16934,9 @@ function planPanel() {
     "</section>"
   );
 }
-
+/* The Python runner: Pyodide in a web worker, or in the page when a worker can't start. pyCall()
+   sends it code and waits for the answer; pyReset() starts it again. Part of the app's shared
+   scope: course.json sets the order. */
 /* ================= Python runner (Pyodide in a worker) ================= */
 var PY = { w: null, ready: null, seq: 0, pending: {}, failed: false, status: "" };
 /* RUNTIME:BEGIN */
@@ -17087,7 +17098,8 @@ function pyCall(msg, ms) {
     });
   });
 }
-
+/* Code drafts: each exercise's code saved as the learner types (under CODEKEY in localStorage),
+   and loaded back. Part of the app's shared scope: course.json sets the order. */
 /* ================= code drafts ================= */
 var CODEKEY = "rscc.code",
   CODE = {},
@@ -17134,7 +17146,9 @@ function codeLoadRemote(eid, ta) {
     })
     .catch(function () {});
 }
-
+/* Claude as TA: whether it's available, its error messages, and the prompts for reviewing code
+   and answering questions. Also exInfo() and GRADE, the exercise lookups most later files use.
+   Part of the app's shared scope: course.json sets the order. */
 /* ================= Claude as TA ================= */
 var SAMPLE = null,
   taChats = {};
@@ -17238,7 +17252,9 @@ function taAskPrompt(it, history) {
     "Answer the student's questions about this lesson clearly and briefly, at their level. Prefer explanations, small examples and hints over complete exercise solutions; give a full solution only if the student explicitly asks for it after trying. Use plain text with short code blocks.";
   return [{ role: "user", content: rules }].concat(history);
 }
-
+/* Quizzes, exams and courses: module quizzes, the courses year by year, exam and
+   certification-practice papers, scoring, letter grades and the average. Part of the app's shared
+   scope: course.json sets the order. */
 /* ================= quizzes, exams, courses ================= */
 var QUIZ = (window.PYCC_CONTENT || {}).quiz || {},
   CERT = (window.PYCC_CONTENT || {}).cert || {};
@@ -17728,7 +17744,9 @@ function quizBlock(m) {
       '">Submit answers</button></div>';
   return '<section class="quiz" data-quiz="' + m.id + '">' + head + body + foot + "</section>";
 }
-
+/* Each exercise's editor and feedback: Run and Submit (doRun), the console for programs that
+   ask for input, style notes, the TA's review and Ask (doReview, doAsk), and refreshItem(), which
+   redraws one lesson. Part of the app's shared scope: course.json sets the order. */
 /* ================= editor + feedback in each exercise ================= */
 var RUNOUT = {}; // eid -> {out, err, tests, ta, busy}
 function playUrl(code) {

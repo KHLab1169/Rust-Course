@@ -18,6 +18,13 @@
   ],
   "app": [
     "core",
+    "views",
+    "study-plan",
+    "python-runner",
+    "drafts",
+    "ta",
+    "quizzes-and-exams",
+    "exercise-editor",
     "grades",
     "map",
     "render-and-events",
