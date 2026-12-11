@@ -41,6 +41,8 @@ flowchart LR
   fonts and highlight.js, so it works offline. CI fails if the committed file doesn't match a fresh
   build.
 - **The app** (`page/js/app/`): `core.js` holds the views, lessons, exercises and saving;
+  the files after it add the exercise extras, one feature each (editor help, quick checks and
+  reviews, the weekly report, Stuck? help and focus mode, downloads, Try it, and their buttons);
   `flashcards.js` flashcards and the mistakes panel; `deep-lessons.js` the expanded lesson text; `calm.js`
   Today, Review, Progress and the display menu; `pro.js` the "How a pro writes it" notes; `more.js`
   write-the-tests, step-through, Listen and interview practice. They share one scope, joined in the order

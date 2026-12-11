@@ -20758,7 +20758,9 @@ document.addEventListener("click", function (e) {
     }
   }
 });
-
+/* Saved state the files after this one share (quick-check answers, checklists, reviews, focus),
+   keeping this tab in step when another open tab of the course saves, and saving typing before
+   the page redraws. Part of the app's shared scope: course.json sets the order. */
 /* ================= polish layer 2 ================= */
 var CHECKS = (window.PYCC_CONTENT || {}).checks || {},
   CHKL = (window.PYCC_CONTENT || {}).chk || {};
@@ -20834,7 +20836,9 @@ refreshItem = function (lid) {
   flushCode();
   _refreshItem(lid);
 };
-
+/* Help around the code editor: text size, finding and marking the line an error points at,
+   and comparing an answer with the model answer line by line. Part of the app's shared scope:
+   course.json sets the order. */
 /* ---------- editor text size ---------- */
 var EDFS = [0.78, 0.85, 0.95, 1.05, 1.15],
   edfs = 1;
@@ -21108,7 +21112,9 @@ function compareHtml(eid, mine) {
     '</div><p class="note">Different is not wrong. Look for a simpler step or a built-in you did not know, and keep your version if it is clearer to you.</p></section>'
   );
 }
-
+/* Checks inside a lesson: quick-check questions, checklists, and reviews, where the learner
+   writes a finished exercise again from memory and the tests mark it. Part of the app's shared
+   scope: course.json sets the order. */
 /* ---------- quick checks ---------- */
 function outHidden(lid) {
   var qs = CHECKS[lid];
@@ -21277,7 +21283,8 @@ function finishReview(eid) {
     refreshItem(rv.lid);
   }
 }
-
+/* Every graded check of an exercise is logged as an attempt; the weekly report is built from that log.
+   Part of the app's shared scope: course.json sets the order. */
 /* ---------- attempts and weekly report ---------- */
 function logAttempt(eid, tests) {
   var p = tests.filter(function (x) {
@@ -21422,7 +21429,9 @@ function weeklyReport() {
     "</div></details>"
   );
 }
-
+/* The "Stuck?" help shown when the TA isn't available (steps to try, and lessons that share
+   words with this one), and focus mode, which shows one lesson and hides the rest. Part of the
+   app's shared scope: course.json sets the order. */
 /* ---------- help when the TA is not available ---------- */
 var LESSON_WORDS = null;
 function words(t) {
@@ -21590,7 +21599,9 @@ document.addEventListener("keydown", function (e) {
     setFocus(null);
   }
 });
-
+/* Downloads made in the browser: all answers as a zip file (written here, with its own CRC-32),
+   and an exercise's tests to run on the learner's own computer. Part of the app's shared scope:
+   course.json sets the order. */
 /* ---------- download all answers ---------- */
 var CRC = null;
 function crc32(b) {
@@ -21895,6 +21906,8 @@ function testsDownloadable(spec) {
   return !!(spec && (spec.tests || spec.play));
 }
 /* DLTESTS:END */
+/* Try it: lesson examples the learner can run and change in place. Part of the app's shared
+   scope: course.json sets the order. */
 /* TRYIT:BEGIN */
 /* RSRUN:BEGIN */
 var RS_SRC = {};
@@ -22088,6 +22101,10 @@ document.addEventListener(
   true,
 );
 /* TRYIT:END */
+/* Click and change handlers for the buttons the files above add to lessons and exercises
+   (text size, go to line, copy code, compare, quick checks, checklists, reviews, focus mode,
+   downloads).
+   Part of the app's shared scope: course.json sets the order. */
 /* ---------- events ---------- */
 document.addEventListener("click", function (e) {
   var b = e.target.closest("[data-act]");
