@@ -319,6 +319,7 @@ var ICS_DAY = { 0: "SU", 1: "MO", 2: "TU", 3: "WE", 4: "TH", 5: "FR", 6: "SA" };
 
 /* ---------- state ---------- */
 var KEY = "rscc.v1";
+// A new learner's progress. STATE_FIELDS (below) says what each field holds.
 function defaults() {
   return {
     startDate: today(),
@@ -398,33 +399,55 @@ function stateMap(value) {
 var stateDate = stateText(STATE_DATE, 10),
   stateCount = stateNum(0, 1e9),
   statePct = stateNum(0, 100);
+// Every field of the saved progress, with the check that cleans it when progress is read from
+// outside (cleanState()). The short names are part of the saved format, so they stay.
 var STATE_FIELDS = {
+  // The study schedule: the first day, the weekdays (0 = Sunday), minutes a session, reminder time.
   startDate: stateDate,
   days: stateList(stateNum(0, 6), 7),
   minutes: stateNum(1, 1440),
   time: stateText(/^\d{2}:\d{2}$/, 5),
+  // lesson id: the date it was marked done
   done: stateMap(stateDate),
+  // exercise id: the date it was finished (all tests passed, or marked done)
   ex: stateMap(stateDate),
+  // exercise id: the date the model answer was shown
   peek: stateMap(stateDate),
+  // exercise id: the date the learner's own tests passed (write-the-tests practice)
   wt: stateMap(stateDate),
+  // exercise id: the date the planted bug was found (find-the-bug practice)
   dbg: stateMap(stateDate),
+  // lesson id: the learner's own notes
   notes: stateMap(stateText(null, 100000)),
+  // exercise id: the tests the learner wrote
   wtc: stateMap(stateText(null, 200000)),
+  // date: how much was finished that day (bump())
   log: stateMap(stateCount),
+  // exercise id: how many hints were opened
   hint: stateMap(stateCount),
+  // exercise id: how far the code skeleton has been opened
   skel: stateMap(stateCount),
+  // "lesson id|question number": the option chosen in a quick check
   qc: stateMap(stateCount),
+  // lesson id: 1 once the expected output was shown before predicting it
   qcOut: stateMap(stateCount),
+  // exercise id: the checklist items ticked
   chk: stateMap(stateList(stateCount, 1000)),
+  // lesson id: its spaced-review stage and next due date
   rev: stateMap(stateRecord({ stage: stateNum(0, 100), due: stateDate }, ["stage", "due"])),
+  // "lesson id|question": the flashcard's box (Leitner) and dates
   fc: stateMap(stateRecord({ box: stateNum(0, 100), due: stateDate, last: stateDate }, ["box"])),
+  // exercise id: tests passed (best), tests in all, date
   auto: stateMap(stateRecord({ p: stateCount, t: stateCount, at: stateDate }, ["p", "t"])),
+  // exercise id: the TA's review score, best and last
   ta: stateMap(stateRecord({ score: statePct, last: statePct, at: stateDate }, ["score"])),
+  // module id: quiz score, best and last, and attempts
   quiz: stateMap(stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate }, ["best"])),
+  // exam id: score, best and last, attempts, and time taken
   exam: stateMap(
     stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate, secs: stateCount }, ["best"]),
   ),
-  // [date, exercise id, tests passed, tests in all, file name]
+  // attempts, last 600: [date, exercise id, tests passed, tests in all, first failing test's name]
   alog: stateList(function (a) {
     return Array.isArray(a) &&
       stateDate(a[0]) !== undefined &&
@@ -435,16 +458,27 @@ var STATE_FIELDS = {
       ? a.slice(0, 5)
       : undefined;
   }, 600),
+  // interview practice, last 20: date, questions, answered well, minutes
   ivlog: stateList(stateRecord({ d: stateDate, n: stateCount, p: stateCount, m: stateCount }, ["d"]), 20),
+  // the tracks in the study plan, by letter: F, A and P (Track 1, 2 and 3)
   path: stateText(/^[A-Z]{1,4}$/, 4),
+  // the track the curriculum shows
   track: stateText(/^[A-Z]$/, 1),
+  // the track the map shows
   mapTrack: stateText(/^[A-Z]$/, 1),
+  // lessons a week the map's goal asks for
   wgoal: stateNum(1, 30),
+  // the curriculum's difficulty filter: 0 for all, or a level
   lvf: stateNum(0, 10),
+  // 1 once the TA turned out to be switched off for this account
   taOff: stateNum(0, 1),
+  // when this progress was last saved (milliseconds): the newer copy wins
   ts: stateNum(0, 1e15),
+  // when progress was erased: code drafts saved before then are ignored
   codeResetAt: stateNum(0, 1e15),
+  // the date progress from the first version was brought in
   migA: stateDate,
+  // 1 once the plan was moved from tracks FA to FAP
   migP: stateNum(0, 1),
 };
 function cleanState(raw) {
