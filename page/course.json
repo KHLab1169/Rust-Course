@@ -18,6 +18,12 @@
   ],
   "app": [
     "core",
+    "grades",
+    "map",
+    "render-and-events",
+    "saving",
+    "code-editor",
+    "search",
     "sync-and-typing",
     "editor-help",
     "lesson-checks",
