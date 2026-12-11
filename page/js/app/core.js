@@ -3674,15 +3674,6 @@ function viewGrades() {
   );
 }
 
-/* ---------- render + events ---------- */
-function currentView() {
-  var h = location.hash.replace("#", "");
-  if (h === "reminders") {
-    schedOpen = true;
-    return "control";
-  }
-  return h === "curriculum" || h === "grades" || h === "map" ? h : "control";
-}
 /* MAP:BEGIN */
 var PZ_ICON = {
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>',
@@ -4429,6 +4420,15 @@ document.addEventListener("click", function (ev) {
   if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 /* MAP:END */
+/* ---------- render + events ---------- */
+function currentView() {
+  var h = location.hash.replace("#", "");
+  if (h === "reminders") {
+    schedOpen = true;
+    return "control";
+  }
+  return h === "curriculum" || h === "grades" || h === "map" ? h : "control";
+}
 function render() {
   var v = currentView(),
     el = document.getElementById("view");
