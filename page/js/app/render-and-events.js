@@ -106,10 +106,10 @@ function reviewItem(id) {
   save();
   render();
 }
-async function dl(name, text) {
-  if (!DL) return;
+async function saveTextFile(name, text) {
+  if (!FILE_SAVER) return;
   try {
-    await DL.save({ filename: name, data: text });
+    await FILE_SAVER.save({ filename: name, data: text });
     toast("Saved " + name);
   } catch (e) {
     if (e && e.code === "declined") return;
@@ -140,7 +140,7 @@ document.addEventListener("click", function (e) {
       }, 40);
   } else if (a === "openmod") {
     openItems.add(id);
-    var om = M.find(function (m) {
+    var om = TRACK1_MODULES.find(function (m) {
       return m.id === id;
     });
     if (om) S.track = om.track;
@@ -281,8 +281,8 @@ document.addEventListener("click", function (e) {
   } else if (a === "resetgo") {
     resetProgress();
   } else if (a === "export") {
-    if (DL)
-      dl(
+    if (FILE_SAVER)
+      saveTextFile(
         "rust-course-progress-" + today() + ".json",
         JSON.stringify(
           { app: "rust-course", version: 1, exported: new Date().toISOString(), state: S, code: CODE },
@@ -322,8 +322,8 @@ document.addEventListener("click", function (e) {
         },
       );
     } else selectCode(b);
-  } else if (a === "ics") dl("rust-study.ics", icsText());
-  else if (a === "json") dl("rust-progress.json", JSON.stringify(S, null, 2));
+  } else if (a === "ics") saveTextFile("rust-study.ics", icsText());
+  else if (a === "json") saveTextFile("rust-progress.json", JSON.stringify(S, null, 2));
   else if (a === "copyics") {
     var ta = document.getElementById("ics-text");
     if (navigator.clipboard && navigator.clipboard.writeText) {

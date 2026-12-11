@@ -3,7 +3,7 @@
    app's shared scope: course.json sets the order. */
 /* ================= expanded lessons ================= */
 var DEEP = (window.PYCC_CONTENT || {}).deep || {};
-function md(t) {
+function inlineMarkdown(t) {
   var codes = [];
   var s = esc(
     String(t).replace(/`([^`]+)`/g, function (_, c) {
@@ -24,7 +24,7 @@ function deepIntro(i) {
     '<section class="deep"><h4 class="lbl">The idea</h4>' +
     d.idea
       .map(function (p) {
-        return "<p>" + md(p) + "</p>";
+        return "<p>" + inlineMarkdown(p) + "</p>";
       })
       .join("") +
     (d.figures || [])
@@ -39,7 +39,7 @@ function deepIntro(i) {
       ? '<h4 class="lbl">How it works</h4><ul class="how">' +
         d.how
           .map(function (h) {
-            return "<li>" + md(h) + "</li>";
+            return "<li>" + inlineMarkdown(h) + "</li>";
           })
           .join("") +
         "</ul>"
@@ -69,7 +69,7 @@ function deepExamples(i) {
             esc(x.output) +
             "</pre></div>"
         : "";
-      var note = x.note && !hid ? '<p class="note">' + md(x.note) + "</p>" : "";
+      var note = x.note && !hid ? '<p class="note">' + inlineMarkdown(x.note) + "</p>" : "";
       return (
         '<section class="eg"><h4>Worked example ' +
         (k + 2) +
@@ -105,14 +105,14 @@ function dxCheck(key, c) {
         '"' +
         (done ? " disabled" : "") +
         ">" +
-        md(o) +
+        inlineMarkdown(o) +
         "</button>"
       );
     })
     .join("");
   return (
     '<div class="qc dxqc"><h4 class="lbl">Quick check</h4><div class="qcq"><p>' +
-    md(c.q) +
+    inlineMarkdown(c.q) +
     '</p><div class="qcopts">' +
     opts +
     "</div>" +
@@ -122,7 +122,7 @@ function dxCheck(key, c) {
         '"><b>' +
         (ch === c.answer ? "Right." : "Not quite.") +
         "</b> " +
-        md(c.explain) +
+        inlineMarkdown(c.explain) +
         "</p>"
       : "") +
     "</div></div>"
@@ -136,7 +136,7 @@ function deepOutro(i) {
       ? '<section class="deep traps"><h4 class="lbl">Common mistakes</h4><ul>' +
         d.mistakes
           .map(function (m) {
-            return "<li>" + md(m) + "</li>";
+            return "<li>" + inlineMarkdown(m) + "</li>";
           })
           .join("") +
         "</ul></section>"
@@ -145,7 +145,7 @@ function deepOutro(i) {
       ? '<section class="keys"><h4 class="lbl">Key points</h4><ul>' +
         d.keys
           .map(function (k) {
-            return "<li>" + md(k) + "</li>";
+            return "<li>" + inlineMarkdown(k) + "</li>";
           })
           .join("") +
         "</ul></section>"

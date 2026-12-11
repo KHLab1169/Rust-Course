@@ -34,7 +34,7 @@ function exInfo(eid) {
   for (var i = 0; i < ITEMS.length; i++) {
     var it = ITEMS[i];
     for (var k = 0; k < it.ex.length; k++)
-      if (it.ex[k].id === eid) return { it: it, e: it.ex[k], c: exC(it.id, eid) };
+      if (it.ex[k].id === eid) return { it: it, e: it.ex[k], c: exerciseContent(it.id, eid) };
   }
   return null;
 }
@@ -74,7 +74,7 @@ function taReviewPrompt(info, code, tests) {
   );
 }
 function taAskPrompt(it, history) {
-  var c = lessonC(it.id),
+  var c = lessonContent(it.id),
     ex = c && c.example ? c.example.code.slice(0, 2500) : "";
   var rules =
     "You are the teaching assistant for lesson " +

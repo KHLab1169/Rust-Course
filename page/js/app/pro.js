@@ -11,7 +11,7 @@
     if (!proPos) {
       proPos = {};
       var k = 0;
-      M.forEach(function (m) {
+      TRACK1_MODULES.forEach(function (m) {
         m.items.forEach(function (it) {
           if (!(it.id in proPos)) proPos[it.id] = k++;
         });

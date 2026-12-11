@@ -12,11 +12,11 @@ function firstStudyDate() {
 function fmtLocal(dt) {
   return (
     dt.getFullYear() +
-    pad(dt.getMonth() + 1) +
-    pad(dt.getDate()) +
+    twoDigits(dt.getMonth() + 1) +
+    twoDigits(dt.getDate()) +
     "T" +
-    pad(dt.getHours()) +
-    pad(dt.getMinutes()) +
+    twoDigits(dt.getHours()) +
+    twoDigits(dt.getMinutes()) +
     "00"
   );
 }
@@ -198,7 +198,7 @@ function schedEditor() {
     first = firstStudyDate();
   var cal;
   if (!first) cal = '<p class="note">Pick at least one study day to create a calendar reminder.</p>';
-  else if (DL)
+  else if (FILE_SAVER)
     cal =
       '<div class="row"><button class="btn" data-act="ics">Add to my calendar (.ics)</button><button class="btn" data-act="json">Back up progress (.json)</button></div>';
   else

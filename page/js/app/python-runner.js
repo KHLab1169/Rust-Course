@@ -2,7 +2,7 @@
    sends it code and waits for the answer; pyReset() starts it again. Part of the app's shared
    scope: course.json sets the order. */
 /* ================= Python runner (Pyodide in a worker) ================= */
-var PY = { w: null, ready: null, seq: 0, pending: {}, failed: false, status: "" };
+var PY_RUNNER = { w: null, ready: null, seq: 0, pending: {}, failed: false, status: "" };
 /* RUNTIME:BEGIN */
 function pyInPage() {
   var base = new URL("pyodide/", document.baseURI).href;
@@ -56,32 +56,32 @@ function pyInPage() {
   });
 }
 function pyStart() {
-  if (PY.ready) return PY.ready;
-  if (PY.pageFw) {
-    PY.w = PY.pageFw;
-    PY.ready = Promise.resolve(PY.pageFw);
-    return PY.ready;
+  if (PY_RUNNER.ready) return PY_RUNNER.ready;
+  if (PY_RUNNER.pageFw) {
+    PY_RUNNER.w = PY_RUNNER.pageFw;
+    PY_RUNNER.ready = Promise.resolve(PY_RUNNER.pageFw);
+    return PY_RUNNER.ready;
   } // keep the in-page runtime once loaded
-  PY.ready = new Promise(function (res, rej) {
+  PY_RUNNER.ready = new Promise(function (res, rej) {
     var settled = false;
     function viaPage(why) {
       if (settled) return;
       settled = true;
       try {
-        PY.w && PY.w.terminate();
+        PY_RUNNER.w && PY_RUNNER.w.terminate();
       } catch (e) {}
-      PY.status = "in-page";
+      PY_RUNNER.status = "in-page";
       if (typeof console !== "undefined")
         console.warn("Python worker unavailable (" + why + "); running Python in the page instead.");
       pyInPage().then(
         function (fw) {
-          PY.w = fw;
-          PY.pageFw = fw;
+          PY_RUNNER.w = fw;
+          PY_RUNNER.pageFw = fw;
           fw.onmessage = function (ev) {
             var m = ev.data || {},
-              p = PY.pending[m.id];
+              p = PY_RUNNER.pending[m.id];
             if (p) {
-              delete PY.pending[m.id];
+              delete PY_RUNNER.pending[m.id];
               clearTimeout(p.t);
               p.res(m);
             }
@@ -92,7 +92,7 @@ function pyStart() {
           res(fw);
         },
         function (e) {
-          PY.failed = true;
+          PY_RUNNER.failed = true;
           rej(e);
         },
       );
@@ -104,9 +104,9 @@ function pyStart() {
       viaPage(String((e && e.message) || e));
       return;
     }
-    PY.w = w;
+    PY_RUNNER.w = w;
     var guard = setTimeout(function () {
-      PY.failed = true;
+      PY_RUNNER.failed = true;
       rej(new Error("Python took too long to load"));
     }, 120000);
     w.onmessage = function (ev) {
@@ -115,7 +115,7 @@ function pyStart() {
         clearTimeout(guard);
         if (!settled) {
           settled = true;
-          PY.status = "worker";
+          PY_RUNNER.status = "worker";
           res(w);
         }
         return;
@@ -125,9 +125,9 @@ function pyStart() {
         viaPage(m.error || "failed");
         return;
       }
-      var p = PY.pending[m.id];
+      var p = PY_RUNNER.pending[m.id];
       if (p) {
-        delete PY.pending[m.id];
+        delete PY_RUNNER.pending[m.id];
         clearTimeout(p.t);
         p.res(m);
       }
@@ -138,26 +138,26 @@ function pyStart() {
     };
     /* RUNTIME:END */
   });
-  return PY.ready;
+  return PY_RUNNER.ready;
 }
 function pyReset() {
   try {
-    PY.w && PY.w.terminate();
+    PY_RUNNER.w && PY_RUNNER.w.terminate();
   } catch (e) {}
-  PY.w = null;
-  PY.ready = null;
-  PY.failed = false;
+  PY_RUNNER.w = null;
+  PY_RUNNER.ready = null;
+  PY_RUNNER.failed = false;
 }
 function pyCall(msg, ms) {
   return pyStart().then(function (w) {
     return new Promise(function (res) {
-      var id = ++PY.seq;
+      var id = ++PY_RUNNER.seq;
       var t = setTimeout(function () {
-        delete PY.pending[id];
+        delete PY_RUNNER.pending[id];
         pyReset();
         res({ id: id, timeout: true });
       }, ms);
-      PY.pending[id] = { res: res, t: t };
+      PY_RUNNER.pending[id] = { res: res, t: t };
       w.postMessage(Object.assign({ id: id }, msg));
     });
   });

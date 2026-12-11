@@ -176,7 +176,7 @@ function rsTestsBlock(e, r) {
   );
 }
 function editorBlock(i, e) {
-  var c = exC(i.id, e.id) || {},
+  var c = exerciseContent(i.id, e.id) || {},
     lang = c.lang || "rust",
     isRs = lang === "rust",
     g = GRADE[e.id];
@@ -369,14 +369,14 @@ function promptHtml(p) {
             "<ul>" +
             ls
               .map(function (l) {
-                return "<li>" + md(l.slice(2)) + "</li>";
+                return "<li>" + inlineMarkdown(l.slice(2)) + "</li>";
               })
               .join("") +
             "</ul>"
           );
         var m = /^([A-Z][A-Za-z ]{2,40}): (.*)$/.exec(ls.join(" "));
-        if (m && !head) return "<p><b>" + esc(m[1]) + ":</b> " + md(m[2]) + "</p>";
-        return head + (ls.length ? "<p>" + md(ls.join(" ")) + "</p>" : "");
+        if (m && !head) return "<p><b>" + esc(m[1]) + ":</b> " + inlineMarkdown(m[2]) + "</p>";
+        return head + (ls.length ? "<p>" + inlineMarkdown(ls.join(" ")) + "</p>" : "");
       })
       .join("") +
     "</div>"
@@ -440,7 +440,7 @@ function refreshItem(lid) {
       var f = document.getElementById(focusId);
       if (f) f.focus();
     }
-    var m = M.find(function (x) {
+    var m = TRACK1_MODULES.find(function (x) {
       return x.items.indexOf(it) >= 0;
     });
     var ps = m && document.querySelector('details.mod[data-mod="' + m.id + '"] .mpts');
@@ -531,7 +531,7 @@ async function doRun(eid, mode) {
     code = ta ? ta.value : CODE[eid] || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
   codeSave(eid, code);
-  r.busy = PY.w
+  r.busy = PY_RUNNER.w
     ? mode === "check"
       ? "Checking..."
       : "Running..."
@@ -607,7 +607,7 @@ async function doRun(eid, mode) {
       r.con.waiting = false;
       r.con.done = true;
     }
-    PY.failed = true;
+    PY_RUNNER.failed = true;
   }
   refreshItem(info.it.id);
   if (r.con && r.con.waiting) focusConsole(eid);

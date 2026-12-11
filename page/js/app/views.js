@@ -2,7 +2,7 @@
    curriculum, and inside a lesson its examples, hints, code skeletons, quick-check summary and
    recaps. Part of the app's shared scope: course.json sets the order. */
 /* ---------- views ---------- */
-function bar(p) {
+function progressBar(p) {
   return '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>';
 }
 
@@ -101,7 +101,7 @@ function skelBlock(e, c) {
 }
 /* SKEL:END */
 function exHelp(i, e) {
-  var c = exC(i.id, e.id);
+  var c = exerciseContent(i.id, e.id);
   if (!c) return "";
   var hs = c.hints || [],
     n = Math.min(S.hint[e.id] || 0, hs.length),
@@ -160,7 +160,7 @@ function tryLocked(key, x) {
 }
 /* TRYLOCK:END */
 function exampleBlock(i) {
-  var c = lessonC(i.id);
+  var c = lessonContent(i.id);
   if (!c || !c.example) return "";
   var x = c.example;
   return (
@@ -465,7 +465,7 @@ function viewControl() {
       "</ul>"
     : '<p class="muted" style="margin-top:8px">Nothing due. A review appears a day after you complete a lesson, then again after 3, 7, 14 and 30 days.</p>';
   var showTrack = next ? next.mod.track : S.path === "A" ? "A" : "F";
-  var mods = M.filter(function (m) {
+  var mods = TRACK1_MODULES.filter(function (m) {
     return m.track === showTrack;
   })
     .map(function (m) {
@@ -488,7 +488,7 @@ function viewControl() {
         " &middot; " +
         mp.got +
         " pts</span>" +
-        bar(p) +
+        progressBar(p) +
         "</button></li>"
       );
     })
@@ -545,7 +545,7 @@ function viewControl() {
       "/" +
       all.length +
       "</span></span>" +
-      bar(all.length ? (dn / all.length) * 100 : 0) +
+      progressBar(all.length ? (dn / all.length) * 100 : 0) +
       '<span class="lvd">' +
       esc(LEVEL_DESC[lv]) +
       ". " +
@@ -597,7 +597,7 @@ function viewControl() {
     "%</p></div>" +
     pathSel +
     '</div><div style="margin-top:10px">' +
-    bar(st.pct) +
+    progressBar(st.pct) +
     '</div><p class="note" style="margin-top:8px">' +
     fmtMin(st.doneMin) +
     " of " +
@@ -678,7 +678,7 @@ function viewCurriculum() {
     return a + i.min;
   }, 0);
   var shown = 0;
-  var mods = M.filter(function (m) {
+  var mods = TRACK1_MODULES.filter(function (m) {
     return m.track === tr;
   })
     .map(function (m) {
@@ -755,7 +755,7 @@ function viewCurriculum() {
         "/" +
         mp.tot +
         " pts</span></span>" +
-        bar(p) +
+        progressBar(p) +
         '</summary><div class="modbody"><p class="goal">' +
         esc(m.goal) +
         '</p><p class="ptsline"><b>' +
