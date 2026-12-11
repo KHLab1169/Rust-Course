@@ -40,8 +40,9 @@ flowchart LR
   so the course runs straight after download. `tools/vendorize.py` points it at local copies of the
   fonts and highlight.js, so it works offline. CI fails if the committed file doesn't match a fresh
   build.
-- **The app** (`page/js/app/`): `core.js` holds the views, lessons, exercises and saving;
-  the files after it add the exercise extras, one feature each (editor help, quick checks and
+- **The app** (`page/js/app/`): `core.js` holds the views, lessons and exercises;
+  then come the Grades view, the map, drawing views and the page-wide event handlers, saving, the
+  code editor and search, one file each; then the exercise extras, one feature each (editor help, quick checks and
   reviews, the weekly report, Stuck? help and focus mode, downloads, Try it, and their buttons);
   `flashcards.js` flashcards and the mistakes panel; `deep-lessons.js` the expanded lesson text; `calm.js`
   Today, Review, Progress and the display menu; `pro.js` the "How a pro writes it" notes; `more.js`

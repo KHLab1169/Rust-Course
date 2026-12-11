@@ -1,0 +1,518 @@
+/* Drawing the current view and moving between views (render, go, openItem), and the page-wide
+   click, change, input and key handlers that most buttons use. Part of the app's shared scope:
+   course.json sets the order. */
+/* ---------- render + events ---------- */
+function currentView() {
+  var h = location.hash.replace("#", "");
+  if (h === "reminders") {
+    schedOpen = true;
+    return "control";
+  }
+  return h === "curriculum" || h === "grades" || h === "map" ? h : "control";
+}
+function render() {
+  var v = currentView(),
+    el = document.getElementById("view");
+  el.innerHTML =
+    v === "curriculum"
+      ? viewCurriculum()
+      : v === "grades"
+        ? viewGrades()
+        : v === "map"
+          ? viewMap()
+          : viewControl();
+  document.querySelectorAll("[data-tab]").forEach(function (a) {
+    if (a.dataset.tab === v) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  highlight(el);
+  if (v === "map") requestAnimationFrame(mapDraw);
+}
+function go(view) {
+  if (location.hash === "#" + view) {
+    render();
+  } else {
+    location.hash = "#" + view;
+  }
+}
+function openItem(id) {
+  var it = ITEMS.find(function (i) {
+    return i.id === id;
+  });
+  if (!it) return;
+  openItems.add(it.id);
+  openItems.add(it.mod.id);
+  S.track = it.mod.track;
+  if (S.lvf && S.lvf !== it.lv) S.lvf = 0;
+  go("curriculum");
+  setTimeout(function () {
+    var el = document.querySelector('[data-item="' + id + '"]');
+    if (el) el.scrollIntoView({ block: "start" });
+  }, 60);
+}
+function toggleEx(id) {
+  if (S.ex[id]) {
+    delete S.ex[id];
+    bump(-1);
+  } else {
+    S.ex[id] = today();
+    bump(1);
+  }
+  save();
+  render();
+  var el = document.querySelector('input[data-act="ex"][data-id="' + id + '"]');
+  if (el) el.focus();
+}
+function completeItem(id) {
+  var it = ITEMS.find(function (i) {
+    return i.id === id;
+  });
+  if (!it) return;
+  if (S.done[id]) {
+    delete S.done[id];
+    delete S.rev[id];
+    bump(-1);
+  } else {
+    S.done[id] = today();
+    bump(1);
+    if (it.kind !== "project") {
+      S.rev[id] = { stage: 0, due: addDays(today(), INTERVALS[0]) };
+      toast("Lesson complete. First review is tomorrow.");
+    } else {
+      toast("Project complete.");
+    }
+    var nx = nextItem();
+    if (nx) {
+      openItems.delete(id);
+      openItems.add(nx.id);
+      openItems.add(nx.mod.id);
+    }
+  }
+  save();
+  render();
+}
+function reviewItem(id) {
+  var r = S.rev[id];
+  if (!r) return;
+  r.stage++;
+  if (r.stage >= INTERVALS.length) {
+    delete S.rev[id];
+    toast("Review finished. This lesson is locked in.");
+  } else {
+    r.due = addDays(today(), INTERVALS[r.stage]);
+    toast("Next review in " + INTERVALS[r.stage] + " days.");
+  }
+  bump(1);
+  save();
+  render();
+}
+async function dl(name, text) {
+  if (!DL) return;
+  try {
+    await DL.save({ filename: name, data: text });
+    toast("Saved " + name);
+  } catch (e) {
+    if (e && e.code === "declined") return;
+    toast("Could not save the file here.");
+  }
+}
+
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-act]");
+  if (!b || b.tagName === "INPUT") return;
+  var a = b.dataset.act,
+    id = b.dataset.id;
+  if (a === "open") openItem(id);
+  else if (a === "complete") completeItem(id);
+  else if (a === "review") reviewItem(id);
+  else if (a === "reviews") {
+    var r = document.getElementById("reviews");
+    if (r) r.scrollIntoView({ block: "start" });
+  } else if (a === "tab") go(b.dataset.view);
+  else if (a === "sched") {
+    schedOpen = !schedOpen;
+    if (currentView() !== "control") go("control");
+    else render();
+    if (schedOpen)
+      setTimeout(function () {
+        var el = document.getElementById("plan");
+        if (el) el.scrollIntoView({ block: "start" });
+      }, 40);
+  } else if (a === "openmod") {
+    openItems.add(id);
+    var om = M.find(function (m) {
+      return m.id === id;
+    });
+    if (om) S.track = om.track;
+    S.lvf = 0;
+    go("curriculum");
+    setTimeout(function () {
+      var el = document.querySelector('[data-mod="' + id + '"]');
+      if (el) el.scrollIntoView({ block: "start" });
+    }, 60);
+  } else if (a === "jump") {
+    var nx = nextItem();
+    if (nx) openItem(nx.id);
+    else toast("Nothing left on your study path.");
+  } else if (a === "track") {
+    S.track = b.dataset.v;
+    S.lvf = 0;
+    save();
+    render();
+    window.scrollTo(0, 0);
+  } else if (a === "lvf") {
+    S.lvf = Number(b.dataset.v) || 0;
+    save();
+    render();
+  } else if (a === "lvgo") {
+    var lv = Number(b.dataset.v),
+      nx2 = nextItem();
+    var pref = nx2 ? nx2.mod.track : "F",
+      order = [pref].concat(
+        ["F", "A", "P"].filter(function (x) {
+          return x !== pref;
+        }),
+      );
+    var undone = function (tr) {
+      return ITEMS.some(function (i) {
+        return i.mod.track === tr && i.lv === lv && !S.done[i.id];
+      });
+    };
+    var has = function (tr) {
+      return ITEMS.some(function (i) {
+        return i.mod.track === tr && i.lv === lv;
+      });
+    };
+    S.track = order.find(undone) || order.find(has) || pref;
+    S.lvf = lv;
+    save();
+    go("curriculum");
+  } else if (a === "day") {
+    var d = Number(b.dataset.day);
+    if (S.days.includes(d))
+      S.days = S.days.filter(function (x) {
+        return x !== d;
+      });
+    else S.days = S.days.concat([d]);
+    save();
+    render();
+  } else if (a === "run") doRun(id, "run");
+  else if (a === "check") doRun(id, "check");
+  else if (a === "tareview") doReview(id);
+  else if (a === "ask") doAsk(id);
+  else if (a === "askstop") {
+    var chs = taChats[id];
+    if (chs && chs.ctl) chs.ctl.abort();
+  } else if (a === "quizopen") {
+    QSTATE[id] = { ans: {}, done: false, open: true };
+    refreshQuiz(id);
+  } else if (a === "quizretake") {
+    QSTATE[id] = { ans: {}, done: false, open: true };
+    refreshQuiz(id);
+  } else if (a === "quizsubmit") {
+    var qs = (QUIZ[id] || []).filter(function (x) {
+        return x.pool === "quiz";
+      }),
+      stq = QSTATE[id];
+    if (stq) {
+      stq.result = scoreQs(qs, stq.ans);
+      stq.done = true;
+      S.quiz = S.quiz || {};
+      var pq = S.quiz[id];
+      S.quiz[id] = {
+        best: Math.max(stq.result.pct, pq ? pq.best : 0),
+        last: stq.result.pct,
+        n: (pq ? pq.n : 0) + 1,
+        at: today(),
+      };
+      bump(1);
+      save();
+      refreshQuiz(id);
+      toast("Quiz score: " + stq.result.pct + "%");
+    }
+  } else if (a === "openquiz") {
+    var qm = modById(id);
+    if (qm) {
+      S.track = qm.track;
+      S.lvf = 0;
+      openItems.add(id);
+      QSTATE[id] = QSTATE[id] || { ans: {}, done: false, open: true };
+      QSTATE[id].open = true;
+      save();
+      go("curriculum");
+      setTimeout(function () {
+        var el = document.querySelector('[data-quiz="' + id + '"]');
+        if (el) el.scrollIntoView({ block: "start" });
+      }, 80);
+    }
+  } else if (a === "exam") {
+    var cc = COURSES.find(function (c) {
+      return c.code === id;
+    });
+    if (cc) startTest(examDef(cc, b.dataset.v));
+  } else if (a === "certexam") startTest(certDef(id, Number(b.dataset.v)));
+  else if (a === "examsubmit") submitTest(false);
+  else if (a === "examquit") {
+    clearInterval(examTick);
+    EXAM = null;
+    render();
+  } else if (a === "examclose") {
+    EXAM = null;
+    render();
+    window.scrollTo(0, 0);
+  } else if (a === "conclear") {
+    var rc = RUNOUT[id];
+    if (rc) {
+      rc.con = null;
+      var ic = exInfo(id);
+      if (ic) refreshItem(ic.it.id);
+    }
+  } else if (a === "importgo" || a === "importcancel") {
+    var ib = document.getElementById("importbox");
+    if (ib) ib.hidden = true;
+    if (a === "importgo" && pendingImport) {
+      applyBackup(pendingImport);
+      toast("Progress imported");
+    }
+    pendingImport = null;
+  } else if (a === "resetask" || a === "resetcancel") {
+    var rb = document.getElementById("resetbox");
+    if (rb) rb.hidden = a === "resetcancel";
+  } else if (a === "resetgo") {
+    resetProgress();
+  } else if (a === "export") {
+    if (DL)
+      dl(
+        "rust-course-progress-" + today() + ".json",
+        JSON.stringify(
+          { app: "rust-course", version: 1, exported: new Date().toISOString(), state: S, code: CODE },
+          null,
+          2,
+        ),
+      );
+    else toast("Downloads aren't available in this view.");
+  } else if (a === "skel") {
+    var sk = S.skel || (S.skel = {});
+    sk[id] = sk[id] == null ? 0 : sk[id] + 1;
+    save();
+    render();
+  } else if (a === "hint") {
+    S.hint[id] = (S.hint[id] || 0) + 1;
+    save();
+    render();
+  } else if (a === "sol") {
+    if (shownSol.has(id)) shownSol.delete(id);
+    else {
+      shownSol.add(id);
+      if (!S.peek[id]) {
+        S.peek[id] = today();
+        save();
+      }
+    }
+    render();
+  } else if (a === "copy") {
+    var txt = copyText(b.dataset.key);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(
+        function () {
+          toast("Copied");
+        },
+        function () {
+          selectCode(b);
+        },
+      );
+    } else selectCode(b);
+  } else if (a === "ics") dl("rust-study.ics", icsText());
+  else if (a === "json") dl("rust-progress.json", JSON.stringify(S, null, 2));
+  else if (a === "copyics") {
+    var ta = document.getElementById("ics-text");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(
+        function () {
+          toast("Copied");
+        },
+        function () {
+          ta.select();
+          toast("Select and copy the text");
+        },
+      );
+    } else {
+      ta.select();
+      toast("Select and copy the text");
+    }
+  }
+});
+document.addEventListener("change", function (e) {
+  if (e.target && e.target.id === "imp") {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    f.text()
+      .then(askImport)
+      .catch(function () {
+        toast("That file couldn't be read.");
+      });
+    e.target.value = "";
+    return;
+  }
+  var el = e.target;
+  if (el.dataset && el.dataset.act === "ex") {
+    toggleEx(el.dataset.id);
+    return;
+  }
+  if (el.dataset && el.dataset.q) {
+    var stt = el.dataset.q === "exam" ? EXAM : QSTATE[el.dataset.q.replace(/^quiz-/, "")];
+    if (!stt || stt.done) return;
+    var qi = Number(el.dataset.i),
+      qj = Number(el.dataset.j);
+    if (el.type === "radio") stt.ans[qi] = [qj];
+    else {
+      var cur = (stt.ans[qi] || []).filter(function (x) {
+        return x !== qj;
+      });
+      if (el.checked) cur.push(qj);
+      stt.ans[qi] = cur;
+      if (!cur.length) delete stt.ans[qi];
+    }
+    var cnt = document.getElementById("exam-count");
+    if (cnt && EXAM) cnt.textContent = Object.keys(EXAM.ans).length + " of " + EXAM.qs.length + " answered";
+    return;
+  }
+  if (el.id === "set-time" && /^\d\d:\d\d$/.test(el.value)) {
+    S.time = el.value;
+    save();
+    render();
+  } else if (el.id === "set-min") {
+    var n = Math.max(15, Math.min(480, Math.round(Number(el.value) || 90)));
+    S.minutes = n;
+    save();
+    render();
+  } else if (el.id === "set-start" && el.value) {
+    S.startDate = el.value;
+    save();
+    render();
+  } else if (el.id === "set-path") {
+    S.path = el.value;
+    var nx = nextItem();
+    if (nx) S.track = nx.mod.track;
+    save();
+    render();
+  }
+});
+var noteTimer = null;
+document.addEventListener("input", function (e) {
+  var el = e.target;
+  if (e.target && e.target.dataset && e.target.dataset.code) {
+    var pl = document.getElementById("pl-" + e.target.dataset.code);
+    if (pl)
+      pl.href = playUrl(
+        GRADE[e.target.dataset.code] ? rsWithTests(e.target.dataset.code, e.target.value) : e.target.value,
+      );
+  }
+  if (el.dataset && el.dataset.code) {
+    el.dataset.touched = "1";
+    var ce = el.dataset.code,
+      cv = el.value;
+    clearTimeout(codeTimers["l" + ce]);
+    codeTimers["l" + ce] = setTimeout(function () {
+      codeSave(ce, cv);
+    }, 500);
+    return;
+  }
+  if (el.dataset && el.dataset.stdin) {
+    var rs = (RUNOUT[el.dataset.stdin] = RUNOUT[el.dataset.stdin] || {});
+    rs.stdin = el.value;
+    return;
+  }
+  if (el.dataset && el.dataset.note) {
+    var id = el.dataset.note,
+      val = el.value;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () {
+      if (val.trim()) S.notes[id] = val;
+      else delete S.notes[id];
+      save();
+    }, 600);
+  }
+});
+document.addEventListener(
+  "toggle",
+  function (e) {
+    var d = e.target;
+    if (!(d instanceof HTMLDetailsElement)) return;
+    var id = d.dataset.item || d.dataset.mod;
+    if (!id) return;
+    if (d.open) {
+      openItems.add(id);
+      if (d.dataset.item) {
+        var body = d.querySelector(".ibody");
+        if (body && !body.firstChild) {
+          var it = ITEMS.find(function (i) {
+            return i.id === id;
+          });
+          if (it) {
+            body.innerHTML = itemBody(it);
+            it.ex.forEach(function (x) {
+              codeLoadRemote(x.id, document.getElementById("ed-" + x.id));
+            });
+          }
+        }
+      }
+      highlight(d);
+    } else openItems.delete(id);
+  },
+  true,
+);
+function selectCode(b) {
+  var pre = b.closest(".code").querySelector("pre");
+  try {
+    var r = document.createRange();
+    r.selectNodeContents(pre);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+    toast("Selected. Press Ctrl+C or Cmd+C to copy.");
+  } catch (e) {
+    toast("Select the code to copy it.");
+  }
+}
+function refreshQuiz(mid) {
+  var sec = document.querySelector('[data-quiz="' + mid + '"]'),
+    m = modById(mid);
+  if (sec && m) {
+    var y = window.scrollY;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = quizBlock(m);
+    sec.replaceWith(tmp.firstChild);
+    highlight(document.querySelector('[data-quiz="' + mid + '"]'));
+    window.scrollTo(0, y);
+  } else render();
+}
+document.addEventListener("keydown", function (e) {
+  var el = e.target;
+  if (!el || !el.dataset) return;
+  if (el.dataset.code) {
+    if (e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      var s0 = el.selectionStart,
+        s1 = el.selectionEnd;
+      el.value = el.value.slice(0, s0) + "    " + el.value.slice(s1);
+      el.selectionStart = el.selectionEnd = s0 + 4;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (e.shiftKey && GRADE[el.dataset.code] && RSG.ok) {
+        doRun(el.dataset.code, "check");
+      } else {
+        var pl = document.getElementById("pl-" + el.dataset.code);
+        if (pl) window.open(pl.href, "_blank", "noopener");
+      }
+    }
+  } else if (el.dataset.ask && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    doAsk(el.dataset.ask);
+  }
+});
+window.addEventListener("hashchange", function () {
+  render();
+  window.scrollTo(0, 0);
+});
