@@ -4,7 +4,7 @@
    shared scope: course.json sets the order. */
 /* LEARN:BEGIN */
 var FC_INT = [1, 3, 7, 14, 30, 60],
-  FCS = null;
+  flashcardSession = null;
 function fcAll() {
   var out = [];
   ITEMS.forEach(function (i) {
@@ -89,14 +89,14 @@ function fcPanel() {
       .join("") +
     "</div>";
   var body;
-  if (FCS && FCS.q.length) {
+  if (flashcardSession && flashcardSession.q.length) {
     body = fcCard();
-  } else if (FCS && FCS.fin) {
+  } else if (flashcardSession && flashcardSession.fin) {
     body =
       '<div class="fc-done" role="status">Session done: ' +
-      FCS.right +
+      flashcardSession.right +
       " of " +
-      FCS.seen +
+      flashcardSession.seen +
       " right. Cards you missed come back tomorrow.</div>";
   } else body = "";
   return (
@@ -107,7 +107,7 @@ function fcPanel() {
       ? "card" + (due.length === 1 ? "" : "s") + " due today, from " + all.length + " in your deck."
       : "Nothing due. " + all.length + " cards in your deck.") +
     "</span>" +
-    (FCS && FCS.q.length
+    (flashcardSession && flashcardSession.q.length
       ? ""
       : '<button type="button" class="btn' +
         (due.length ? " primary" : "") +
@@ -123,8 +123,8 @@ function fcPanel() {
   );
 }
 function fcCard() {
-  var c = FCS.q[0],
-    ch = FCS.pick,
+  var c = flashcardSession.q[0],
+    ch = flashcardSession.pick,
     done = ch != null,
     f = fcState(c);
   var opts = c.options
@@ -146,9 +146,9 @@ function fcCard() {
     .join("");
   return (
     '<div class="fc-card" aria-live="polite"><div class="meta"><span>Card ' +
-    (FCS.seen + 1) +
+    (flashcardSession.seen + 1) +
     " of " +
-    (FCS.seen + FCS.q.length) +
+    (flashcardSession.seen + flashcardSession.q.length) +
     " &middot; box " +
     (f.box + 1) +
     '</span><button type="button" data-act="open" data-id="' +
@@ -175,7 +175,7 @@ function fcCard() {
     '<div class="fc-act">' +
     (done
       ? '<button type="button" class="btn primary" data-act="fcnext">' +
-        (FCS.q.length > 1 ? "Next card" : "Finish") +
+        (flashcardSession.q.length > 1 ? "Next card" : "Finish") +
         "</button>"
       : "") +
     '<button type="button" class="btn" data-act="fcstop">End session</button></div></div>'
@@ -334,29 +334,34 @@ document.addEventListener("click", function (e) {
         return Math.random() - 0.5;
       })
       .slice(0, 20);
-    FCS = { q: pool, pick: null, seen: 0, right: 0 };
+    flashcardSession = { q: pool, pick: null, seen: 0, right: 0 };
     fcRefresh(".qcopt");
-  } else if (a === "fcpick" && FCS && FCS.q.length && FCS.pick == null) {
-    var c = FCS.q[0],
+  } else if (
+    a === "fcpick" &&
+    flashcardSession &&
+    flashcardSession.q.length &&
+    flashcardSession.pick == null
+  ) {
+    var c = flashcardSession.q[0],
       n = +b.dataset.n,
       f = fcState(c),
       ok = n === c.answer;
-    FCS.pick = n;
+    flashcardSession.pick = n;
     var box = ok ? Math.min(5, f.box + 1) : 0;
     PROGRESS.fc[c.key] = { box: box, due: addDays(t, ok ? FC_INT[box] : 1), last: t };
-    if (ok) FCS.right++;
+    if (ok) flashcardSession.right++;
     if (PROGRESS.qc[c.key] == null) PROGRESS.qc[c.key] = n;
-    bump(1);
+    countActivity(1);
     save();
     fcRefresh('[data-act="fcnext"]');
-  } else if (a === "fcnext" && FCS) {
-    FCS.q.shift();
-    FCS.seen++;
-    FCS.pick = null;
-    if (!FCS.q.length) FCS.fin = 1;
-    fcRefresh(FCS.q.length ? ".qcopt" : null);
+  } else if (a === "fcnext" && flashcardSession) {
+    flashcardSession.q.shift();
+    flashcardSession.seen++;
+    flashcardSession.pick = null;
+    if (!flashcardSession.q.length) flashcardSession.fin = 1;
+    fcRefresh(flashcardSession.q.length ? ".qcopt" : null);
   } else if (a === "fcstop") {
-    FCS = null;
+    flashcardSession = null;
     fcRefresh('[data-act="fcstart"]');
   }
 });

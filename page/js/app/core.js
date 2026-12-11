@@ -1,6 +1,6 @@
 /* The app's core, which every later file builds on: the course data, small helpers, the saved
-   progress (S, and cleanState(), which checks progress read from outside), and values derived
-   from it: points, streaks, the plan's projection, reviews due. The other parts of the app follow
+   progress (PROGRESS, and cleanState(), which checks progress read from outside), and values
+   derived from it: points, streaks, the plan's projection, reviews due. The other parts of the app follow
    in the order course.json lists them; they all share one scope. */
 
 /* Course data lives in JSON blocks the build puts in the page (page/data/*.json). */
@@ -312,7 +312,7 @@ function fmtDateLong(s) {
     year: "numeric",
   });
 }
-var DAYN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 var DAYS_ORDER = [1, 2, 3, 4, 5, 6, 0];
 var DAYS_SHORT = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
 var ICS_DAY = { 0: "SU", 1: "MO", 2: "TU", 3: "WE", 4: "TH", 5: "FR", 6: "SA" };
@@ -421,7 +421,7 @@ var STATE_FIELDS = {
   notes: stateMap(stateText(null, 100000)),
   // exercise id: the tests the learner wrote
   wtc: stateMap(stateText(null, 200000)),
-  // date: how much was finished that day (bump())
+  // date: how much was finished that day (countActivity())
   log: stateMap(stateCount),
   // exercise id: how many hints were opened
   hint: stateMap(stateCount),
@@ -502,16 +502,16 @@ function cleanCode(raw) {
 
 var PROGRESS = defaults();
 try {
-  var raw = localStorage.getItem(KEY);
-  if (raw) {
-    PROGRESS = cleanState(JSON.parse(raw));
+  var savedProgressText = localStorage.getItem(KEY);
+  if (savedProgressText) {
+    PROGRESS = cleanState(JSON.parse(savedProgressText));
   } else {
     // New curriculum: start fresh but keep the schedule chosen in the first version
-    var old = localStorage.getItem("pycc.v1");
-    if (old) {
-      var o = JSON.parse(old);
+    var firstVersionText = localStorage.getItem("pycc.v1");
+    if (firstVersionText) {
+      var firstVersion = JSON.parse(firstVersionText);
       ["days", "time", "minutes"].forEach(function (k) {
-        if (o[k] != null) PROGRESS[k] = o[k];
+        if (firstVersion[k] != null) PROGRESS[k] = firstVersion[k];
       });
     }
   }
@@ -545,9 +545,9 @@ function migrateV1(o) {
 }
 var cloudDoc = null,
   FILE_SAVER = null,
-  pushing = false,
-  again = false,
-  saveTimer = null;
+  cloudPushing = false,
+  cloudPushAgain = false,
+  cloudSaveTimer = null;
 // Curriculum items shown open. (Named openItems: a global called open replaced the browser's window.open.)
 var openItems = new Set();
 var firstNext = nextItem();
@@ -578,29 +578,29 @@ function save() {
   if (typeof DISK !== "undefined" && DISK) diskSoon();
   if (cloudDoc) {
     setSync("syncing");
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(push, 700);
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(pushToCloud, 700);
   }
 }
-async function push() {
+async function pushToCloud() {
   if (!cloudDoc) return;
-  if (pushing) {
-    again = true;
+  if (cloudPushing) {
+    cloudPushAgain = true;
     return;
   }
-  pushing = true;
+  cloudPushing = true;
   try {
     do {
-      again = false;
+      cloudPushAgain = false;
       await cloudDoc.set(JSON.parse(JSON.stringify(PROGRESS)));
-    } while (again);
+    } while (cloudPushAgain);
     setSync("cloud");
   } catch (e) {
     setSync("error");
   }
-  pushing = false;
+  cloudPushing = false;
 }
-function bump(n) {
+function countActivity(n) {
   var t = today();
   PROGRESS.log[t] = Math.max(0, (PROGRESS.log[t] || 0) + n);
   if (!PROGRESS.log[t]) delete PROGRESS.log[t];

@@ -3,8 +3,8 @@
    the order. */
 /* ---------- search ---------- */
 var SEARCH_INDEX = null,
-  palSel = 0,
-  palRows = [];
+  searchSelected = 0,
+  searchRows = [];
 function buildIdx() {
   SEARCH_INDEX = [];
   ITEMS.forEach(function (i) {
@@ -80,18 +80,18 @@ function palSearch(q) {
 }
 function palRender() {
   var q = document.getElementById("pal-q").value;
-  palRows = palSearch(q);
-  palSel = Math.min(palSel, Math.max(0, palRows.length - 1));
+  searchRows = palSearch(q);
+  searchSelected = Math.min(searchSelected, Math.max(0, searchRows.length - 1));
   var ul = document.getElementById("pal-r");
-  ul.innerHTML = palRows.length
-    ? palRows
+  ul.innerHTML = searchRows.length
+    ? searchRows
         .map(function (r, k) {
           var done = r.k === "Exercise" ? !!PROGRESS.ex[r.id] : !!PROGRESS.done[r.id];
           return (
             '<li role="option" id="pal-o' +
             k +
             '" aria-selected="' +
-            (k === palSel) +
+            (k === searchSelected) +
             '" data-k="' +
             k +
             '"><span class="pk2">' +
@@ -109,8 +109,8 @@ function palRender() {
     : '<li class="pal-none">Nothing matches &ldquo;' + esc(q) + "&rdquo;. Try a shorter word.</li>";
   document
     .getElementById("pal-q")
-    .setAttribute("aria-activedescendant", palRows.length ? "pal-o" + palSel : "");
-  var cur = document.getElementById("pal-o" + palSel);
+    .setAttribute("aria-activedescendant", searchRows.length ? "pal-o" + searchSelected : "");
+  var cur = document.getElementById("pal-o" + searchSelected);
   if (cur) cur.scrollIntoView({ block: "nearest" });
 }
 function palOpen() {
@@ -125,20 +125,20 @@ function palOpen() {
       if (e.target === p) palClose();
     });
     p.querySelector("#pal-q").addEventListener("input", function () {
-      palSel = 0;
+      searchSelected = 0;
       palRender();
     });
     p.querySelector("#pal-r").addEventListener("click", function (e) {
       var li = e.target.closest("li[data-k]");
       if (li) {
-        palSel = +li.dataset.k;
+        searchSelected = +li.dataset.k;
         palGo();
       }
     });
   }
   p.hidden = false;
   document.documentElement.classList.add("pal-on");
-  palSel = 0;
+  searchSelected = 0;
   var q = p.querySelector("#pal-q");
   q.value = "";
   palRender();
@@ -152,7 +152,7 @@ function palClose() {
   document.documentElement.classList.remove("pal-on");
 }
 function palGo() {
-  var r = palRows[palSel];
+  var r = searchRows[searchSelected];
   if (!r) return;
   palClose();
   openItem(r.lid);
@@ -195,11 +195,11 @@ document.addEventListener("keydown", function (e) {
     palClose();
   } else if (e.key === "ArrowDown") {
     e.preventDefault();
-    palSel = Math.min(palRows.length - 1, palSel + 1);
+    searchSelected = Math.min(searchRows.length - 1, searchSelected + 1);
     palRender();
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
-    palSel = Math.max(0, palSel - 1);
+    searchSelected = Math.max(0, searchSelected - 1);
     palRender();
   } else if (e.key === "Enter") {
     e.preventDefault();
@@ -238,7 +238,7 @@ document.addEventListener("click", function (e) {
     codeSave(id, ta.value);
     delete b.dataset.armed;
     b.textContent = "Reset to starter code";
-    toast("Starter code restored. Press " + MODK + "+Z to undo.");
+    toast("Starter code restored. Press " + MOD_KEY + "+Z to undo.");
   } else if (a === "nextex") {
     var nx = nextExId(id),
       info = exInfo(id);

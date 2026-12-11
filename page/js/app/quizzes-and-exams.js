@@ -376,7 +376,7 @@ function submitTest(auto) {
     at: today(),
     secs: secs || (prev && prev.secs) || null,
   };
-  bump(1);
+  countActivity(1);
   save();
   render();
   window.scrollTo(0, 0);

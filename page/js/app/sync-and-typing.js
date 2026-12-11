@@ -3,7 +3,7 @@
    the page redraws. Part of the app's shared scope: course.json sets the order. */
 /* ================= polish layer 2 ================= */
 var CHECKS = (window.PYCC_CONTENT || {}).checks || {},
-  CHKL = (window.PYCC_CONTENT || {}).chk || {};
+  CHECKLISTS = (window.PYCC_CONTENT || {}).chk || {};
 PROGRESS.qc = PROGRESS.qc || {};
 PROGRESS.qcOut = PROGRESS.qcOut || {};
 PROGRESS.chk = PROGRESS.chk || {};
