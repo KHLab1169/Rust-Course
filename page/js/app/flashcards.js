@@ -139,7 +139,7 @@ function fcCard() {
         '"' +
         (done ? " disabled" : "") +
         ">" +
-        (c.md ? md(o) : "<code>" + esc(o) + "</code>") +
+        (c.md ? inlineMarkdown(o) : "<code>" + esc(o) + "</code>") +
         "</button>"
       );
     })
@@ -157,7 +157,7 @@ function fcCard() {
     esc(c.it.id + " " + c.it.t) +
     "</button></div>" +
     '<p class="q">' +
-    (c.md ? md(c.q) : esc(c.q)) +
+    (c.md ? inlineMarkdown(c.q) : esc(c.q)) +
     "</p>" +
     (c.code ? "<pre><code>" + esc(c.code) + "</code></pre>" : "") +
     '<div class="qcopts">' +
@@ -169,7 +169,7 @@ function fcCard() {
         '"><b>' +
         (ch === c.answer ? "Right." : "Not quite.") +
         "</b> " +
-        (c.md ? md(c.explain) : esc(c.explain)) +
+        (c.md ? inlineMarkdown(c.explain) : esc(c.explain)) +
         "</p>"
       : "") +
     '<div class="fc-act">' +

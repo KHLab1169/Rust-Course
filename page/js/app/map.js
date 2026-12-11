@@ -226,7 +226,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
     day = function (n) {
       var d = new Date(now);
       d.setDate(d.getDate() - n);
-      return iso(d);
+      return isoDate(d);
     };
   var weeks = 8,
     pts = [];
@@ -394,7 +394,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
 }
 function viewMap() {
   var tr = S.mapTrack || S.track || "F",
-    mods = M.filter(function (m) {
+    mods = TRACK1_MODULES.filter(function (m) {
       return m.track === tr;
     });
   var st = pzStats(mods),
@@ -423,13 +423,13 @@ function viewMap() {
   };
   var tracks = ["F", "A", "P"]
     .filter(function (k) {
-      return M.some(function (m) {
+      return TRACK1_MODULES.some(function (m) {
         return m.track === k;
       });
     })
     .map(function (k) {
       var its = [];
-      M.forEach(function (m) {
+      TRACK1_MODULES.forEach(function (m) {
         if (m.track === k) its = its.concat(m.items);
       });
       var d = its.filter(function (i) {

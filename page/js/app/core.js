@@ -7,9 +7,9 @@
 function courseData(name) {
   return JSON.parse(document.getElementById("course-" + name).textContent);
 }
-var CC = window.PYCC_CONTENT || {};
-var C = CC.lessons || {},
-  RECAP = CC.recaps || {};
+var CONTENT = window.PYCC_CONTENT || {};
+var LESSON_CONTENT = CONTENT.lessons || {},
+  RECAP = CONTENT.recaps || {};
 var LANG = {
   rust: "rust",
   text: "plaintext",
@@ -28,11 +28,11 @@ var LANG = {
   dockerfile: "bash",
   json: "json",
 };
-function lessonC(id) {
-  return C[id] || null;
+function lessonContent(id) {
+  return LESSON_CONTENT[id] || null;
 }
-function exC(lid, eid) {
-  var l = C[lid];
+function exerciseContent(lid, eid) {
+  var l = LESSON_CONTENT[lid];
   return l && l.exercises ? l.exercises[eid] || null : null;
 }
 function codeBlock(code, lang, key, label) {
@@ -53,7 +53,7 @@ function copyText(key) {
   var p = key.split("|"),
     c;
   if (p[0] === "eg") {
-    c = lessonC(p[1]);
+    c = lessonContent(p[1]);
     return c && c.example ? c.example.code : "";
   }
   if (p[0] === "cv") {
@@ -66,7 +66,7 @@ function copyText(key) {
           .join("\n")
       : "";
   }
-  c = exC(p[1], p[2]);
+  c = exerciseContent(p[1], p[2]);
   return c ? c.solution : "";
 }
 function highlight(root) {
@@ -83,27 +83,27 @@ function highlight(root) {
 var shownSol = new Set();
 
 /* ---------- curriculum data ---------- */
-var M = courseData("track1");
-M.forEach(function (m) {
+var TRACK1_MODULES = courseData("track1");
+TRACK1_MODULES.forEach(function (m) {
   m.track = "F";
 });
-var MA = courseData("track2");
-MA.forEach(function (m) {
+var TRACK2_MODULES = courseData("track2");
+TRACK2_MODULES.forEach(function (m) {
   m.track = "A";
 });
-var MPF = courseData("track3");
-MPF.forEach(function (m) {
+var TRACK3_MODULES = courseData("track3");
+TRACK3_MODULES.forEach(function (m) {
   m.track = "P";
 });
-M = M.concat(MA, MPF);
-M.forEach(function (m) {
+TRACK1_MODULES = TRACK1_MODULES.concat(TRACK2_MODULES, TRACK3_MODULES);
+TRACK1_MODULES.forEach(function (m) {
   m.items.forEach(function (i) {
     i.mod = m;
   });
 });
 var ITEMS = [].concat.apply(
   [],
-  M.map(function (m) {
+  TRACK1_MODULES.map(function (m) {
     return m.items;
   }),
 );
@@ -268,11 +268,11 @@ function esc(s) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
 }
-function pad(n) {
+function twoDigits(n) {
   return String(n).padStart(2, "0");
 }
-function iso(d) {
-  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+function isoDate(d) {
+  return d.getFullYear() + "-" + twoDigits(d.getMonth() + 1) + "-" + twoDigits(d.getDate());
 }
 function parse(s) {
   var p = s.split("-").map(Number);
@@ -281,10 +281,10 @@ function parse(s) {
 function addDays(s, n) {
   var d = parse(s);
   d.setDate(d.getDate() + n);
-  return iso(d);
+  return isoDate(d);
 }
 function today() {
-  return iso(new Date());
+  return isoDate(new Date());
 }
 function diffDays(a, b) {
   return Math.round((parse(a) - parse(b)) / 864e5);
@@ -509,8 +509,8 @@ function migrateV1(o) {
   S.migA = today();
   return true;
 }
-var ref = null,
-  DL = null,
+var cloudDoc = null,
+  FILE_SAVER = null,
   pushing = false,
   again = false,
   saveTimer = null;
@@ -542,14 +542,14 @@ function save() {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch (e) {}
   if (typeof DISK !== "undefined" && DISK) diskSoon();
-  if (ref) {
+  if (cloudDoc) {
     setSync("syncing");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(push, 700);
   }
 }
 async function push() {
-  if (!ref) return;
+  if (!cloudDoc) return;
   if (pushing) {
     again = true;
     return;
@@ -558,7 +558,7 @@ async function push() {
   try {
     do {
       again = false;
-      await ref.set(JSON.parse(JSON.stringify(S)));
+      await cloudDoc.set(JSON.parse(JSON.stringify(S)));
     } while (again);
     setSync("cloud");
   } catch (e) {

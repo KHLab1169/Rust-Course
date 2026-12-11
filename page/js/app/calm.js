@@ -247,7 +247,7 @@
   /* Weekly chapter challenge: the latest unfinished challenge of a chapter whose lessons are all done. */
   function challenges() {
     var out = [];
-    M.forEach(function (m, mi) {
+    TRACK1_MODULES.forEach(function (m, mi) {
       m.items.forEach(function (it) {
         it.ex.forEach(function (e) {
           if (/x$/.test(e.id) && /^Weekly challenge/.test(e.t)) out.push({ m: m, mi: mi, it: it, e: e });
@@ -308,7 +308,7 @@
   function weakPanel() {
     var mk = mistakesData(),
       rows = [];
-    M.forEach(function (m) {
+    TRACK1_MODULES.forEach(function (m) {
       var ans = 0,
         right = 0,
         fail = 0;
@@ -457,7 +457,7 @@
     ITEMS.forEach(function (i) {
       var d = DEEP[i.id];
       if (!d) return;
-      var lesson = IDX.find(function (r) {
+      var lesson = SEARCH_INDEX.find(function (r) {
         return r.k === "Lesson" && r.id === i.id;
       });
       if (lesson)
@@ -465,7 +465,7 @@
           " " + (d.how || []).join(" ").toLowerCase() + " " + (d.mistakes || []).join(" ").toLowerCase();
       (d.examples || []).forEach(function (x, k) {
         if (!x.title) return;
-        IDX.push({
+        SEARCH_INDEX.push({
           k: "Example",
           id: i.id + " ex" + (k + 1),
           lid: i.id,
@@ -483,7 +483,7 @@
         var names = (
           String(r.re).match(/[A-Z][A-Za-z]*(Error|Exception|Warning)|E\d{4}|panicked|borrow/g) || []
         ).join(" ");
-        IDX.push({
+        SEARCH_INDEX.push({
           k: "Error",
           id: "",
           lid: r.l || "",

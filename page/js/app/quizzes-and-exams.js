@@ -72,7 +72,7 @@ COURSES.forEach(function (c) {
 });
 var YEARS = { 1: "Year 1 · Foundations", 2: "Year 2 · Advanced", 3: "Year 3 · Portfolio" };
 function modById(id) {
-  return M.find(function (m) {
+  return TRACK1_MODULES.find(function (m) {
     return m.id === id;
   });
 }
@@ -326,7 +326,7 @@ function startTest(def) {
     if (el) {
       var m = Math.floor(left / 60000),
         s = Math.floor((left % 60000) / 1000);
-      el.textContent = m + ":" + pad(s);
+      el.textContent = m + ":" + twoDigits(s);
       el.classList.toggle("low", left < 120000);
     }
   }, 1000);

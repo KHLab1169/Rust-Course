@@ -142,7 +142,7 @@ document.addEventListener("click", function (e) {
   var stdin = stdinEl.value ? stdinEl.value.replace(/\n?$/, "\n") : "";
   out.hidden = false;
   out.className = "try-out";
-  out.textContent = PY.w ? "Running..." : "Loading Python (first time only, about 14 MB)...";
+  out.textContent = PY_RUNNER.w ? "Running..." : "Loading Python (first time only, about 14 MB)...";
   b.disabled = true;
   pyCall({ type: "run", code: ta.value, stdin: stdin }, 15000).then(
     function (res) {

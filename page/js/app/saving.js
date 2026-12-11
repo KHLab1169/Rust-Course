@@ -85,7 +85,7 @@ async function resetProgress() {
         headers: { "Content-Type": "application/json" },
         body: diskBody(),
       });
-    if (ref) await push();
+    if (cloudDoc) await push();
   } catch (e) {}
   location.reload();
 }
@@ -236,7 +236,7 @@ async function taLocalInit() {
 }
 /* TALOCAL:END */
 async function initStandalone() {
-  DL = browserDL;
+  FILE_SAVER = browserDL;
   setSync("local");
   taLocalInit();
   if (await diskInit()) return;
@@ -270,7 +270,7 @@ async function initCloud() {
       window.claude.use("downloads"),
       window.claude.use("sample"),
     ]);
-    DL = caps[2];
+    FILE_SAVER = caps[2];
     SAMPLE = caps[3] || null;
     var id = caps[1] ? await caps[1].id() : null;
     if (!caps[0] || !id) {
@@ -280,8 +280,8 @@ async function initCloud() {
     }
     codeDb = caps[0];
     codeUid = id;
-    ref = caps[0].doc("data/users/" + id + "/rust1");
-    var snap = await withTimeout(ref.get(), 10000);
+    cloudDoc = caps[0].doc("data/users/" + id + "/rust1");
+    var snap = await withTimeout(cloudDoc.get(), 10000);
     if (snap.exists) {
       var d = snap.data();
       if ((d.ts || 0) > S.ts) {

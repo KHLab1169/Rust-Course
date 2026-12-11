@@ -2,14 +2,14 @@
    search, continue, reset code and next exercise. Part of the app's shared scope: course.json sets
    the order. */
 /* ---------- search ---------- */
-var IDX = null,
+var SEARCH_INDEX = null,
   palSel = 0,
   palRows = [];
 function buildIdx() {
-  IDX = [];
+  SEARCH_INDEX = [];
   ITEMS.forEach(function (i) {
     var dp = DEEP[i.id];
-    IDX.push({
+    SEARCH_INDEX.push({
       k: "Lesson",
       id: i.id,
       lid: i.id,
@@ -24,7 +24,7 @@ function buildIdx() {
       ).toLowerCase(),
     });
     i.ex.forEach(function (x) {
-      IDX.push({
+      SEARCH_INDEX.push({
         k: "Exercise",
         id: x.id,
         lid: i.id,
@@ -40,7 +40,7 @@ function palHtml() {
   return '<div class="pal-box" role="dialog" aria-modal="true" aria-label="Search the course"><div class="pal-in"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="pal-q" type="text" placeholder="Search lessons and exercises: try \'borrow\', \'trait\' or 4.2" autocomplete="off" spellcheck="false" aria-controls="pal-r"><button type="button" class="pal-x" data-act="palclose">Esc</button></div><ul id="pal-r" role="listbox" aria-label="Matching lessons and exercises"></ul><p class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p></div>';
 }
 function palSearch(q) {
-  if (!IDX) buildIdx();
+  if (!SEARCH_INDEX) buildIdx();
   q = q.trim().toLowerCase();
   if (!q) {
     var n = nextItem(),
@@ -56,7 +56,7 @@ function palSearch(q) {
     });
   }
   var words = q.split(/\s+/);
-  return IDX.map(function (r) {
+  return SEARCH_INDEX.map(function (r) {
     var sc = 0;
     for (var w = 0; w < words.length; w++) {
       var x = words[w],
