@@ -6,7 +6,7 @@
 var APP_ID = "rust-course";
 function applyBackup(b) {
   if (!b || !b.state || typeof b.state !== "object") throw new Error("bad backup");
-  S = cleanState(b.state);
+  PROGRESS = cleanState(b.state);
   var code = cleanCode(b.code);
   Object.keys(code).forEach(function (k) {
     codeSave(k, code[k]);
@@ -55,7 +55,7 @@ function askImport(text) {
     count(incoming) +
     " done. " +
     "Loading it replaces your progress here (" +
-    count(S) +
+    count(PROGRESS) +
     " done).";
   box.hidden = false;
 }
@@ -64,15 +64,15 @@ function askImport(text) {
 async function resetProgress() {
   var fresh = defaults();
   ["days", "time", "minutes"].forEach(function (k) {
-    if (S[k] != null) fresh[k] = S[k];
+    if (PROGRESS[k] != null) fresh[k] = PROGRESS[k];
   });
   // Code drafts saved to the account before this moment are ignored from now on (see codeLoadRemote).
   fresh.codeResetAt = Date.now();
-  S = fresh;
+  PROGRESS = fresh;
   CODE = {};
   REVIEW = {};
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(KEY, JSON.stringify(PROGRESS));
     localStorage.removeItem(CODEKEY);
     localStorage.removeItem("rscc.review");
   } catch (e) {}
@@ -119,18 +119,18 @@ async function diskInit() {
   diskStatus(true);
   var d = j && j.data,
     dts = (d && d.state && d.state.ts) || 0;
-  if (dts > (S.ts || 0)) {
+  if (dts > (PROGRESS.ts || 0)) {
     applyBackup(d);
     toast("Loaded your progress from this computer");
-  } else if (S.ts) diskPush();
-  return dts > 0 || !!S.ts;
+  } else if (PROGRESS.ts) diskPush();
+  return dts > 0 || !!PROGRESS.ts;
 }
 function diskBody() {
   return JSON.stringify({
     app: "rust-course",
     version: 1,
     exported: new Date().toISOString(),
-    state: S,
+    state: PROGRESS,
     code: CODE,
   });
 }
@@ -228,7 +228,7 @@ async function taLocalInit() {
     }
   };
   SAMPLE = f;
-  S.taOff = 0;
+  PROGRESS.taOff = 0;
   if (typeof render === "function")
     try {
       render();
@@ -240,7 +240,7 @@ async function initStandalone() {
   setSync("local");
   taLocalInit();
   if (await diskInit()) return;
-  if (S.ts) return;
+  if (PROGRESS.ts) return;
   try {
     var r = await fetch("progress.json", { cache: "no-store" });
     if (r.ok) {
@@ -284,19 +284,19 @@ async function initCloud() {
     var snap = await withTimeout(cloudDoc.get(), 10000);
     if (snap.exists) {
       var d = snap.data();
-      if ((d.ts || 0) > S.ts) {
-        S = cleanState(JSON.parse(JSON.stringify(d)));
+      if ((d.ts || 0) > PROGRESS.ts) {
+        PROGRESS = cleanState(JSON.parse(JSON.stringify(d)));
         try {
-          localStorage.setItem(KEY, JSON.stringify(S));
+          localStorage.setItem(KEY, JSON.stringify(PROGRESS));
         } catch (e) {}
         setSync("cloud");
-      } else if (S.ts > (d.ts || 0)) {
+      } else if (PROGRESS.ts > (d.ts || 0)) {
         await push();
       } else setSync("cloud");
-    } else if (S.ts > 0) {
+    } else if (PROGRESS.ts > 0) {
       await push();
     } else setSync("cloud");
-    if (!S.migA) {
+    if (!PROGRESS.migA) {
       try {
         var o1 = await withTimeout(caps[0].doc("data/users/" + id + "/rust0").get(), 10000);
         migrateV1(o1.exists ? o1.data() : {});

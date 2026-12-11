@@ -2,9 +2,9 @@
    panel, and the calendar file (.ics) with reminders. Part of the app's shared scope: course.json
    sets the order. */
 function firstStudyDate() {
-  var d = S.startDate > today() ? S.startDate : today();
+  var d = PROGRESS.startDate > today() ? PROGRESS.startDate : today();
   for (var i = 0; i < 14; i++) {
-    if (S.days.includes(parse(d).getDay())) return d;
+    if (PROGRESS.days.includes(parse(d).getDay())) return d;
     d = addDays(d, 1);
   }
   return null;
@@ -32,13 +32,13 @@ function fold(line) {
 function icsText() {
   var first = firstStudyDate();
   if (!first) return "";
-  var hm = S.time.split(":").map(Number),
+  var hm = PROGRESS.time.split(":").map(Number),
     a = parse(first);
   a.setHours(hm[0], hm[1], 0, 0);
   var b = new Date(a.getTime());
-  b.setMinutes(b.getMinutes() + S.minutes);
+  b.setMinutes(b.getMinutes() + PROGRESS.minutes);
   var byday = DAYS_ORDER.filter(function (d) {
-    return S.days.includes(d);
+    return PROGRESS.days.includes(d);
   })
     .map(function (d) {
       return ICS_DAY[d];
@@ -79,7 +79,7 @@ function planSessions(n) {
   var q = [],
     pi = pathItems();
   pi.forEach(function (i, idx) {
-    if (!S.done[i.id]) {
+    if (!PROGRESS.done[i.id]) {
       var f = i.ex.length ? exDone(i) / i.ex.length : 0;
       q.push({ it: i, rem: Math.max(10, Math.round(i.min * (1 - f))), started: exDone(i) > 0 });
     }
@@ -91,28 +91,28 @@ function planSessions(n) {
         (QUIZ[m.id] || []).some(function (x) {
           return x.pool === "quiz";
         }) &&
-        !(S.quiz && S.quiz[m.id])
+        !(PROGRESS.quiz && PROGRESS.quiz[m.id])
       )
         q.push({ quiz: m, rem: 15, started: false });
       if (c && !c.studio) {
         var mi = c.mods.indexOf(m.id),
           half = Math.ceil(c.mods.length / 2) - 1;
-        if (mi === half && c.mods.length > 1 && !(S.exam && S.exam[c.code + "-mid"])) {
+        if (mi === half && c.mods.length > 1 && !(PROGRESS.exam && PROGRESS.exam[c.code + "-mid"])) {
           var dm = examDef(c, "mid");
           if (dm.pool.length) q.push({ exam: c, which: "mid", rem: dm.minutes, started: false });
         }
-        if (mi === c.mods.length - 1 && !(S.exam && S.exam[c.code + "-final"])) {
+        if (mi === c.mods.length - 1 && !(PROGRESS.exam && PROGRESS.exam[c.code + "-final"])) {
           var df = examDef(c, "final");
           if (df.pool.length) q.push({ exam: c, which: "final", rem: df.minutes, started: false });
         }
       }
     }
   });
-  var revs = Object.keys(S.rev)
+  var revs = Object.keys(PROGRESS.rev)
     .map(function (id) {
       return {
         id: id,
-        due: S.rev[id].due,
+        due: PROGRESS.rev[id].due,
         it: ITEMS.find(function (i) {
           return i.id === id;
         }),
@@ -125,10 +125,10 @@ function planSessions(n) {
       return a.due < b.due ? -1 : 1;
     });
   var used = {},
-    d = S.startDate > t ? S.startDate : t;
+    d = PROGRESS.startDate > t ? PROGRESS.startDate : t;
   for (var k = 0; k < 60 && out.length < n; k++, d = addDays(d, 1)) {
-    if (!S.days.includes(parse(d).getDay())) continue;
-    var cap = S.minutes,
+    if (!PROGRESS.days.includes(parse(d).getDay())) continue;
+    var cap = PROGRESS.minutes,
       rows = [],
       nr = 0;
     revs.forEach(function (r) {
@@ -162,7 +162,7 @@ function planSessions(n) {
       cap -= take;
       if (h.rem <= 0) q.shift();
     }
-    out.push({ date: d, rows: rows, used: S.minutes - cap });
+    out.push({ date: d, rows: rows, used: PROGRESS.minutes - cap });
     if (!q.length && !rows.length) break;
   }
   return out;
@@ -186,14 +186,14 @@ function schedEditor() {
       '<button data-act="day" data-day="' +
       d +
       '" aria-pressed="' +
-      (S.days.includes(d) ? "true" : "false") +
+      (PROGRESS.days.includes(d) ? "true" : "false") +
       '">' +
       DAYS_SHORT[d] +
       "</button>"
     );
   }).join("");
   var st = stats(),
-    perWeek = S.days.length * S.minutes,
+    perWeek = PROGRESS.days.length * PROGRESS.minutes,
     weeks = perWeek ? Math.ceil((st.totalMin - st.doneMin) / perWeek) : 0,
     first = firstStudyDate();
   var cal;
@@ -211,13 +211,13 @@ function schedEditor() {
     days +
     "</div></div>" +
     '<div class="row"><div class="field"><label for="set-time">Start time</label><input type="time" id="set-time" value="' +
-    esc(S.time) +
+    esc(PROGRESS.time) +
     '"></div>' +
     '<div class="field"><label for="set-min">Minutes per session</label><input type="number" id="set-min" min="15" max="480" step="15" value="' +
-    S.minutes +
+    PROGRESS.minutes +
     '"></div>' +
     '<div class="field"><label for="set-start">Plan starts</label><input type="date" id="set-start" value="' +
-    esc(S.startDate) +
+    esc(PROGRESS.startDate) +
     '"></div></div>' +
     '<p class="note">' +
     (perWeek
@@ -230,16 +230,16 @@ function schedEditor() {
   );
 }
 function planPanel() {
-  var sessions = S.days.length ? planSessions(5) : [];
+  var sessions = PROGRESS.days.length ? planSessions(5) : [];
   var daysTxt = DAYS_ORDER.filter(function (d) {
-    return S.days.includes(d);
+    return PROGRESS.days.includes(d);
   })
     .map(function (d) {
       return DAYS_SHORT[d];
     })
     .join(", ");
   var list;
-  if (!S.days.length) list = '<p class="muted">Choose your study days to get a plan.</p>';
+  if (!PROGRESS.days.length) list = '<p class="muted">Choose your study days to get a plan.</p>';
   else if (!sessions.length || !sessions[0].rows.length)
     list = '<p class="muted">Nothing left to plan on your study path.</p>';
   else
@@ -254,11 +254,11 @@ function planPanel() {
             '<li><div class="ph"><b>' +
             esc(dayLabel(x.date)) +
             "</b><span>" +
-            esc(S.time) +
+            esc(PROGRESS.time) +
             " &middot; " +
             x.used +
             " of " +
-            S.minutes +
+            PROGRESS.minutes +
             " min</span></div><ul>" +
             x.rows
               .map(function (r) {
@@ -312,12 +312,12 @@ function planPanel() {
       "</ol>";
   return (
     '<section class="panel" id="plan"><div class="plan-h"><div><h2>Your next sessions</h2><p class="note">' +
-    (S.days.length
+    (PROGRESS.days.length
       ? esc(daysTxt) +
         " at " +
-        esc(S.time) +
+        esc(PROGRESS.time) +
         ", " +
-        S.minutes +
+        PROGRESS.minutes +
         " min each. Reviews come first, then the next lessons on your path."
       : "No study days set.") +
     "</p></div>" +

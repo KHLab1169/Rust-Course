@@ -42,8 +42,8 @@ function openItem(id) {
   if (!it) return;
   openItems.add(it.id);
   openItems.add(it.mod.id);
-  S.track = it.mod.track;
-  if (S.lvf && S.lvf !== it.lv) S.lvf = 0;
+  PROGRESS.track = it.mod.track;
+  if (PROGRESS.lvf && PROGRESS.lvf !== it.lv) PROGRESS.lvf = 0;
   go("curriculum");
   setTimeout(function () {
     var el = document.querySelector('[data-item="' + id + '"]');
@@ -51,11 +51,11 @@ function openItem(id) {
   }, 60);
 }
 function toggleEx(id) {
-  if (S.ex[id]) {
-    delete S.ex[id];
+  if (PROGRESS.ex[id]) {
+    delete PROGRESS.ex[id];
     bump(-1);
   } else {
-    S.ex[id] = today();
+    PROGRESS.ex[id] = today();
     bump(1);
   }
   save();
@@ -68,15 +68,15 @@ function completeItem(id) {
     return i.id === id;
   });
   if (!it) return;
-  if (S.done[id]) {
-    delete S.done[id];
-    delete S.rev[id];
+  if (PROGRESS.done[id]) {
+    delete PROGRESS.done[id];
+    delete PROGRESS.rev[id];
     bump(-1);
   } else {
-    S.done[id] = today();
+    PROGRESS.done[id] = today();
     bump(1);
     if (it.kind !== "project") {
-      S.rev[id] = { stage: 0, due: addDays(today(), INTERVALS[0]) };
+      PROGRESS.rev[id] = { stage: 0, due: addDays(today(), INTERVALS[0]) };
       toast("Lesson complete. First review is tomorrow.");
     } else {
       toast("Project complete.");
@@ -92,11 +92,11 @@ function completeItem(id) {
   render();
 }
 function reviewItem(id) {
-  var r = S.rev[id];
+  var r = PROGRESS.rev[id];
   if (!r) return;
   r.stage++;
   if (r.stage >= INTERVALS.length) {
-    delete S.rev[id];
+    delete PROGRESS.rev[id];
     toast("Review finished. This lesson is locked in.");
   } else {
     r.due = addDays(today(), INTERVALS[r.stage]);
@@ -143,8 +143,8 @@ document.addEventListener("click", function (e) {
     var om = TRACK1_MODULES.find(function (m) {
       return m.id === id;
     });
-    if (om) S.track = om.track;
-    S.lvf = 0;
+    if (om) PROGRESS.track = om.track;
+    PROGRESS.lvf = 0;
     go("curriculum");
     setTimeout(function () {
       var el = document.querySelector('[data-mod="' + id + '"]');
@@ -155,13 +155,13 @@ document.addEventListener("click", function (e) {
     if (nx) openItem(nx.id);
     else toast("Nothing left on your study path.");
   } else if (a === "track") {
-    S.track = b.dataset.v;
-    S.lvf = 0;
+    PROGRESS.track = b.dataset.v;
+    PROGRESS.lvf = 0;
     save();
     render();
     window.scrollTo(0, 0);
   } else if (a === "lvf") {
-    S.lvf = Number(b.dataset.v) || 0;
+    PROGRESS.lvf = Number(b.dataset.v) || 0;
     save();
     render();
   } else if (a === "lvgo") {
@@ -175,7 +175,7 @@ document.addEventListener("click", function (e) {
       );
     var undone = function (tr) {
       return ITEMS.some(function (i) {
-        return i.mod.track === tr && i.lv === lv && !S.done[i.id];
+        return i.mod.track === tr && i.lv === lv && !PROGRESS.done[i.id];
       });
     };
     var has = function (tr) {
@@ -183,17 +183,17 @@ document.addEventListener("click", function (e) {
         return i.mod.track === tr && i.lv === lv;
       });
     };
-    S.track = order.find(undone) || order.find(has) || pref;
-    S.lvf = lv;
+    PROGRESS.track = order.find(undone) || order.find(has) || pref;
+    PROGRESS.lvf = lv;
     save();
     go("curriculum");
   } else if (a === "day") {
     var d = Number(b.dataset.day);
-    if (S.days.includes(d))
-      S.days = S.days.filter(function (x) {
+    if (PROGRESS.days.includes(d))
+      PROGRESS.days = PROGRESS.days.filter(function (x) {
         return x !== d;
       });
-    else S.days = S.days.concat([d]);
+    else PROGRESS.days = PROGRESS.days.concat([d]);
     save();
     render();
   } else if (a === "run") doRun(id, "run");
@@ -217,9 +217,9 @@ document.addEventListener("click", function (e) {
     if (stq) {
       stq.result = scoreQs(qs, stq.ans);
       stq.done = true;
-      S.quiz = S.quiz || {};
-      var pq = S.quiz[id];
-      S.quiz[id] = {
+      PROGRESS.quiz = PROGRESS.quiz || {};
+      var pq = PROGRESS.quiz[id];
+      PROGRESS.quiz[id] = {
         best: Math.max(stq.result.pct, pq ? pq.best : 0),
         last: stq.result.pct,
         n: (pq ? pq.n : 0) + 1,
@@ -233,8 +233,8 @@ document.addEventListener("click", function (e) {
   } else if (a === "openquiz") {
     var qm = modById(id);
     if (qm) {
-      S.track = qm.track;
-      S.lvf = 0;
+      PROGRESS.track = qm.track;
+      PROGRESS.lvf = 0;
       openItems.add(id);
       QSTATE[id] = QSTATE[id] || { ans: {}, done: false, open: true };
       QSTATE[id].open = true;
@@ -285,27 +285,27 @@ document.addEventListener("click", function (e) {
       saveTextFile(
         "rust-course-progress-" + today() + ".json",
         JSON.stringify(
-          { app: "rust-course", version: 1, exported: new Date().toISOString(), state: S, code: CODE },
+          { app: "rust-course", version: 1, exported: new Date().toISOString(), state: PROGRESS, code: CODE },
           null,
           2,
         ),
       );
     else toast("Downloads aren't available in this view.");
   } else if (a === "skel") {
-    var sk = S.skel || (S.skel = {});
+    var sk = PROGRESS.skel || (PROGRESS.skel = {});
     sk[id] = sk[id] == null ? 0 : sk[id] + 1;
     save();
     render();
   } else if (a === "hint") {
-    S.hint[id] = (S.hint[id] || 0) + 1;
+    PROGRESS.hint[id] = (PROGRESS.hint[id] || 0) + 1;
     save();
     render();
   } else if (a === "sol") {
     if (shownSol.has(id)) shownSol.delete(id);
     else {
       shownSol.add(id);
-      if (!S.peek[id]) {
-        S.peek[id] = today();
+      if (!PROGRESS.peek[id]) {
+        PROGRESS.peek[id] = today();
         save();
       }
     }
@@ -323,7 +323,7 @@ document.addEventListener("click", function (e) {
       );
     } else selectCode(b);
   } else if (a === "ics") saveTextFile("rust-study.ics", icsText());
-  else if (a === "json") saveTextFile("rust-progress.json", JSON.stringify(S, null, 2));
+  else if (a === "json") saveTextFile("rust-progress.json", JSON.stringify(PROGRESS, null, 2));
   else if (a === "copyics") {
     var ta = document.getElementById("ics-text");
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -378,22 +378,22 @@ document.addEventListener("change", function (e) {
     return;
   }
   if (el.id === "set-time" && /^\d\d:\d\d$/.test(el.value)) {
-    S.time = el.value;
+    PROGRESS.time = el.value;
     save();
     render();
   } else if (el.id === "set-min") {
     var n = Math.max(15, Math.min(480, Math.round(Number(el.value) || 90)));
-    S.minutes = n;
+    PROGRESS.minutes = n;
     save();
     render();
   } else if (el.id === "set-start" && el.value) {
-    S.startDate = el.value;
+    PROGRESS.startDate = el.value;
     save();
     render();
   } else if (el.id === "set-path") {
-    S.path = el.value;
+    PROGRESS.path = el.value;
     var nx = nextItem();
-    if (nx) S.track = nx.mod.track;
+    if (nx) PROGRESS.track = nx.mod.track;
     save();
     render();
   }
@@ -428,8 +428,8 @@ document.addEventListener("input", function (e) {
       val = el.value;
     clearTimeout(noteTimer);
     noteTimer = setTimeout(function () {
-      if (val.trim()) S.notes[id] = val;
-      else delete S.notes[id];
+      if (val.trim()) PROGRESS.notes[id] = val;
+      else delete PROGRESS.notes[id];
       save();
     }, 600);
   }

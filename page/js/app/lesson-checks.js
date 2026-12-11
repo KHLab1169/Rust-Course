@@ -4,9 +4,9 @@
 /* ---------- quick checks ---------- */
 function outHidden(lid) {
   var qs = CHECKS[lid];
-  if (!qs || S.qcOut[lid]) return false;
+  if (!qs || PROGRESS.qcOut[lid]) return false;
   return qs.some(function (q, k) {
-    return q.kind === "predict" && S.qc[lid + "|" + k] == null;
+    return q.kind === "predict" && PROGRESS.qc[lid + "|" + k] == null;
   });
 }
 function quickChecks(i) {
@@ -19,7 +19,7 @@ function quickChecks(i) {
     qs
       .map(function (q, k) {
         var key = i.id + "|" + k,
-          ch = S.qc[key],
+          ch = PROGRESS.qc[key],
           done = ch != null;
         var opts = q.options
           .map(function (o, n) {
@@ -69,7 +69,7 @@ function checklistBlock(i, e) {
   var items = CHKL[e.id],
     spec = GRADE[e.id];
   if (!items || (spec && !spec.partial)) return "";
-  var got = S.chk[e.id] || [],
+  var got = PROGRESS.chk[e.id] || [],
     n = items.filter(function (_, k) {
       return got.indexOf(k) >= 0;
     }).length;
@@ -98,7 +98,7 @@ function checklistBlock(i, e) {
       })
       .join("") +
     "</ul>" +
-    (n === items.length && !S.ex[e.id]
+    (n === items.length && !PROGRESS.ex[e.id]
       ? '<div class="row"><button class="btn small primary" data-act="chkdone" data-id="' +
         e.id +
         '">Everything is done: tick off the exercise</button></div>'
@@ -163,7 +163,7 @@ function finishReview(eid) {
   if (!rv) return;
   delete REVIEW[eid];
   saveReview();
-  if (S.rev[rv.lid]) reviewItem(rv.lid);
+  if (PROGRESS.rev[rv.lid]) reviewItem(rv.lid);
   else {
     toast("Review passed.");
     refreshItem(rv.lid);

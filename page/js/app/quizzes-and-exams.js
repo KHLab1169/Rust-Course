@@ -150,10 +150,10 @@ function certDef(k, set) {
   };
 }
 function exScore(e) {
-  var g = S.auto && S.auto[e.id],
-    ta = S.ta && S.ta[e.id],
+  var g = PROGRESS.auto && PROGRESS.auto[e.id],
+    ta = PROGRESS.ta && PROGRESS.ta[e.id],
     s = 0;
-  if (S.ex[e.id]) s = S.peek[e.id] ? 70 : 100;
+  if (PROGRESS.ex[e.id]) s = PROGRESS.peek[e.id] ? 70 : 100;
   if (g && g.t) s = Math.max(s, g.p === g.t ? 100 : Math.round((g.p / g.t) * 80));
   if (ta && ta.score != null) s = Math.max(s, ta.score);
   return s;
@@ -203,13 +203,13 @@ function courseGrade(c) {
       return exScore(e) > 0;
     }) ||
     its.some(function (i) {
-      return S.done[i.id];
+      return PROGRESS.done[i.id];
     });
   var comps;
   if (c.studio) {
     var comp = its.length
       ? (its.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length /
           its.length) *
         100
@@ -223,18 +223,18 @@ function courseGrade(c) {
       return QUIZ[m] && QUIZ[m].length;
     });
     var qTaken = qm.filter(function (m) {
-      return S.quiz && S.quiz[m];
+      return PROGRESS.quiz && PROGRESS.quiz[m];
     });
     var qAvg = qm.length
       ? qm.reduce(function (a, m) {
-          return a + (S.quiz && S.quiz[m] ? S.quiz[m].best : 0);
+          return a + (PROGRESS.quiz && PROGRESS.quiz[m] ? PROGRESS.quiz[m].best : 0);
         }, 0) / qm.length
       : 0;
-    var mid = S.exam && S.exam[c.code + "-mid"],
-      fin = S.exam && S.exam[c.code + "-final"];
+    var mid = PROGRESS.exam && PROGRESS.exam[c.code + "-mid"],
+      fin = PROGRESS.exam && PROGRESS.exam[c.code + "-final"];
     var qSo = qTaken.length
       ? qTaken.reduce(function (a, m) {
-          return a + S.quiz[m].best;
+          return a + PROGRESS.quiz[m].best;
         }, 0) / qTaken.length
       : 0;
     comps = [
@@ -256,13 +256,13 @@ function courseGrade(c) {
   });
   var complete = c.studio
     ? its.every(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       })
     : comps.every(function (x) {
         return x.has;
       }) &&
       its.every(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       });
   var hw = comps
     .filter(function (x) {
@@ -358,8 +358,8 @@ function submitTest(auto) {
   EXAM.done = true;
   EXAM.result = r;
   var k = EXAM.def.key;
-  S.exam = S.exam || {};
-  var prev = S.exam[k];
+  PROGRESS.exam = PROGRESS.exam || {};
+  var prev = PROGRESS.exam[k];
   var secs = null;
   if (EXAM.def.cert) {
     secs = {};
@@ -369,7 +369,7 @@ function submitTest(auto) {
       if (r.per[i]) s.r++;
     });
   }
-  S.exam[k] = {
+  PROGRESS.exam[k] = {
     best: Math.max(r.pct, prev ? prev.best : 0),
     last: r.pct,
     n: (prev ? prev.n : 0) + 1,
@@ -444,7 +444,7 @@ function quizBlock(m) {
   });
   if (!qs.length) return "";
   var st = QSTATE[m.id] || (QSTATE[m.id] = { ans: {}, done: false });
-  var rec = S.quiz && S.quiz[m.id];
+  var rec = PROGRESS.quiz && PROGRESS.quiz[m.id];
   var head =
     '<div class="quiz-h"><h3>' +
     (m.track === "F" ? "Chapter" : "Module") +

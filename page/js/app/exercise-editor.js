@@ -91,12 +91,12 @@ async function rsCheck(eid) {
         return x.ok;
       }).length;
       logAttempt(eid, r.tests);
-      S.auto = S.auto || {};
-      var prev = S.auto[eid];
-      S.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
+      PROGRESS.auto = PROGRESS.auto || {};
+      var prev = PROGRESS.auto[eid];
+      PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
       if (pass === r.tests.length) {
-        if (!S.ex[eid]) {
-          S.ex[eid] = today();
+        if (!PROGRESS.ex[eid]) {
+          PROGRESS.ex[eid] = today();
           bump(1);
         }
         toast("All tests passed. Exercise ticked off.");
@@ -197,7 +197,9 @@ function editorBlock(i, e) {
         (g.mutation ? "You write the tests" : "Autograded: " + g.cases.length + " tests") +
         "</span>"
       : "") +
-    (S.ta && S.ta[e.id] ? '<span class="note">TA score: ' + S.ta[e.id].score + "</span>" : "") +
+    (PROGRESS.ta && PROGRESS.ta[e.id]
+      ? '<span class="note">TA score: ' + PROGRESS.ta[e.id].score + "</span>"
+      : "") +
     "</div>" +
     '<textarea class="code-ed" id="ed-' +
     e.id +
@@ -577,12 +579,12 @@ async function doRun(eid, mode) {
           );
           save();
         } else {
-          S.auto = S.auto || {};
-          var prev = S.auto[eid];
-          S.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
+          PROGRESS.auto = PROGRESS.auto || {};
+          var prev = PROGRESS.auto[eid];
+          PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
           if (pass === r.tests.length) {
-            if (!S.ex[eid]) {
-              S.ex[eid] = today();
+            if (!PROGRESS.ex[eid]) {
+              PROGRESS.ex[eid] = today();
               bump(1);
             }
             toast("All tests passed. Exercise ticked off.");
@@ -660,9 +662,9 @@ async function doReview(eid) {
     var sc = Math.max(0, Math.min(100, Math.round(Number(j && j.score) || 0)));
     j.score = sc;
     r.ta = j;
-    S.ta = S.ta || {};
-    var prev = S.ta[eid];
-    S.ta[eid] = { score: Math.max(sc, prev ? prev.score : 0), last: sc, at: today() };
+    PROGRESS.ta = PROGRESS.ta || {};
+    var prev = PROGRESS.ta[eid];
+    PROGRESS.ta[eid] = { score: Math.max(sc, prev ? prev.score : 0), last: sc, at: today() };
     save();
   } catch (e) {
     r.taErr = taErr(e);

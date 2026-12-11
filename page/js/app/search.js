@@ -86,7 +86,7 @@ function palRender() {
   ul.innerHTML = palRows.length
     ? palRows
         .map(function (r, k) {
-          var done = r.k === "Exercise" ? !!S.ex[r.id] : !!S.done[r.id];
+          var done = r.k === "Exercise" ? !!PROGRESS.ex[r.id] : !!PROGRESS.done[r.id];
           return (
             '<li role="option" id="pal-o' +
             k +

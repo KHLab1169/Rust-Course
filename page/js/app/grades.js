@@ -117,7 +117,7 @@ function viewGrades() {
           if (!c.studio) {
             ["mid", "final"].forEach(function (w) {
               var d = examDef(c, w),
-                rec = S.exam && S.exam[d.key];
+                rec = PROGRESS.exam && PROGRESS.exam[d.key];
               exams +=
                 '<button class="btn small" data-act="exam" data-id="' +
                 c.code +

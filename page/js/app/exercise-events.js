@@ -42,22 +42,22 @@ document.addEventListener("click", function (e) {
   } else if (a === "qc") {
     var p = id.split("|"),
       lid = p[0];
-    if (S.qc[id] == null) {
-      S.qc[id] = +b.dataset.n;
+    if (PROGRESS.qc[id] == null) {
+      PROGRESS.qc[id] = +b.dataset.n;
       save();
       refreshItem(lid);
     }
   } else if (a === "showout") {
-    S.qcOut[id] = 1;
+    PROGRESS.qcOut[id] = 1;
     save();
     refreshItem(id);
   } else if (a === "dxout") {
-    S.qcOut[id] = 1;
+    PROGRESS.qcOut[id] = 1;
     save();
     refreshItem(id.split("|")[0]);
   } else if (a === "chkdone") {
-    if (!S.ex[id]) {
-      S.ex[id] = today();
+    if (!PROGRESS.ex[id]) {
+      PROGRESS.ex[id] = today();
       bump(1);
       save();
     }
@@ -77,7 +77,7 @@ document.addEventListener("change", function (e) {
     var p = el.dataset.chki.split("|"),
       eid = p[0],
       k = +p[1],
-      got = (S.chk[eid] = S.chk[eid] || []);
+      got = (PROGRESS.chk[eid] = PROGRESS.chk[eid] || []);
     var at = got.indexOf(k);
     if (el.checked && at < 0) got.push(k);
     else if (!el.checked && at >= 0) got.splice(at, 1);
