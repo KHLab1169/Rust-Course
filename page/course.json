@@ -16,7 +16,7 @@
     "anim",
     "errhelp"
   ],
-  "app": ["core", "calm", "pro-rules", "pro", "more"],
+  "app": ["core", "flashcards", "deep-lessons", "calm", "pro-rules", "pro", "more"],
   "animations": ["player", "story", "divmod", "anims-rs", "stories-rs", "stories-rs2", "stories-rs3"],
   "python_files": []
 }

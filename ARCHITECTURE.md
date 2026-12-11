@@ -40,9 +40,11 @@ flowchart LR
   so the course runs straight after download. `tools/vendorize.py` points it at local copies of the
   fonts and highlight.js, so it works offline. CI fails if the committed file doesn't match a fresh
   build.
-- **The app** (`page/js/app/`): `core.js` holds the views, lessons, exercises and saving; `calm.js`
+- **The app** (`page/js/app/`): `core.js` holds the views, lessons, exercises and saving;
+  `flashcards.js` flashcards and the mistakes panel; `deep-lessons.js` the expanded lesson text; `calm.js`
   Today, Review, Progress and the display menu; `pro.js` the "How a pro writes it" notes; `more.js`
-  write-the-tests, step-through, Listen and interview practice.
+  write-the-tests, step-through, Listen and interview practice. They share one scope, joined in the order
+  `page/course.json` lists them.
 - **Progress** lives in the browser (`localStorage`). Online it also syncs to the learner's account
   through Claude; in the offline app it is also written to `my-progress.json` next to the course (see
   below). Export and import move it between them.
