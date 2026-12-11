@@ -15129,7 +15129,7 @@ function inTrack(tr) {
   };
 }
 function pathItems() {
-  var p = S.path || "FAP";
+  var p = PROGRESS.path || "FAP";
   return ITEMS.filter(function (i) {
     return p.indexOf(i.mod.track) >= 0;
   });
@@ -15141,7 +15141,7 @@ function pathMin() {
 }
 function nextItem() {
   return pathItems().find(function (i) {
-    return !S.done[i.id];
+    return !PROGRESS.done[i.id];
   });
 }
 function trackName(tr) {
@@ -15263,6 +15263,7 @@ var ICS_DAY = { 0: "SU", 1: "MO", 2: "TU", 3: "WE", 4: "TH", 5: "FR", 6: "SA" };
 
 /* ---------- state ---------- */
 var KEY = "rscc.v1";
+// A new learner's progress. STATE_FIELDS (below) says what each field holds.
 function defaults() {
   return {
     startDate: today(),
@@ -15342,33 +15343,55 @@ function stateMap(value) {
 var stateDate = stateText(STATE_DATE, 10),
   stateCount = stateNum(0, 1e9),
   statePct = stateNum(0, 100);
+// Every field of the saved progress, with the check that cleans it when progress is read from
+// outside (cleanState()). The short names are part of the saved format, so they stay.
 var STATE_FIELDS = {
+  // The study schedule: the first day, the weekdays (0 = Sunday), minutes a session, reminder time.
   startDate: stateDate,
   days: stateList(stateNum(0, 6), 7),
   minutes: stateNum(1, 1440),
   time: stateText(/^\d{2}:\d{2}$/, 5),
+  // lesson id: the date it was marked done
   done: stateMap(stateDate),
+  // exercise id: the date it was finished (all tests passed, or marked done)
   ex: stateMap(stateDate),
+  // exercise id: the date the model answer was shown
   peek: stateMap(stateDate),
+  // exercise id: the date the learner's own tests passed (write-the-tests practice)
   wt: stateMap(stateDate),
+  // exercise id: the date the planted bug was found (find-the-bug practice)
   dbg: stateMap(stateDate),
+  // lesson id: the learner's own notes
   notes: stateMap(stateText(null, 100000)),
+  // exercise id: the tests the learner wrote
   wtc: stateMap(stateText(null, 200000)),
+  // date: how much was finished that day (bump())
   log: stateMap(stateCount),
+  // exercise id: how many hints were opened
   hint: stateMap(stateCount),
+  // exercise id: how far the code skeleton has been opened
   skel: stateMap(stateCount),
+  // "lesson id|question number": the option chosen in a quick check
   qc: stateMap(stateCount),
+  // lesson id: 1 once the expected output was shown before predicting it
   qcOut: stateMap(stateCount),
+  // exercise id: the checklist items ticked
   chk: stateMap(stateList(stateCount, 1000)),
+  // lesson id: its spaced-review stage and next due date
   rev: stateMap(stateRecord({ stage: stateNum(0, 100), due: stateDate }, ["stage", "due"])),
+  // "lesson id|question": the flashcard's box (Leitner) and dates
   fc: stateMap(stateRecord({ box: stateNum(0, 100), due: stateDate, last: stateDate }, ["box"])),
+  // exercise id: tests passed (best), tests in all, date
   auto: stateMap(stateRecord({ p: stateCount, t: stateCount, at: stateDate }, ["p", "t"])),
+  // exercise id: the TA's review score, best and last
   ta: stateMap(stateRecord({ score: statePct, last: statePct, at: stateDate }, ["score"])),
+  // module id: quiz score, best and last, and attempts
   quiz: stateMap(stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate }, ["best"])),
+  // exam id: score, best and last, attempts, and time taken
   exam: stateMap(
     stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate, secs: stateCount }, ["best"]),
   ),
-  // [date, exercise id, tests passed, tests in all, file name]
+  // attempts, last 600: [date, exercise id, tests passed, tests in all, first failing test's name]
   alog: stateList(function (a) {
     return Array.isArray(a) &&
       stateDate(a[0]) !== undefined &&
@@ -15379,16 +15402,27 @@ var STATE_FIELDS = {
       ? a.slice(0, 5)
       : undefined;
   }, 600),
+  // interview practice, last 20: date, questions, answered well, minutes
   ivlog: stateList(stateRecord({ d: stateDate, n: stateCount, p: stateCount, m: stateCount }, ["d"]), 20),
+  // the tracks in the study plan, by letter: F, A and P (Track 1, 2 and 3)
   path: stateText(/^[A-Z]{1,4}$/, 4),
+  // the track the curriculum shows
   track: stateText(/^[A-Z]$/, 1),
+  // the track the map shows
   mapTrack: stateText(/^[A-Z]$/, 1),
+  // lessons a week the map's goal asks for
   wgoal: stateNum(1, 30),
+  // the curriculum's difficulty filter: 0 for all, or a level
   lvf: stateNum(0, 10),
+  // 1 once the TA turned out to be switched off for this account
   taOff: stateNum(0, 1),
+  // when this progress was last saved (milliseconds): the newer copy wins
   ts: stateNum(0, 1e15),
+  // when progress was erased: code drafts saved before then are ignored
   codeResetAt: stateNum(0, 1e15),
+  // the date progress from the first version was brought in
   migA: stateDate,
+  // 1 once the plan was moved from tracks FA to FAP
   migP: stateNum(0, 1),
 };
 function cleanState(raw) {
@@ -15410,47 +15444,47 @@ function cleanCode(raw) {
   return stateMap(stateText(null, 200000))(raw) || {};
 }
 
-var S = defaults();
+var PROGRESS = defaults();
 try {
   var raw = localStorage.getItem(KEY);
   if (raw) {
-    S = cleanState(JSON.parse(raw));
+    PROGRESS = cleanState(JSON.parse(raw));
   } else {
     // New curriculum: start fresh but keep the schedule chosen in the first version
     var old = localStorage.getItem("pycc.v1");
     if (old) {
       var o = JSON.parse(old);
       ["days", "time", "minutes"].forEach(function (k) {
-        if (o[k] != null) S[k] = o[k];
+        if (o[k] != null) PROGRESS[k] = o[k];
       });
     }
   }
   // Bring back progress from the first version (now Track 2, ids prefixed with A)
-  if (S.path === "FA" && !S.migP) {
-    S.path = "FAP";
+  if (PROGRESS.path === "FA" && !PROGRESS.migP) {
+    PROGRESS.path = "FAP";
   }
-  S.migP = 1;
-  if (!S.migA) {
+  PROGRESS.migP = 1;
+  if (!PROGRESS.migA) {
     var v1 = localStorage.getItem("pycc.v1");
-    if (v1 && migrateV1(JSON.parse(v1))) localStorage.setItem(KEY, JSON.stringify(S));
+    if (v1 && migrateV1(JSON.parse(v1))) localStorage.setItem(KEY, JSON.stringify(PROGRESS));
   }
 } catch (e) {}
 function migrateV1(o) {
-  if (!o || S.migA) return false;
+  if (!o || PROGRESS.migA) return false;
   var any = false;
   ["done", "ex", "notes", "hint", "peek", "rev"].forEach(function (k) {
     Object.keys(o[k] || {}).forEach(function (id) {
-      if (!S[k]["A" + id]) {
-        S[k]["A" + id] = o[k][id];
+      if (!PROGRESS[k]["A" + id]) {
+        PROGRESS[k]["A" + id] = o[k][id];
         any = true;
       }
     });
   });
   if (any)
     Object.keys(o.log || {}).forEach(function (d) {
-      S.log[d] = (S.log[d] || 0) + o.log[d];
+      PROGRESS.log[d] = (PROGRESS.log[d] || 0) + o.log[d];
     });
-  S.migA = today();
+  PROGRESS.migA = today();
   return true;
 }
 var cloudDoc = null,
@@ -15464,7 +15498,7 @@ var firstNext = nextItem();
 if (firstNext) {
   openItems.add(firstNext.id);
   openItems.add(firstNext.mod.id);
-  S.track = firstNext.mod.track;
+  PROGRESS.track = firstNext.mod.track;
 }
 
 function setSync(k) {
@@ -15481,9 +15515,9 @@ function setSync(k) {
   document.getElementById("sync-t").textContent = t;
 }
 function save() {
-  S.ts = Date.now();
+  PROGRESS.ts = Date.now();
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(KEY, JSON.stringify(PROGRESS));
   } catch (e) {}
   if (typeof DISK !== "undefined" && DISK) diskSoon();
   if (cloudDoc) {
@@ -15502,7 +15536,7 @@ async function push() {
   try {
     do {
       again = false;
-      await cloudDoc.set(JSON.parse(JSON.stringify(S)));
+      await cloudDoc.set(JSON.parse(JSON.stringify(PROGRESS)));
     } while (again);
     setSync("cloud");
   } catch (e) {
@@ -15512,8 +15546,8 @@ async function push() {
 }
 function bump(n) {
   var t = today();
-  S.log[t] = Math.max(0, (S.log[t] || 0) + n);
-  if (!S.log[t]) delete S.log[t];
+  PROGRESS.log[t] = Math.max(0, (PROGRESS.log[t] || 0) + n);
+  if (!PROGRESS.log[t]) delete PROGRESS.log[t];
 }
 function toast(msg) {
   var el = document.getElementById("toast");
@@ -15528,7 +15562,7 @@ function toast(msg) {
 /* ---------- derived values ---------- */
 function exDone(i) {
   return i.ex.filter(function (e) {
-    return S.ex[e.id];
+    return PROGRESS.ex[e.id];
   }).length;
 }
 /* Points, Helsinki-style: every passed test, finished exercise and right quick-check answer counts. */
@@ -15539,24 +15573,24 @@ function itemPoints(i) {
     var g = GRADE[e.id];
     if (g && !g.partial && g.cases) {
       var n = g.cases.length,
-        a = S.auto && S.auto[e.id];
+        a = PROGRESS.auto && PROGRESS.auto[e.id];
       tot += n;
-      got += S.ex[e.id] ? n : Math.min(n, a ? a.p : 0);
+      got += PROGRESS.ex[e.id] ? n : Math.min(n, a ? a.p : 0);
     } else {
       tot += 2;
-      got += S.ex[e.id] ? 2 : 0;
+      got += PROGRESS.ex[e.id] ? 2 : 0;
     }
   });
   (CHECKS[i.id] || []).forEach(function (q, k) {
     tot += 1;
-    if (S.qc[i.id + "|" + k] === q.answer) got += 1;
+    if (PROGRESS.qc[i.id + "|" + k] === q.answer) got += 1;
   });
   var d = DEEP[i.id];
   if (d && d.examples)
     d.examples.forEach(function (x, k) {
       if (x.check) {
         tot += 1;
-        if (S.qc[i.id + "|x" + k] === x.check.answer) got += 1;
+        if (PROGRESS.qc[i.id + "|x" + k] === x.check.answer) got += 1;
       }
     });
   return { got: got, tot: tot };
@@ -15574,7 +15608,7 @@ function stats() {
   var items = pathItems(),
     tot = pathMin();
   var done = items.filter(function (i) {
-    return S.done[i.id];
+    return PROGRESS.done[i.id];
   });
   var doneMin = done.reduce(function (a, i) {
     return a + i.min;
@@ -15592,9 +15626,9 @@ function calcStreak() {
     n = 0;
   for (var i = 0; i < 400; i++) {
     var d = addDays(t, -i);
-    if (S.log[d]) {
+    if (PROGRESS.log[d]) {
       n++;
-    } else if (!S.days.includes(parse(d).getDay())) {
+    } else if (!PROGRESS.days.includes(parse(d).getDay())) {
       continue;
     } else if (d === t) {
       continue;
@@ -15605,20 +15639,20 @@ function calcStreak() {
 function plannedSessions() {
   var n = 0,
     t = today();
-  for (var d = S.startDate; d < t && n < 3000; d = addDays(d, 1)) {
-    if (S.days.includes(parse(d).getDay())) n++;
+  for (var d = PROGRESS.startDate; d < t && n < 3000; d = addDays(d, 1)) {
+    if (PROGRESS.days.includes(parse(d).getDay())) n++;
   }
   return n;
 }
 function projection() {
   var st = stats(),
     rem = st.totalMin - st.doneMin;
-  if (rem <= 0 || !S.days.length || !S.minutes) return null;
-  var sessions = Math.ceil(rem / S.minutes),
-    d = S.startDate > today() ? S.startDate : today(),
+  if (rem <= 0 || !PROGRESS.days.length || !PROGRESS.minutes) return null;
+  var sessions = Math.ceil(rem / PROGRESS.minutes),
+    d = PROGRESS.startDate > today() ? PROGRESS.startDate : today(),
     n = 0;
   for (var i = 0; i < 6000; i++) {
-    if (S.days.includes(parse(d).getDay())) {
+    if (PROGRESS.days.includes(parse(d).getDay())) {
       n++;
       if (n >= sessions) return d;
     }
@@ -15627,14 +15661,14 @@ function projection() {
   return null;
 }
 function sessionsAhead() {
-  if (S.startDate > today()) return 0;
-  return (stats().doneMin - plannedSessions() * S.minutes) / S.minutes;
+  if (PROGRESS.startDate > today()) return 0;
+  return (stats().doneMin - plannedSessions() * PROGRESS.minutes) / PROGRESS.minutes;
 }
 function dueReviews() {
   var t = today();
-  return Object.keys(S.rev)
+  return Object.keys(PROGRESS.rev)
     .map(function (id) {
-      return { id: id, r: S.rev[id] };
+      return { id: id, r: PROGRESS.rev[id] };
     })
     .filter(function (x) {
       return (
@@ -15651,7 +15685,7 @@ function dueReviews() {
 function nextSession(from) {
   for (var i = 1; i <= 7; i++) {
     var d = addDays(from, i);
-    if (S.days.includes(parse(d).getDay())) return d;
+    if (PROGRESS.days.includes(parse(d).getDay())) return d;
   }
   return null;
 }
@@ -15659,9 +15693,9 @@ function reminders() {
   var out = [],
     t = today(),
     now = new Date(),
-    isStudy = S.days.includes(now.getDay()),
-    acts = S.log[t] || 0;
-  var hm = S.time.split(":").map(Number),
+    isStudy = PROGRESS.days.includes(now.getDay()),
+    acts = PROGRESS.log[t] || 0;
+  var hm = PROGRESS.time.split(":").map(Number),
     start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hm[0], hm[1]);
   var streak = calcStreak(),
     next = nextItem();
@@ -15670,14 +15704,14 @@ function reminders() {
       k: "good",
       h: "Path complete",
       p:
-        S.path === "F"
+        PROGRESS.path === "F"
           ? "Track 1 is finished. Switch your study path to Track 2 for the advanced material."
           : "Every lesson and project on your path is ticked off. Keep your reviews going and start your next project.",
     });
-  } else if (t < S.startDate) {
+  } else if (t < PROGRESS.startDate) {
     out.push({
       k: "info",
-      h: "Your plan starts " + fmtDate(S.startDate),
+      h: "Your plan starts " + fmtDate(PROGRESS.startDate),
       p: "First up: " + next.id + " " + next.t + ".",
     });
   } else if (isStudy) {
@@ -15696,14 +15730,14 @@ function reminders() {
     } else if (now < start) {
       out.push({
         k: "info",
-        h: "Session today at " + S.time,
-        p: S.minutes + " min planned. Next up: " + next.id + " " + next.t + ".",
+        h: "Session today at " + PROGRESS.time,
+        p: PROGRESS.minutes + " min planned. Next up: " + next.id + " " + next.t + ".",
         a: { label: "Open next lesson", act: "open", id: next.id },
       });
     } else {
       out.push({
         k: "warn",
-        h: "Your " + S.time + " session time has passed",
+        h: "Your " + PROGRESS.time + " session time has passed",
         p:
           "Nothing is logged yet today." +
           (streak >= 3 ? " Your " + streak + "-day streak is on the line." : "") +
@@ -15717,7 +15751,7 @@ function reminders() {
       k: "info",
       h: "Rest day",
       p: ns
-        ? "Next session " + fmtDate(ns) + " at " + S.time + "."
+        ? "Next session " + fmtDate(ns) + " at " + PROGRESS.time + "."
         : "No study days are selected. Choose some with Edit schedule.",
     });
   }
@@ -15736,7 +15770,7 @@ function reminders() {
     });
   }
   var ahead = sessionsAhead();
-  if (next && t >= S.startDate && ahead <= -2) {
+  if (next && t >= PROGRESS.startDate && ahead <= -2) {
     out.push({
       k: "warn",
       h: "Behind plan by about " + Math.round(-ahead) + " sessions",
@@ -15755,8 +15789,8 @@ function progressBar(p) {
 }
 
 function exTag(e) {
-  if (!S.ex[e.id]) return "";
-  return S.peek[e.id]
+  if (!PROGRESS.ex[e.id]) return "";
+  return PROGRESS.peek[e.id]
     ? '<span class="tag peek">used solution</span>'
     : '<span class="tag ok">solved unaided</span>';
 }
@@ -15807,7 +15841,7 @@ function skelLine(l, lang) {
   return ind + B;
 }
 function skelBlock(e, c) {
-  var sk = S.skel && S.skel[e.id];
+  var sk = PROGRESS.skel && PROGRESS.skel[e.id];
   if (sk == null) return "";
   var lines = String(c.solution || "")
       .replace(/\s+$/, "")
@@ -15852,7 +15886,7 @@ function exHelp(i, e) {
   var c = exerciseContent(i.id, e.id);
   if (!c) return "";
   var hs = c.hints || [],
-    n = Math.min(S.hint[e.id] || 0, hs.length),
+    n = Math.min(PROGRESS.hint[e.id] || 0, hs.length),
     out = '<div class="help">';
   if (n)
     out +=
@@ -15877,7 +15911,7 @@ function exHelp(i, e) {
       " of " +
       hs.length +
       ")</button>";
-  if (n >= hs.length && !(S.skel && S.skel[e.id] != null) && c.solution)
+  if (n >= hs.length && !(PROGRESS.skel && PROGRESS.skel[e.id] != null) && c.solution)
     out +=
       '<button type="button" class="btn small" data-act="skel" data-id="' +
       e.id +
@@ -15888,7 +15922,7 @@ function exHelp(i, e) {
     '" aria-expanded="' +
     open +
     '">' +
-    (open ? "Hide solution" : S.peek[e.id] ? "Show solution again" : "Show solution") +
+    (open ? "Hide solution" : PROGRESS.peek[e.id] ? "Show solution again" : "Show solution") +
     "</button></div>";
   out += skelBlock(e, c);
   if (open) {
@@ -15945,7 +15979,7 @@ function exChecks(i, mini) {
         '<li><label class="chk"><input type="checkbox" data-act="ex" data-id="' +
         e.id +
         '"' +
-        (S.ex[e.id] ? " checked" : "") +
+        (PROGRESS.ex[e.id] ? " checked" : "") +
         "><span><b>" +
         esc(e.t) +
         "</b>" +
@@ -16028,9 +16062,9 @@ function unaided() {
     t = 0;
   ITEMS.forEach(function (i) {
     i.ex.forEach(function (e) {
-      if (S.ex[e.id]) {
+      if (PROGRESS.ex[e.id]) {
         t++;
-        if (!S.peek[e.id]) n++;
+        if (!PROGRESS.peek[e.id]) n++;
       }
     });
   });
@@ -16050,8 +16084,8 @@ function weekPanel() {
   for (var k = 0; k < 7; k++) {
     var d = addDays(mon, k),
       wd = parse(d).getDay(),
-      pl = S.days.includes(wd),
-      c = S.log[d] || 0;
+      pl = PROGRESS.days.includes(wd),
+      c = PROGRESS.log[d] || 0;
     if (pl) planned++;
     if (c) {
       sessions++;
@@ -16086,9 +16120,9 @@ function weekPanel() {
       DAYS_SHORT[wd].charAt(0) +
       "</span><i></i></li>";
   }
-  for (var j = 1; j <= 7; j++) lastItems += S.log[addDays(mon, -j)] || 0;
+  for (var j = 1; j <= 7; j++) lastItems += PROGRESS.log[addDays(mon, -j)] || 0;
   var mins = ITEMS.filter(function (i) {
-    var d = S.done[i.id];
+    var d = PROGRESS.done[i.id];
     return d && d >= mon && d <= sun;
   }).reduce(function (a, i) {
     return a + i.min;
@@ -16180,7 +16214,7 @@ function viewControl() {
   } else {
     nextHtml =
       '<article class="panel next"><p class="eyebrow">All done</p><h2>You finished your path</h2><p class="learn">' +
-      (S.path === "F"
+      (PROGRESS.path === "F"
         ? "Switch your study path to include Track 2 to keep going."
         : "Build something new, keep your reviews going, and teach one topic to someone else.") +
       "</p></article>";
@@ -16212,13 +16246,13 @@ function viewControl() {
         .join("") +
       "</ul>"
     : '<p class="muted" style="margin-top:8px">Nothing due. A review appears a day after you complete a lesson, then again after 3, 7, 14 and 30 days.</p>';
-  var showTrack = next ? next.mod.track : S.path === "A" ? "A" : "F";
+  var showTrack = next ? next.mod.track : PROGRESS.path === "A" ? "A" : "F";
   var mods = TRACK1_MODULES.filter(function (m) {
     return m.track === showTrack;
   })
     .map(function (m) {
       var d = m.items.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length,
         p = Math.round((d / m.items.length) * 100);
       var mp = modPoints(m);
@@ -16259,7 +16293,13 @@ function viewControl() {
     ]
       .map(function (o) {
         return (
-          '<option value="' + o[0] + '"' + (S.path === o[0] ? " selected" : "") + ">" + o[1] + "</option>"
+          '<option value="' +
+          o[0] +
+          '"' +
+          (PROGRESS.path === o[0] ? " selected" : "") +
+          ">" +
+          o[1] +
+          "</option>"
         );
       })
       .join("") +
@@ -16270,7 +16310,7 @@ function viewControl() {
         return i.lv === lv;
       }),
       dn = all.filter(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       }).length;
     var parts = [
       ["F", "Track 1"],
@@ -16368,11 +16408,11 @@ function viewControl() {
 function itemBody(i) {
   var ed = exDone(i),
     all = ed === i.ex.length;
-  var btn = S.done[i.id]
+  var btn = PROGRESS.done[i.id]
     ? '<button class="btn" data-act="complete" data-id="' +
       i.id +
       '">Mark as not done</button><span class="note">Completed ' +
-      esc(fmtDate(S.done[i.id])) +
+      esc(fmtDate(PROGRESS.done[i.id])) +
       "</span>"
     : '<button class="btn' +
       (all ? " primary" : "") +
@@ -16405,7 +16445,7 @@ function itemBody(i) {
     '<label class="nlabel"><span class="lbl">Notes</span><textarea data-note="' +
     i.id +
     '" placeholder="What tripped you up? What would you tell yourself next time?">' +
-    esc(S.notes[i.id] || "") +
+    esc(PROGRESS.notes[i.id] || "") +
     "</textarea></label>" +
     '<div class="row endrow">' +
     btn +
@@ -16419,8 +16459,8 @@ var TRACK_INTRO = {
   A: "The roadmap.sh/rust curriculum: the standard collections, ownership and lifetimes in depth, error design, traits and type-level programming, Cargo and docs, concurrency and atomics, async with Tokio, macros, testing and profiling, and the crate ecosystem. It fits best after Track 1 chapter 16. Module A01 is a fast review you can use as a self-test, and A13 turns it all into job-ready evidence: CI, Rust inside Python, the testing toolbox, flaky tests and interview practice.",
 };
 function viewCurriculum() {
-  var tr = ["F", "A", "P"].indexOf(S.track) >= 0 ? S.track : "F",
-    lf = S.lvf || 0;
+  var tr = ["F", "A", "P"].indexOf(PROGRESS.track) >= 0 ? PROGRESS.track : "F",
+    lf = PROGRESS.lvf || 0;
   var trItems = ITEMS.filter(inTrack(tr));
   var trMin = trItems.reduce(function (a, i) {
     return a + i.min;
@@ -16436,7 +16476,7 @@ function viewCurriculum() {
       if (!vis.length) return "";
       shown += vis.length;
       var d = m.items.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length,
         p = Math.round((d / m.items.length) * 100),
         mp = modPoints(m);
@@ -16449,7 +16489,7 @@ function viewCurriculum() {
       var items = vis
         .map(function (i) {
           var ed = exDone(i),
-            state = S.done[i.id] ? "done" : ed ? "part" : "todo";
+            state = PROGRESS.done[i.id] ? "done" : ed ? "part" : "todo";
           var io = openItems.has(i.id);
           return (
             '<details class="item' +
@@ -16525,7 +16565,7 @@ function viewCurriculum() {
       .map(function (k) {
         var its = ITEMS.filter(inTrack(k)),
           dn = its.filter(function (i) {
-            return S.done[i.id];
+            return PROGRESS.done[i.id];
           }).length;
         return (
           '<button type="button" data-act="track" data-v="' +
@@ -16604,9 +16644,9 @@ function viewCurriculum() {
    panel, and the calendar file (.ics) with reminders. Part of the app's shared scope: course.json
    sets the order. */
 function firstStudyDate() {
-  var d = S.startDate > today() ? S.startDate : today();
+  var d = PROGRESS.startDate > today() ? PROGRESS.startDate : today();
   for (var i = 0; i < 14; i++) {
-    if (S.days.includes(parse(d).getDay())) return d;
+    if (PROGRESS.days.includes(parse(d).getDay())) return d;
     d = addDays(d, 1);
   }
   return null;
@@ -16634,13 +16674,13 @@ function fold(line) {
 function icsText() {
   var first = firstStudyDate();
   if (!first) return "";
-  var hm = S.time.split(":").map(Number),
+  var hm = PROGRESS.time.split(":").map(Number),
     a = parse(first);
   a.setHours(hm[0], hm[1], 0, 0);
   var b = new Date(a.getTime());
-  b.setMinutes(b.getMinutes() + S.minutes);
+  b.setMinutes(b.getMinutes() + PROGRESS.minutes);
   var byday = DAYS_ORDER.filter(function (d) {
-    return S.days.includes(d);
+    return PROGRESS.days.includes(d);
   })
     .map(function (d) {
       return ICS_DAY[d];
@@ -16681,7 +16721,7 @@ function planSessions(n) {
   var q = [],
     pi = pathItems();
   pi.forEach(function (i, idx) {
-    if (!S.done[i.id]) {
+    if (!PROGRESS.done[i.id]) {
       var f = i.ex.length ? exDone(i) / i.ex.length : 0;
       q.push({ it: i, rem: Math.max(10, Math.round(i.min * (1 - f))), started: exDone(i) > 0 });
     }
@@ -16693,28 +16733,28 @@ function planSessions(n) {
         (QUIZ[m.id] || []).some(function (x) {
           return x.pool === "quiz";
         }) &&
-        !(S.quiz && S.quiz[m.id])
+        !(PROGRESS.quiz && PROGRESS.quiz[m.id])
       )
         q.push({ quiz: m, rem: 15, started: false });
       if (c && !c.studio) {
         var mi = c.mods.indexOf(m.id),
           half = Math.ceil(c.mods.length / 2) - 1;
-        if (mi === half && c.mods.length > 1 && !(S.exam && S.exam[c.code + "-mid"])) {
+        if (mi === half && c.mods.length > 1 && !(PROGRESS.exam && PROGRESS.exam[c.code + "-mid"])) {
           var dm = examDef(c, "mid");
           if (dm.pool.length) q.push({ exam: c, which: "mid", rem: dm.minutes, started: false });
         }
-        if (mi === c.mods.length - 1 && !(S.exam && S.exam[c.code + "-final"])) {
+        if (mi === c.mods.length - 1 && !(PROGRESS.exam && PROGRESS.exam[c.code + "-final"])) {
           var df = examDef(c, "final");
           if (df.pool.length) q.push({ exam: c, which: "final", rem: df.minutes, started: false });
         }
       }
     }
   });
-  var revs = Object.keys(S.rev)
+  var revs = Object.keys(PROGRESS.rev)
     .map(function (id) {
       return {
         id: id,
-        due: S.rev[id].due,
+        due: PROGRESS.rev[id].due,
         it: ITEMS.find(function (i) {
           return i.id === id;
         }),
@@ -16727,10 +16767,10 @@ function planSessions(n) {
       return a.due < b.due ? -1 : 1;
     });
   var used = {},
-    d = S.startDate > t ? S.startDate : t;
+    d = PROGRESS.startDate > t ? PROGRESS.startDate : t;
   for (var k = 0; k < 60 && out.length < n; k++, d = addDays(d, 1)) {
-    if (!S.days.includes(parse(d).getDay())) continue;
-    var cap = S.minutes,
+    if (!PROGRESS.days.includes(parse(d).getDay())) continue;
+    var cap = PROGRESS.minutes,
       rows = [],
       nr = 0;
     revs.forEach(function (r) {
@@ -16764,7 +16804,7 @@ function planSessions(n) {
       cap -= take;
       if (h.rem <= 0) q.shift();
     }
-    out.push({ date: d, rows: rows, used: S.minutes - cap });
+    out.push({ date: d, rows: rows, used: PROGRESS.minutes - cap });
     if (!q.length && !rows.length) break;
   }
   return out;
@@ -16788,14 +16828,14 @@ function schedEditor() {
       '<button data-act="day" data-day="' +
       d +
       '" aria-pressed="' +
-      (S.days.includes(d) ? "true" : "false") +
+      (PROGRESS.days.includes(d) ? "true" : "false") +
       '">' +
       DAYS_SHORT[d] +
       "</button>"
     );
   }).join("");
   var st = stats(),
-    perWeek = S.days.length * S.minutes,
+    perWeek = PROGRESS.days.length * PROGRESS.minutes,
     weeks = perWeek ? Math.ceil((st.totalMin - st.doneMin) / perWeek) : 0,
     first = firstStudyDate();
   var cal;
@@ -16813,13 +16853,13 @@ function schedEditor() {
     days +
     "</div></div>" +
     '<div class="row"><div class="field"><label for="set-time">Start time</label><input type="time" id="set-time" value="' +
-    esc(S.time) +
+    esc(PROGRESS.time) +
     '"></div>' +
     '<div class="field"><label for="set-min">Minutes per session</label><input type="number" id="set-min" min="15" max="480" step="15" value="' +
-    S.minutes +
+    PROGRESS.minutes +
     '"></div>' +
     '<div class="field"><label for="set-start">Plan starts</label><input type="date" id="set-start" value="' +
-    esc(S.startDate) +
+    esc(PROGRESS.startDate) +
     '"></div></div>' +
     '<p class="note">' +
     (perWeek
@@ -16832,16 +16872,16 @@ function schedEditor() {
   );
 }
 function planPanel() {
-  var sessions = S.days.length ? planSessions(5) : [];
+  var sessions = PROGRESS.days.length ? planSessions(5) : [];
   var daysTxt = DAYS_ORDER.filter(function (d) {
-    return S.days.includes(d);
+    return PROGRESS.days.includes(d);
   })
     .map(function (d) {
       return DAYS_SHORT[d];
     })
     .join(", ");
   var list;
-  if (!S.days.length) list = '<p class="muted">Choose your study days to get a plan.</p>';
+  if (!PROGRESS.days.length) list = '<p class="muted">Choose your study days to get a plan.</p>';
   else if (!sessions.length || !sessions[0].rows.length)
     list = '<p class="muted">Nothing left to plan on your study path.</p>';
   else
@@ -16856,11 +16896,11 @@ function planPanel() {
             '<li><div class="ph"><b>' +
             esc(dayLabel(x.date)) +
             "</b><span>" +
-            esc(S.time) +
+            esc(PROGRESS.time) +
             " &middot; " +
             x.used +
             " of " +
-            S.minutes +
+            PROGRESS.minutes +
             " min</span></div><ul>" +
             x.rows
               .map(function (r) {
@@ -16914,12 +16954,12 @@ function planPanel() {
       "</ol>";
   return (
     '<section class="panel" id="plan"><div class="plan-h"><div><h2>Your next sessions</h2><p class="note">' +
-    (S.days.length
+    (PROGRESS.days.length
       ? esc(daysTxt) +
         " at " +
-        esc(S.time) +
+        esc(PROGRESS.time) +
         ", " +
-        S.minutes +
+        PROGRESS.minutes +
         " min each. Reviews come first, then the next lessons on your path."
       : "No study days set.") +
     "</p></div>" +
@@ -17134,7 +17174,7 @@ function codeLoadRemote(eid, ta) {
     .get()
     .then(function (s) {
       var d = s.exists ? s.data() : null;
-      if (d && S.codeResetAt && (d.ts || 0) < S.codeResetAt) return; // from before a reset
+      if (d && PROGRESS.codeResetAt && (d.ts || 0) < PROGRESS.codeResetAt) return; // from before a reset
       if (d && CODE[eid] == null) {
         CODE[eid] = d.c || "";
         if (ta && !ta.dataset.touched) {
@@ -17152,7 +17192,7 @@ function codeLoadRemote(eid, ta) {
 var SAMPLE = null,
   taChats = {};
 function taAvailable() {
-  return !!SAMPLE && !S.taOff;
+  return !!SAMPLE && !PROGRESS.taOff;
 }
 function taErr(e) {
   var c = e && e.code;
@@ -17163,7 +17203,7 @@ function taErr(e) {
     c === "capability_disabled" ||
     c === "capability_removed"
   ) {
-    S.taOff = 1;
+    PROGRESS.taOff = 1;
     save();
     return "The TA isn't available in this view, so TA features are now hidden.";
   }
@@ -17403,10 +17443,10 @@ function certDef(k, set) {
   };
 }
 function exScore(e) {
-  var g = S.auto && S.auto[e.id],
-    ta = S.ta && S.ta[e.id],
+  var g = PROGRESS.auto && PROGRESS.auto[e.id],
+    ta = PROGRESS.ta && PROGRESS.ta[e.id],
     s = 0;
-  if (S.ex[e.id]) s = S.peek[e.id] ? 70 : 100;
+  if (PROGRESS.ex[e.id]) s = PROGRESS.peek[e.id] ? 70 : 100;
   if (g && g.t) s = Math.max(s, g.p === g.t ? 100 : Math.round((g.p / g.t) * 80));
   if (ta && ta.score != null) s = Math.max(s, ta.score);
   return s;
@@ -17456,13 +17496,13 @@ function courseGrade(c) {
       return exScore(e) > 0;
     }) ||
     its.some(function (i) {
-      return S.done[i.id];
+      return PROGRESS.done[i.id];
     });
   var comps;
   if (c.studio) {
     var comp = its.length
       ? (its.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length /
           its.length) *
         100
@@ -17476,18 +17516,18 @@ function courseGrade(c) {
       return QUIZ[m] && QUIZ[m].length;
     });
     var qTaken = qm.filter(function (m) {
-      return S.quiz && S.quiz[m];
+      return PROGRESS.quiz && PROGRESS.quiz[m];
     });
     var qAvg = qm.length
       ? qm.reduce(function (a, m) {
-          return a + (S.quiz && S.quiz[m] ? S.quiz[m].best : 0);
+          return a + (PROGRESS.quiz && PROGRESS.quiz[m] ? PROGRESS.quiz[m].best : 0);
         }, 0) / qm.length
       : 0;
-    var mid = S.exam && S.exam[c.code + "-mid"],
-      fin = S.exam && S.exam[c.code + "-final"];
+    var mid = PROGRESS.exam && PROGRESS.exam[c.code + "-mid"],
+      fin = PROGRESS.exam && PROGRESS.exam[c.code + "-final"];
     var qSo = qTaken.length
       ? qTaken.reduce(function (a, m) {
-          return a + S.quiz[m].best;
+          return a + PROGRESS.quiz[m].best;
         }, 0) / qTaken.length
       : 0;
     comps = [
@@ -17509,13 +17549,13 @@ function courseGrade(c) {
   });
   var complete = c.studio
     ? its.every(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       })
     : comps.every(function (x) {
         return x.has;
       }) &&
       its.every(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       });
   var hw = comps
     .filter(function (x) {
@@ -17611,8 +17651,8 @@ function submitTest(auto) {
   EXAM.done = true;
   EXAM.result = r;
   var k = EXAM.def.key;
-  S.exam = S.exam || {};
-  var prev = S.exam[k];
+  PROGRESS.exam = PROGRESS.exam || {};
+  var prev = PROGRESS.exam[k];
   var secs = null;
   if (EXAM.def.cert) {
     secs = {};
@@ -17622,7 +17662,7 @@ function submitTest(auto) {
       if (r.per[i]) s.r++;
     });
   }
-  S.exam[k] = {
+  PROGRESS.exam[k] = {
     best: Math.max(r.pct, prev ? prev.best : 0),
     last: r.pct,
     n: (prev ? prev.n : 0) + 1,
@@ -17697,7 +17737,7 @@ function quizBlock(m) {
   });
   if (!qs.length) return "";
   var st = QSTATE[m.id] || (QSTATE[m.id] = { ans: {}, done: false });
-  var rec = S.quiz && S.quiz[m.id];
+  var rec = PROGRESS.quiz && PROGRESS.quiz[m.id];
   var head =
     '<div class="quiz-h"><h3>' +
     (m.track === "F" ? "Chapter" : "Module") +
@@ -17836,12 +17876,12 @@ async function rsCheck(eid) {
         return x.ok;
       }).length;
       logAttempt(eid, r.tests);
-      S.auto = S.auto || {};
-      var prev = S.auto[eid];
-      S.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
+      PROGRESS.auto = PROGRESS.auto || {};
+      var prev = PROGRESS.auto[eid];
+      PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
       if (pass === r.tests.length) {
-        if (!S.ex[eid]) {
-          S.ex[eid] = today();
+        if (!PROGRESS.ex[eid]) {
+          PROGRESS.ex[eid] = today();
           bump(1);
         }
         toast("All tests passed. Exercise ticked off.");
@@ -17942,7 +17982,9 @@ function editorBlock(i, e) {
         (g.mutation ? "You write the tests" : "Autograded: " + g.cases.length + " tests") +
         "</span>"
       : "") +
-    (S.ta && S.ta[e.id] ? '<span class="note">TA score: ' + S.ta[e.id].score + "</span>" : "") +
+    (PROGRESS.ta && PROGRESS.ta[e.id]
+      ? '<span class="note">TA score: ' + PROGRESS.ta[e.id].score + "</span>"
+      : "") +
     "</div>" +
     '<textarea class="code-ed" id="ed-' +
     e.id +
@@ -18322,12 +18364,12 @@ async function doRun(eid, mode) {
           );
           save();
         } else {
-          S.auto = S.auto || {};
-          var prev = S.auto[eid];
-          S.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
+          PROGRESS.auto = PROGRESS.auto || {};
+          var prev = PROGRESS.auto[eid];
+          PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
           if (pass === r.tests.length) {
-            if (!S.ex[eid]) {
-              S.ex[eid] = today();
+            if (!PROGRESS.ex[eid]) {
+              PROGRESS.ex[eid] = today();
               bump(1);
             }
             toast("All tests passed. Exercise ticked off.");
@@ -18405,9 +18447,9 @@ async function doReview(eid) {
     var sc = Math.max(0, Math.min(100, Math.round(Number(j && j.score) || 0)));
     j.score = sc;
     r.ta = j;
-    S.ta = S.ta || {};
-    var prev = S.ta[eid];
-    S.ta[eid] = { score: Math.max(sc, prev ? prev.score : 0), last: sc, at: today() };
+    PROGRESS.ta = PROGRESS.ta || {};
+    var prev = PROGRESS.ta[eid];
+    PROGRESS.ta[eid] = { score: Math.max(sc, prev ? prev.score : 0), last: sc, at: today() };
     save();
   } catch (e) {
     r.taErr = taErr(e);
@@ -18570,7 +18612,7 @@ function viewGrades() {
           if (!c.studio) {
             ["mid", "final"].forEach(function (w) {
               var d = examDef(c, w),
-                rec = S.exam && S.exam[d.key];
+                rec = PROGRESS.exam && PROGRESS.exam[d.key];
               exams +=
                 '<button class="btn small" data-act="exam" data-id="' +
                 c.code +
@@ -18661,14 +18703,14 @@ function pzStats(mods) {
     var md = 0;
     m.items.forEach(function (i) {
       r.all.push(i);
-      if (S.done[i.id]) {
+      if (PROGRESS.done[i.id]) {
         r.done++;
         md++;
-        if (S.rev[i.id] && S.rev[i.id].due <= t) r.due++;
+        if (PROGRESS.rev[i.id] && PROGRESS.rev[i.id].due <= t) r.due++;
       }
       (i.ex || []).forEach(function (e) {
         r.exT++;
-        if (S.ex[e.id]) r.exD++;
+        if (PROGRESS.ex[e.id]) r.exD++;
       });
     });
     if (md === m.items.length && md) r.modsDone++;
@@ -18676,12 +18718,12 @@ function pzStats(mods) {
   return r;
 }
 function pzLeaf(i, next) {
-  var done = !!S.done[i.id],
-    rv = S.rev[i.id],
+  var done = !!PROGRESS.done[i.id],
+    rv = PROGRESS.rev[i.id],
     due = done && !!(rv && rv.due <= today());
   var exs = i.ex || [],
     exd = exs.filter(function (e) {
-      return S.ex[e.id];
+      return PROGRESS.ex[e.id];
     }).length;
   var cls =
     "pz-leaf" +
@@ -18716,7 +18758,7 @@ function pzLeaf(i, next) {
       ? '<span class="ex" aria-hidden="true">' +
         exs
           .map(function (e) {
-            return "<i" + (S.ex[e.id] ? ' class="on"' : "") + "></i>";
+            return "<i" + (PROGRESS.ex[e.id] ? ' class="on"' : "") + "></i>";
           })
           .join("") +
         "</span>"
@@ -18730,9 +18772,9 @@ function pzWeek() {
     dt = parse(t),
     dow = (dt.getDay() + 6) % 7,
     mon = addDays(t, -dow),
-    goal = S.wgoal || Math.max(3, (S.days || []).length || 5);
-  var done = Object.keys(S.done).filter(function (k) {
-    return S.done[k] >= mon && S.done[k] <= t;
+    goal = PROGRESS.wgoal || Math.max(3, (PROGRESS.days || []).length || 5);
+  var done = Object.keys(PROGRESS.done).filter(function (k) {
+    return PROGRESS.done[k] >= mon && PROGRESS.done[k] <= t;
   }).length;
   var p = Math.min(100, Math.round((done / goal) * 100)),
     r = 50,
@@ -18742,12 +18784,12 @@ function pzWeek() {
       var d = addDays(mon, k);
       return (
         '<span><i class="' +
-        ((S.log[d] || 0) > 0 ? "on" : "") +
+        ((PROGRESS.log[d] || 0) > 0 ? "on" : "") +
         (d === t ? " today" : "") +
         '" title="' +
         d +
         ": " +
-        (S.log[d] || 0) +
+        (PROGRESS.log[d] || 0) +
         ' activity"></i>' +
         L +
         "</span>"
@@ -18811,7 +18853,7 @@ function pzHeat() {
     lastM = m;
     for (var d = 0; d < 7; d++) {
       var day = addDays(wk, d),
-        n = S.log[day] || 0;
+        n = PROGRESS.log[day] || 0;
       if (day > t) {
         cells += '<i class="fut"></i>';
         continue;
@@ -18857,7 +18899,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
     }),
     dates = ids
       .map(function (id) {
-        return S.done[id];
+        return PROGRESS.done[id];
       })
       .filter(Boolean);
   var now = new Date(),
@@ -18973,7 +19015,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
     .map(function (m) {
       var mn = m.items.length,
         d = m.items.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length,
         cur = trackNext && m.items.indexOf(trackNext) >= 0;
       return (
@@ -19031,7 +19073,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
   );
 }
 function viewMap() {
-  var tr = S.mapTrack || S.track || "F",
+  var tr = PROGRESS.mapTrack || PROGRESS.track || "F",
     mods = TRACK1_MODULES.filter(function (m) {
       return m.track === tr;
     });
@@ -19039,12 +19081,12 @@ function viewMap() {
     pct = st.all.length ? Math.round((st.done / st.all.length) * 100) : 0;
   var nx = nextItem(),
     trackNext = st.all.find(function (i) {
-      return !S.done[i.id];
+      return !PROGRESS.done[i.id];
     });
   var name = (document.querySelector(".bname") || {}).textContent || "Course";
   var started = mods.filter(function (m) {
     var d = m.items.filter(function (i) {
-      return S.done[i.id];
+      return PROGRESS.done[i.id];
     }).length;
     return d && d < m.items.length;
   }).length;
@@ -19071,7 +19113,7 @@ function viewMap() {
         if (m.track === k) its = its.concat(m.items);
       });
       var d = its.filter(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       }).length;
       return (
         '<button type="button" data-act="maptrack" data-v="' +
@@ -19135,7 +19177,7 @@ function viewMap() {
       .map(function (m, k) {
         var n = m.items.length,
           d = m.items.filter(function (i) {
-            return S.done[i.id];
+            return PROGRESS.done[i.id];
           }).length,
           p = n ? Math.round((d / n) * 100) : 0;
         var cur = trackNext && m.items.indexOf(trackNext) >= 0;
@@ -19174,12 +19216,12 @@ function viewMap() {
   mods.forEach(function (m, k) {
     var n = m.items.length,
       d = m.items.filter(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       }).length,
       p = n ? Math.round((d / n) * 100) : 0;
     var first =
       m.items.find(function (i) {
-        return !S.done[i.id];
+        return !PROGRESS.done[i.id];
       }) || m.items[0];
     var cur = trackNext && m.items.indexOf(trackNext) >= 0;
     var half = Math.ceil(n / 2),
@@ -19366,8 +19408,8 @@ if (document.fonts && document.fonts.ready)
 document.addEventListener("click", function (ev) {
   var g = ev.target.closest && ev.target.closest('[data-act="wgoal"]');
   if (g) {
-    var cur = S.wgoal || Math.max(3, (S.days || []).length || 5);
-    S.wgoal = Math.max(1, Math.min(30, cur + Number(g.dataset.v)));
+    var cur = PROGRESS.wgoal || Math.max(3, (PROGRESS.days || []).length || 5);
+    PROGRESS.wgoal = Math.max(1, Math.min(30, cur + Number(g.dataset.v)));
     save();
     render();
     return;
@@ -19375,7 +19417,7 @@ document.addEventListener("click", function (ev) {
   var b = ev.target.closest && ev.target.closest('[data-act="maptrack"],[data-act="mapjump"]');
   if (!b) return;
   if (b.dataset.act === "maptrack") {
-    S.mapTrack = b.dataset.v;
+    PROGRESS.mapTrack = b.dataset.v;
     save();
     render();
     window.scrollTo({ top: 0 });
@@ -19429,8 +19471,8 @@ function openItem(id) {
   if (!it) return;
   openItems.add(it.id);
   openItems.add(it.mod.id);
-  S.track = it.mod.track;
-  if (S.lvf && S.lvf !== it.lv) S.lvf = 0;
+  PROGRESS.track = it.mod.track;
+  if (PROGRESS.lvf && PROGRESS.lvf !== it.lv) PROGRESS.lvf = 0;
   go("curriculum");
   setTimeout(function () {
     var el = document.querySelector('[data-item="' + id + '"]');
@@ -19438,11 +19480,11 @@ function openItem(id) {
   }, 60);
 }
 function toggleEx(id) {
-  if (S.ex[id]) {
-    delete S.ex[id];
+  if (PROGRESS.ex[id]) {
+    delete PROGRESS.ex[id];
     bump(-1);
   } else {
-    S.ex[id] = today();
+    PROGRESS.ex[id] = today();
     bump(1);
   }
   save();
@@ -19455,15 +19497,15 @@ function completeItem(id) {
     return i.id === id;
   });
   if (!it) return;
-  if (S.done[id]) {
-    delete S.done[id];
-    delete S.rev[id];
+  if (PROGRESS.done[id]) {
+    delete PROGRESS.done[id];
+    delete PROGRESS.rev[id];
     bump(-1);
   } else {
-    S.done[id] = today();
+    PROGRESS.done[id] = today();
     bump(1);
     if (it.kind !== "project") {
-      S.rev[id] = { stage: 0, due: addDays(today(), INTERVALS[0]) };
+      PROGRESS.rev[id] = { stage: 0, due: addDays(today(), INTERVALS[0]) };
       toast("Lesson complete. First review is tomorrow.");
     } else {
       toast("Project complete.");
@@ -19479,11 +19521,11 @@ function completeItem(id) {
   render();
 }
 function reviewItem(id) {
-  var r = S.rev[id];
+  var r = PROGRESS.rev[id];
   if (!r) return;
   r.stage++;
   if (r.stage >= INTERVALS.length) {
-    delete S.rev[id];
+    delete PROGRESS.rev[id];
     toast("Review finished. This lesson is locked in.");
   } else {
     r.due = addDays(today(), INTERVALS[r.stage]);
@@ -19530,8 +19572,8 @@ document.addEventListener("click", function (e) {
     var om = TRACK1_MODULES.find(function (m) {
       return m.id === id;
     });
-    if (om) S.track = om.track;
-    S.lvf = 0;
+    if (om) PROGRESS.track = om.track;
+    PROGRESS.lvf = 0;
     go("curriculum");
     setTimeout(function () {
       var el = document.querySelector('[data-mod="' + id + '"]');
@@ -19542,13 +19584,13 @@ document.addEventListener("click", function (e) {
     if (nx) openItem(nx.id);
     else toast("Nothing left on your study path.");
   } else if (a === "track") {
-    S.track = b.dataset.v;
-    S.lvf = 0;
+    PROGRESS.track = b.dataset.v;
+    PROGRESS.lvf = 0;
     save();
     render();
     window.scrollTo(0, 0);
   } else if (a === "lvf") {
-    S.lvf = Number(b.dataset.v) || 0;
+    PROGRESS.lvf = Number(b.dataset.v) || 0;
     save();
     render();
   } else if (a === "lvgo") {
@@ -19562,7 +19604,7 @@ document.addEventListener("click", function (e) {
       );
     var undone = function (tr) {
       return ITEMS.some(function (i) {
-        return i.mod.track === tr && i.lv === lv && !S.done[i.id];
+        return i.mod.track === tr && i.lv === lv && !PROGRESS.done[i.id];
       });
     };
     var has = function (tr) {
@@ -19570,17 +19612,17 @@ document.addEventListener("click", function (e) {
         return i.mod.track === tr && i.lv === lv;
       });
     };
-    S.track = order.find(undone) || order.find(has) || pref;
-    S.lvf = lv;
+    PROGRESS.track = order.find(undone) || order.find(has) || pref;
+    PROGRESS.lvf = lv;
     save();
     go("curriculum");
   } else if (a === "day") {
     var d = Number(b.dataset.day);
-    if (S.days.includes(d))
-      S.days = S.days.filter(function (x) {
+    if (PROGRESS.days.includes(d))
+      PROGRESS.days = PROGRESS.days.filter(function (x) {
         return x !== d;
       });
-    else S.days = S.days.concat([d]);
+    else PROGRESS.days = PROGRESS.days.concat([d]);
     save();
     render();
   } else if (a === "run") doRun(id, "run");
@@ -19604,9 +19646,9 @@ document.addEventListener("click", function (e) {
     if (stq) {
       stq.result = scoreQs(qs, stq.ans);
       stq.done = true;
-      S.quiz = S.quiz || {};
-      var pq = S.quiz[id];
-      S.quiz[id] = {
+      PROGRESS.quiz = PROGRESS.quiz || {};
+      var pq = PROGRESS.quiz[id];
+      PROGRESS.quiz[id] = {
         best: Math.max(stq.result.pct, pq ? pq.best : 0),
         last: stq.result.pct,
         n: (pq ? pq.n : 0) + 1,
@@ -19620,8 +19662,8 @@ document.addEventListener("click", function (e) {
   } else if (a === "openquiz") {
     var qm = modById(id);
     if (qm) {
-      S.track = qm.track;
-      S.lvf = 0;
+      PROGRESS.track = qm.track;
+      PROGRESS.lvf = 0;
       openItems.add(id);
       QSTATE[id] = QSTATE[id] || { ans: {}, done: false, open: true };
       QSTATE[id].open = true;
@@ -19672,27 +19714,27 @@ document.addEventListener("click", function (e) {
       saveTextFile(
         "rust-course-progress-" + today() + ".json",
         JSON.stringify(
-          { app: "rust-course", version: 1, exported: new Date().toISOString(), state: S, code: CODE },
+          { app: "rust-course", version: 1, exported: new Date().toISOString(), state: PROGRESS, code: CODE },
           null,
           2,
         ),
       );
     else toast("Downloads aren't available in this view.");
   } else if (a === "skel") {
-    var sk = S.skel || (S.skel = {});
+    var sk = PROGRESS.skel || (PROGRESS.skel = {});
     sk[id] = sk[id] == null ? 0 : sk[id] + 1;
     save();
     render();
   } else if (a === "hint") {
-    S.hint[id] = (S.hint[id] || 0) + 1;
+    PROGRESS.hint[id] = (PROGRESS.hint[id] || 0) + 1;
     save();
     render();
   } else if (a === "sol") {
     if (shownSol.has(id)) shownSol.delete(id);
     else {
       shownSol.add(id);
-      if (!S.peek[id]) {
-        S.peek[id] = today();
+      if (!PROGRESS.peek[id]) {
+        PROGRESS.peek[id] = today();
         save();
       }
     }
@@ -19710,7 +19752,7 @@ document.addEventListener("click", function (e) {
       );
     } else selectCode(b);
   } else if (a === "ics") saveTextFile("rust-study.ics", icsText());
-  else if (a === "json") saveTextFile("rust-progress.json", JSON.stringify(S, null, 2));
+  else if (a === "json") saveTextFile("rust-progress.json", JSON.stringify(PROGRESS, null, 2));
   else if (a === "copyics") {
     var ta = document.getElementById("ics-text");
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -19765,22 +19807,22 @@ document.addEventListener("change", function (e) {
     return;
   }
   if (el.id === "set-time" && /^\d\d:\d\d$/.test(el.value)) {
-    S.time = el.value;
+    PROGRESS.time = el.value;
     save();
     render();
   } else if (el.id === "set-min") {
     var n = Math.max(15, Math.min(480, Math.round(Number(el.value) || 90)));
-    S.minutes = n;
+    PROGRESS.minutes = n;
     save();
     render();
   } else if (el.id === "set-start" && el.value) {
-    S.startDate = el.value;
+    PROGRESS.startDate = el.value;
     save();
     render();
   } else if (el.id === "set-path") {
-    S.path = el.value;
+    PROGRESS.path = el.value;
     var nx = nextItem();
-    if (nx) S.track = nx.mod.track;
+    if (nx) PROGRESS.track = nx.mod.track;
     save();
     render();
   }
@@ -19815,8 +19857,8 @@ document.addEventListener("input", function (e) {
       val = el.value;
     clearTimeout(noteTimer);
     noteTimer = setTimeout(function () {
-      if (val.trim()) S.notes[id] = val;
-      else delete S.notes[id];
+      if (val.trim()) PROGRESS.notes[id] = val;
+      else delete PROGRESS.notes[id];
       save();
     }, 600);
   }
@@ -19911,7 +19953,7 @@ window.addEventListener("hashchange", function () {
 var APP_ID = "rust-course";
 function applyBackup(b) {
   if (!b || !b.state || typeof b.state !== "object") throw new Error("bad backup");
-  S = cleanState(b.state);
+  PROGRESS = cleanState(b.state);
   var code = cleanCode(b.code);
   Object.keys(code).forEach(function (k) {
     codeSave(k, code[k]);
@@ -19960,7 +20002,7 @@ function askImport(text) {
     count(incoming) +
     " done. " +
     "Loading it replaces your progress here (" +
-    count(S) +
+    count(PROGRESS) +
     " done).";
   box.hidden = false;
 }
@@ -19969,15 +20011,15 @@ function askImport(text) {
 async function resetProgress() {
   var fresh = defaults();
   ["days", "time", "minutes"].forEach(function (k) {
-    if (S[k] != null) fresh[k] = S[k];
+    if (PROGRESS[k] != null) fresh[k] = PROGRESS[k];
   });
   // Code drafts saved to the account before this moment are ignored from now on (see codeLoadRemote).
   fresh.codeResetAt = Date.now();
-  S = fresh;
+  PROGRESS = fresh;
   CODE = {};
   REVIEW = {};
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(KEY, JSON.stringify(PROGRESS));
     localStorage.removeItem(CODEKEY);
     localStorage.removeItem("rscc.review");
   } catch (e) {}
@@ -20024,18 +20066,18 @@ async function diskInit() {
   diskStatus(true);
   var d = j && j.data,
     dts = (d && d.state && d.state.ts) || 0;
-  if (dts > (S.ts || 0)) {
+  if (dts > (PROGRESS.ts || 0)) {
     applyBackup(d);
     toast("Loaded your progress from this computer");
-  } else if (S.ts) diskPush();
-  return dts > 0 || !!S.ts;
+  } else if (PROGRESS.ts) diskPush();
+  return dts > 0 || !!PROGRESS.ts;
 }
 function diskBody() {
   return JSON.stringify({
     app: "rust-course",
     version: 1,
     exported: new Date().toISOString(),
-    state: S,
+    state: PROGRESS,
     code: CODE,
   });
 }
@@ -20133,7 +20175,7 @@ async function taLocalInit() {
     }
   };
   SAMPLE = f;
-  S.taOff = 0;
+  PROGRESS.taOff = 0;
   if (typeof render === "function")
     try {
       render();
@@ -20145,7 +20187,7 @@ async function initStandalone() {
   setSync("local");
   taLocalInit();
   if (await diskInit()) return;
-  if (S.ts) return;
+  if (PROGRESS.ts) return;
   try {
     var r = await fetch("progress.json", { cache: "no-store" });
     if (r.ok) {
@@ -20189,19 +20231,19 @@ async function initCloud() {
     var snap = await withTimeout(cloudDoc.get(), 10000);
     if (snap.exists) {
       var d = snap.data();
-      if ((d.ts || 0) > S.ts) {
-        S = cleanState(JSON.parse(JSON.stringify(d)));
+      if ((d.ts || 0) > PROGRESS.ts) {
+        PROGRESS = cleanState(JSON.parse(JSON.stringify(d)));
         try {
-          localStorage.setItem(KEY, JSON.stringify(S));
+          localStorage.setItem(KEY, JSON.stringify(PROGRESS));
         } catch (e) {}
         setSync("cloud");
-      } else if (S.ts > (d.ts || 0)) {
+      } else if (PROGRESS.ts > (d.ts || 0)) {
         await push();
       } else setSync("cloud");
-    } else if (S.ts > 0) {
+    } else if (PROGRESS.ts > 0) {
       await push();
     } else setSync("cloud");
-    if (!S.migA) {
+    if (!PROGRESS.migA) {
       try {
         var o1 = await withTimeout(caps[0].doc("data/users/" + id + "/rust0").get(), 10000);
         migrateV1(o1.exists ? o1.data() : {});
@@ -20617,7 +20659,7 @@ function palRender() {
   ul.innerHTML = palRows.length
     ? palRows
         .map(function (r, k) {
-          var done = r.k === "Exercise" ? !!S.ex[r.id] : !!S.done[r.id];
+          var done = r.k === "Exercise" ? !!PROGRESS.ex[r.id] : !!PROGRESS.done[r.id];
           return (
             '<li role="option" id="pal-o' +
             k +
@@ -20794,10 +20836,10 @@ document.addEventListener("click", function (e) {
 /* ================= polish layer 2 ================= */
 var CHECKS = (window.PYCC_CONTENT || {}).checks || {},
   CHKL = (window.PYCC_CONTENT || {}).chk || {};
-S.qc = S.qc || {};
-S.qcOut = S.qcOut || {};
-S.chk = S.chk || {};
-S.alog = S.alog || [];
+PROGRESS.qc = PROGRESS.qc || {};
+PROGRESS.qcOut = PROGRESS.qcOut || {};
+PROGRESS.chk = PROGRESS.chk || {};
+PROGRESS.alog = PROGRESS.alog || [];
 var COMPARE = {},
   FOCUS = null,
   REVIEW = {};
@@ -20829,7 +20871,7 @@ function showOtherTabChanges() {
 window.addEventListener("storage", function (e) {
   if (e.storageArea !== localStorage || e.newValue == null) return;
   try {
-    if (e.key === KEY) S = cleanState(JSON.parse(e.newValue));
+    if (e.key === KEY) PROGRESS = cleanState(JSON.parse(e.newValue));
     else if (e.key === CODEKEY) CODE = cleanCode(JSON.parse(e.newValue));
     else if (e.key === "rscc.review") REVIEW = JSON.parse(e.newValue) || {};
     else return;
@@ -20995,7 +21037,7 @@ function canCompare(eid) {
   var r = RUNOUT[eid];
   return (
     shownSol.has(eid) ||
-    !!S.ex[eid] ||
+    !!PROGRESS.ex[eid] ||
     !!(
       r &&
       r.tests &&
@@ -21148,9 +21190,9 @@ function compareHtml(eid, mine) {
 /* ---------- quick checks ---------- */
 function outHidden(lid) {
   var qs = CHECKS[lid];
-  if (!qs || S.qcOut[lid]) return false;
+  if (!qs || PROGRESS.qcOut[lid]) return false;
   return qs.some(function (q, k) {
-    return q.kind === "predict" && S.qc[lid + "|" + k] == null;
+    return q.kind === "predict" && PROGRESS.qc[lid + "|" + k] == null;
   });
 }
 function quickChecks(i) {
@@ -21163,7 +21205,7 @@ function quickChecks(i) {
     qs
       .map(function (q, k) {
         var key = i.id + "|" + k,
-          ch = S.qc[key],
+          ch = PROGRESS.qc[key],
           done = ch != null;
         var opts = q.options
           .map(function (o, n) {
@@ -21213,7 +21255,7 @@ function checklistBlock(i, e) {
   var items = CHKL[e.id],
     spec = GRADE[e.id];
   if (!items || (spec && !spec.partial)) return "";
-  var got = S.chk[e.id] || [],
+  var got = PROGRESS.chk[e.id] || [],
     n = items.filter(function (_, k) {
       return got.indexOf(k) >= 0;
     }).length;
@@ -21242,7 +21284,7 @@ function checklistBlock(i, e) {
       })
       .join("") +
     "</ul>" +
-    (n === items.length && !S.ex[e.id]
+    (n === items.length && !PROGRESS.ex[e.id]
       ? '<div class="row"><button class="btn small primary" data-act="chkdone" data-id="' +
         e.id +
         '">Everything is done: tick off the exercise</button></div>'
@@ -21307,7 +21349,7 @@ function finishReview(eid) {
   if (!rv) return;
   delete REVIEW[eid];
   saveReview();
-  if (S.rev[rv.lid]) reviewItem(rv.lid);
+  if (PROGRESS.rev[rv.lid]) reviewItem(rv.lid);
   else {
     toast("Review passed.");
     refreshItem(rv.lid);
@@ -21323,26 +21365,26 @@ function logAttempt(eid, tests) {
     f = tests.find(function (x) {
       return !x.ok;
     });
-  S.alog.push([today(), eid, p, tests.length, f ? String(f.name).slice(0, 80) : ""]);
-  if (S.alog.length > 600) S.alog = S.alog.slice(-600);
+  PROGRESS.alog.push([today(), eid, p, tests.length, f ? String(f.name).slice(0, 80) : ""]);
+  if (PROGRESS.alog.length > 600) PROGRESS.alog = PROGRESS.alog.slice(-600);
 }
 function weekStats(from, to) {
   function inR(d) {
     return d >= from && d <= to;
   }
-  var lessons = Object.keys(S.done).filter(function (k) {
-    return inR(S.done[k]);
+  var lessons = Object.keys(PROGRESS.done).filter(function (k) {
+    return inR(PROGRESS.done[k]);
   });
-  var exs = Object.keys(S.ex).filter(function (k) {
-    return inR(S.ex[k]);
+  var exs = Object.keys(PROGRESS.ex).filter(function (k) {
+    return inR(PROGRESS.ex[k]);
   });
-  var att = S.alog.filter(function (a) {
+  var att = PROGRESS.alog.filter(function (a) {
     return inR(a[0]);
   });
   var first = {},
     fails = {},
     lastFail = {};
-  S.alog.forEach(function (a) {
+  PROGRESS.alog.forEach(function (a) {
     if (!(a[1] in first)) first[a[1]] = a;
   });
   att.forEach(function (a) {
@@ -21545,7 +21587,7 @@ function related(i) {
       var sc = 0,
         ow = LESSON_WORDS[o.id];
       for (var w in mine) if (ow[w]) sc++;
-      return { o: o, sc: sc + (S.done[o.id] ? 0.5 : 0) };
+      return { o: o, sc: sc + (PROGRESS.done[o.id] ? 0.5 : 0) };
     })
     .filter(function (x) {
       return x.sc >= 2;
@@ -21775,7 +21817,7 @@ function answerFiles() {
           text: (lang === "rust" ? "// " : "# ") + x.id + " " + x.t + "\n" + v.replace(/\s*$/, "\n"),
         });
       }
-      list.push("- " + x.id + " " + x.t + (S.ex[x.id] ? " (done)" : ""));
+      list.push("- " + x.id + " " + x.t + (PROGRESS.ex[x.id] ? " (done)" : ""));
     });
   });
   if (files.length)
@@ -22175,22 +22217,22 @@ document.addEventListener("click", function (e) {
   } else if (a === "qc") {
     var p = id.split("|"),
       lid = p[0];
-    if (S.qc[id] == null) {
-      S.qc[id] = +b.dataset.n;
+    if (PROGRESS.qc[id] == null) {
+      PROGRESS.qc[id] = +b.dataset.n;
       save();
       refreshItem(lid);
     }
   } else if (a === "showout") {
-    S.qcOut[id] = 1;
+    PROGRESS.qcOut[id] = 1;
     save();
     refreshItem(id);
   } else if (a === "dxout") {
-    S.qcOut[id] = 1;
+    PROGRESS.qcOut[id] = 1;
     save();
     refreshItem(id.split("|")[0]);
   } else if (a === "chkdone") {
-    if (!S.ex[id]) {
-      S.ex[id] = today();
+    if (!PROGRESS.ex[id]) {
+      PROGRESS.ex[id] = today();
       bump(1);
       save();
     }
@@ -22210,7 +22252,7 @@ document.addEventListener("change", function (e) {
     var p = el.dataset.chki.split("|"),
       eid = p[0],
       k = +p[1],
-      got = (S.chk[eid] = S.chk[eid] || []);
+      got = (PROGRESS.chk[eid] = PROGRESS.chk[eid] || []);
     var at = got.indexOf(k);
     if (el.checked && at < 0) got.push(k);
     else if (!el.checked && at >= 0) got.splice(at, 1);
@@ -22237,7 +22279,7 @@ var FC_INT = [1, 3, 7, 14, 30, 60],
 function fcAll() {
   var out = [];
   ITEMS.forEach(function (i) {
-    if (!S.done[i.id]) return;
+    if (!PROGRESS.done[i.id]) return;
     (CHECKS[i.id] || []).forEach(function (q, k) {
       out.push({
         key: i.id + "|" + k,
@@ -22270,14 +22312,14 @@ function fcAll() {
   return out;
 }
 function fcState(c) {
-  S.fc = S.fc || {};
-  var f = S.fc[c.key];
+  PROGRESS.fc = PROGRESS.fc || {};
+  var f = PROGRESS.fc[c.key];
   if (f) return f;
-  var ch = S.qc[c.key],
+  var ch = PROGRESS.qc[c.key],
     t = today();
   if (ch != null && ch !== c.answer) return { box: 0, due: t, implicit: 1 };
   if (ch == null) return { box: 0, due: t, implicit: 1 };
-  var base = S.done[c.it.id] || t;
+  var base = PROGRESS.done[c.it.id] || t;
   return { box: 1, due: addDays(base, FC_INT[1]), implicit: 1 };
 }
 function fcDue() {
@@ -22430,7 +22472,7 @@ function fcRefresh(focusSel) {
 function mistakesData() {
   var last = {},
     cnt = {};
-  (S.alog || []).forEach(function (a) {
+  (PROGRESS.alog || []).forEach(function (a) {
     if (a[2] < a[3]) {
       last[a[1]] = a;
       cnt[a[1]] = (cnt[a[1]] || 0) + 1;
@@ -22440,7 +22482,7 @@ function mistakesData() {
   });
   var exs = Object.keys(last)
     .filter(function (eid) {
-      return !S.ex[eid] && exInfo(eid);
+      return !PROGRESS.ex[eid] && exInfo(eid);
     })
     .map(function (eid) {
       var a = last[eid];
@@ -22449,13 +22491,13 @@ function mistakesData() {
     .sort(function (x, y) {
       return x.date < y.date ? 1 : x.date > y.date ? -1 : 0;
     });
-  S.fc = S.fc || {};
+  PROGRESS.fc = PROGRESS.fc || {};
   var qs = [];
   ITEMS.forEach(function (i) {
     (CHECKS[i.id] || []).forEach(function (q, k) {
       var key = i.id + "|" + k,
-        ch = S.qc[key];
-      if (ch != null && ch !== q.answer && !((S.fc[key] || {}).box >= 2))
+        ch = PROGRESS.qc[key];
+      if (ch != null && ch !== q.answer && !((PROGRESS.fc[key] || {}).box >= 2))
         qs.push({ key: key, it: i, q: q.q, yours: q.options[ch], right: q.options[q.answer] });
     });
     var d = DEEP[i.id];
@@ -22464,8 +22506,8 @@ function mistakesData() {
         var c = x.check,
           key = i.id + "|x" + k;
         if (!c) return;
-        var ch = S.qc[key];
-        if (ch != null && ch !== c.answer && !((S.fc[key] || {}).box >= 2))
+        var ch = PROGRESS.qc[key];
+        if (ch != null && ch !== c.answer && !((PROGRESS.fc[key] || {}).box >= 2))
           qs.push({ key: key, it: i, q: c.q, yours: c.options[ch], right: c.options[c.answer] });
       });
   });
@@ -22550,7 +22592,7 @@ document.addEventListener("click", function (e) {
   if (!b) return;
   var a = b.dataset.act,
     t = today();
-  S.fc = S.fc || {};
+  PROGRESS.fc = PROGRESS.fc || {};
   if (a === "fcstart") {
     var pool =
       b.dataset.v === "all"
@@ -22572,9 +22614,9 @@ document.addEventListener("click", function (e) {
       ok = n === c.answer;
     FCS.pick = n;
     var box = ok ? Math.min(5, f.box + 1) : 0;
-    S.fc[c.key] = { box: box, due: addDays(t, ok ? FC_INT[box] : 1), last: t };
+    PROGRESS.fc[c.key] = { box: box, due: addDays(t, ok ? FC_INT[box] : 1), last: t };
     if (ok) FCS.right++;
-    if (S.qc[c.key] == null) S.qc[c.key] = n;
+    if (PROGRESS.qc[c.key] == null) PROGRESS.qc[c.key] = n;
     bump(1);
     save();
     fcRefresh('[data-act="fcnext"]');
@@ -22646,7 +22688,7 @@ function deepExamples(i) {
     .map(function (x, k) {
       var key = i.id + "|x" + k,
         c = x.check,
-        hid = !!(c && c.kind !== "concept" && S.qc[key] == null && !S.qcOut[key]),
+        hid = !!(c && c.kind !== "concept" && PROGRESS.qc[key] == null && !PROGRESS.qcOut[key]),
         lbl = x.label || (x.sample ? "Sample output" : "Output");
       var out = x.output
         ? hid
@@ -22682,7 +22724,7 @@ function deepExamples(i) {
     .join("");
 }
 function dxCheck(key, c) {
-  var ch = S.qc[key],
+  var ch = PROGRESS.qc[key],
     done = ch != null;
   var opts = c.options
     .map(function (o, n) {
@@ -23008,11 +23050,11 @@ function deepOutro(i) {
     var pick = null;
     var full = function (m) {
       return m.items.every(function (i) {
-        return S.done && S.done[i.id];
+        return PROGRESS.done && PROGRESS.done[i.id];
       });
     };
     all.forEach(function (c) {
-      if (full(c.m) && !S.ex[c.e.id]) pick = c;
+      if (full(c.m) && !PROGRESS.ex[c.e.id]) pick = c;
     });
     if (!pick) return "";
     return (
@@ -23060,7 +23102,7 @@ function deepOutro(i) {
         fail = 0;
       m.items.forEach(function (i) {
         (CHECKS[i.id] || []).forEach(function (q, k) {
-          var a = S.qc[i.id + "|" + k];
+          var a = PROGRESS.qc[i.id + "|" + k];
           if (a != null) {
             ans++;
             if (a === q.answer) right++;
@@ -23070,7 +23112,7 @@ function deepOutro(i) {
         if (d && d.examples)
           d.examples.forEach(function (x, k) {
             if (!x.check) return;
-            var a = S.qc[i.id + "|x" + k];
+            var a = PROGRESS.qc[i.id + "|x" + k];
             if (a != null) {
               ans++;
               if (a === x.check.answer) right++;
@@ -23299,7 +23341,7 @@ function deepOutro(i) {
       b.dataset.id = eid;
       b.textContent = DBG[eid]
         ? "Back to my code"
-        : S.dbg && S.dbg[eid]
+        : PROGRESS.dbg && PROGRESS.dbg[eid]
           ? "Find the bug again ✓"
           : "Find the bug";
       if (DBG[eid]) b.dataset.act = "dbgoff";
@@ -23350,7 +23392,7 @@ function deepOutro(i) {
         nt = bx && bx.querySelector(".dbg-note");
       if (nt) nt.remove();
       b.dataset.act = "dbgon";
-      b.textContent = S.dbg && S.dbg[eid] ? "Find the bug again ✓" : "Find the bug";
+      b.textContent = PROGRESS.dbg && PROGRESS.dbg[eid] ? "Find the bug again ✓" : "Find the bug";
     } else if (a === "dbgline" && ta) {
       var lines = ta.value.split("\n"),
         ln = Math.max(1, Math.min(lines.length, g.bugLine || 1)),
@@ -23366,10 +23408,10 @@ function deepOutro(i) {
     var p = _run(eid, mode);
     if (DBG[eid] && mode === "check")
       Promise.resolve(p).then(function () {
-        var a = S.auto && S.auto[eid];
+        var a = PROGRESS.auto && PROGRESS.auto[eid];
         if (a && a.t && a.p === a.t) {
-          S.dbg = S.dbg || {};
-          S.dbg[eid] = today();
+          PROGRESS.dbg = PROGRESS.dbg || {};
+          PROGRESS.dbg[eid] = today();
           delete DBG[eid];
           save();
           toast("Bug found and fixed. That is real debugging.");
@@ -23955,7 +23997,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       b.dataset.act = WT[eid] ? "wtoff" : "wton";
       b.textContent = WT[eid]
         ? "Back to my code"
-        : S.wt && S.wt[eid]
+        : PROGRESS.wt && PROGRESS.wt[eid]
           ? "Write the tests ✓"
           : "Write the tests";
       head.appendChild(b);
@@ -24022,9 +24064,9 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       "</ul>" +
       (all ? '<p class="wt-win">Every bug caught. Your tests do their job.</p>' : "");
     if (all) {
-      S.wt = S.wt || {};
-      if (!S.wt[eid]) {
-        S.wt[eid] = today();
+      PROGRESS.wt = PROGRESS.wt || {};
+      if (!PROGRESS.wt[eid]) {
+        PROGRESS.wt[eid] = today();
         save();
       }
       toast("Every bug caught. Your tests do their job.");
@@ -24155,16 +24197,16 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       if (a === "wton") {
         WPREV[eid] = codeOf(eid);
         WT[eid] = 1;
-        S.wtc = S.wtc || {};
-        setCode(eid, S.wtc[eid] || template(eid));
+        PROGRESS.wtc = PROGRESS.wtc || {};
+        setCode(eid, PROGRESS.wtc[eid] || template(eid));
         box.classList.add("wt-mode");
         if (!box.querySelector(".wt-note"))
           box.insertBefore(wtNote(eid), box.querySelector(".ed-h").nextSibling);
         b.dataset.act = "wtoff";
         b.textContent = "Back to my code";
       } else if (a === "wtoff") {
-        S.wtc = S.wtc || {};
-        S.wtc[eid] = codeOf(eid);
+        PROGRESS.wtc = PROGRESS.wtc || {};
+        PROGRESS.wtc[eid] = codeOf(eid);
         save();
         delete WT[eid];
         setCode(eid, WPREV[eid] != null ? WPREV[eid] : GRADE[eid].starter || "");
@@ -24172,11 +24214,11 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         var n = box.querySelector(".wt-note");
         if (n) n.remove();
         b.dataset.act = "wton";
-        b.textContent = S.wt && S.wt[eid] ? "Write the tests ✓" : "Write the tests";
+        b.textContent = PROGRESS.wt && PROGRESS.wt[eid] ? "Write the tests ✓" : "Write the tests";
       } else if (a === "wtcheck") {
         var t = codeOf(eid);
-        S.wtc = S.wtc || {};
-        S.wtc[eid] = t;
+        PROGRESS.wtc = PROGRESS.wtc || {};
+        PROGRESS.wtc[eid] = t;
         save();
         (PY ? wtCheckPy : wtCheckRs)(eid, t);
       } else if (a === "wtdiff") {
@@ -24907,7 +24949,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       if (m.track === "P") return;
       if (
         !m.items.every(function (i) {
-          return S.done && S.done[i.id];
+          return PROGRESS.done && PROGRESS.done[i.id];
         })
       )
         return;
@@ -24930,7 +24972,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         : '<div class="row"><button type="button" class="btn primary" data-act="ivstart">Start a ' +
           IV_MIN +
           "-minute interview</button></div>";
-    var hist = (S.ivlog || [])
+    var hist = (PROGRESS.ivlog || [])
       .slice(-3)
       .reverse()
       .map(function (h) {
@@ -24984,7 +25026,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     var pool = ivPool();
     if (pool.length < 3) return;
     var fresh = pool.filter(function (p) {
-      return !S.ex[p.e.id] || diffDays(S.ex[p.e.id], today()) > 30;
+      return !PROGRESS.ex[p.e.id] || diffDays(PROGRESS.ex[p.e.id], today()) > 30;
     });
     var pick = shuffle(fresh.length >= 3 ? fresh : pool).slice(0, 3);
     IV = {
@@ -24998,7 +25040,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     };
     pick.forEach(function (p) {
       IV.prev[p.e.id] = CODE[p.e.id] != null ? CODE[p.e.id] : null;
-      IV.had[p.e.id] = !!S.ex[p.e.id];
+      IV.had[p.e.id] = !!PROGRESS.ex[p.e.id];
     });
     document.documentElement.classList.add("interviewing");
     ivBar();
@@ -25101,7 +25143,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         );
       })
       .join("");
-    S.ivlog = (S.ivlog || []).concat([{ d: today(), n: 3, p: n, m: mins }]).slice(-20);
+    PROGRESS.ivlog = (PROGRESS.ivlog || []).concat([{ d: today(), n: 3, p: n, m: mins }]).slice(-20);
     save();
     IV = null;
     document.documentElement.classList.remove("interviewing");
@@ -25133,7 +25175,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       var p = _ivRun.apply(this, arguments);
       if (IV && mode === "check")
         Promise.resolve(p).then(function () {
-          var a = S.auto && S.auto[eid];
+          var a = PROGRESS.auto && PROGRESS.auto[eid];
           if (
             IV &&
             a &&
