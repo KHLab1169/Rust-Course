@@ -5,10 +5,10 @@
 var LESSON_WORDS = null;
 function words(t) {
   return (t.toLowerCase().match(/[a-z_][a-z0-9_]{3,}/g) || []).filter(function (w) {
-    return STOP.indexOf(w) < 0;
+    return STOP_WORDS.indexOf(w) < 0;
   });
 }
-var STOP = [
+var STOP_WORDS = [
   "with",
   "that",
   "this",

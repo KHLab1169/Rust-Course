@@ -2,17 +2,17 @@
    and comparing an answer with the model answer line by line. Part of the app's shared scope:
    course.json sets the order. */
 /* ---------- editor text size ---------- */
-var EDFS = [0.78, 0.85, 0.95, 1.05, 1.15],
-  edfs = 1;
+var EDITOR_FONT_SIZES = [0.78, 0.85, 0.95, 1.05, 1.15],
+  editorFontStep = 1;
 try {
   var _f = parseInt(localStorage.getItem("rscc.edfs"), 10);
-  if (_f >= 0 && _f < EDFS.length) edfs = _f;
+  if (_f >= 0 && _f < EDITOR_FONT_SIZES.length) editorFontStep = _f;
 } catch (e) {}
-function applyEdfs() {
-  document.documentElement.style.setProperty("--ed-fs", EDFS[edfs] + "rem");
-  CHARW = 0;
+function applyEditorFontSize() {
+  document.documentElement.style.setProperty("--ed-fs", EDITOR_FONT_SIZES[editorFontStep] + "rem");
+  editorCharWidth = 0;
 }
-applyEdfs();
+applyEditorFontSize();
 
 /* ---------- error line ---------- */
 var FILE_MARK = /^#\s*-{2,}\s*([\w./-]+\.(?:py|ini|cfg|txt|json|csv|toml|c|h|md))\s*-{2,}\s*$/gm;

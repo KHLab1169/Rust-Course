@@ -66,7 +66,7 @@ function quickChecks(i) {
 
 /* ---------- checklists ---------- */
 function checklistBlock(i, e) {
-  var items = CHKL[e.id],
+  var items = CHECKLISTS[e.id],
     spec = GRADE[e.id];
   if (!items || (spec && !spec.partial)) return "";
   var got = PROGRESS.chk[e.id] || [],

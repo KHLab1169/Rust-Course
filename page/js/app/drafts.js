@@ -3,8 +3,8 @@
 /* ================= code drafts ================= */
 var CODEKEY = "rscc.code",
   CODE = {},
-  codeDb = null,
-  codeUid = null;
+  cloudDb = null,
+  cloudUserId = null;
 try {
   CODE = cleanCode(JSON.parse(localStorage.getItem(CODEKEY) || "{}"));
 } catch (e) {
@@ -16,11 +16,11 @@ function codeSave(eid, val) {
   try {
     localStorage.setItem(CODEKEY, JSON.stringify(CODE));
   } catch (e) {}
-  if (codeDb && codeUid) {
+  if (cloudDb && cloudUserId) {
     clearTimeout(codeTimers[eid]);
     codeTimers[eid] = setTimeout(function () {
-      codeDb
-        .collection("data/users/" + codeUid)
+      cloudDb
+        .collection("data/users/" + cloudUserId)
         .doc("code_" + eid)
         .set({ c: val, ts: Date.now() })
         .catch(function () {});
@@ -28,9 +28,9 @@ function codeSave(eid, val) {
   }
 }
 function codeLoadRemote(eid, ta) {
-  if (!codeDb || !codeUid || CODE[eid] != null) return;
-  codeDb
-    .collection("data/users/" + codeUid)
+  if (!cloudDb || !cloudUserId || CODE[eid] != null) return;
+  cloudDb
+    .collection("data/users/" + cloudUserId)
     .doc("code_" + eid)
     .get()
     .then(function (s) {

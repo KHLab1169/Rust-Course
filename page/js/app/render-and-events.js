@@ -53,10 +53,10 @@ function openItem(id) {
 function toggleEx(id) {
   if (PROGRESS.ex[id]) {
     delete PROGRESS.ex[id];
-    bump(-1);
+    countActivity(-1);
   } else {
     PROGRESS.ex[id] = today();
-    bump(1);
+    countActivity(1);
   }
   save();
   render();
@@ -71,10 +71,10 @@ function completeItem(id) {
   if (PROGRESS.done[id]) {
     delete PROGRESS.done[id];
     delete PROGRESS.rev[id];
-    bump(-1);
+    countActivity(-1);
   } else {
     PROGRESS.done[id] = today();
-    bump(1);
+    countActivity(1);
     if (it.kind !== "project") {
       PROGRESS.rev[id] = { stage: 0, due: addDays(today(), INTERVALS[0]) };
       toast("Lesson complete. First review is tomorrow.");
@@ -102,7 +102,7 @@ function reviewItem(id) {
     r.due = addDays(today(), INTERVALS[r.stage]);
     toast("Next review in " + INTERVALS[r.stage] + " days.");
   }
-  bump(1);
+  countActivity(1);
   save();
   render();
 }
@@ -225,7 +225,7 @@ document.addEventListener("click", function (e) {
         n: (pq ? pq.n : 0) + 1,
         at: today(),
       };
-      bump(1);
+      countActivity(1);
       save();
       refreshQuiz(id);
       toast("Quiz score: " + stq.result.pct + "%");

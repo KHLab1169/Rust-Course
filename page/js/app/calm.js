@@ -499,7 +499,7 @@
   };
   var _go = palGo;
   palGo = function () {
-    var r = palRows[palSel];
+    var r = searchRows[searchSelected];
     if (!r) return;
     if (r.k === "Error") {
       palClose();
@@ -527,7 +527,7 @@
     var q = document.getElementById("pal-q");
     if (q) q.placeholder = "Search lessons, examples, exercises and error messages";
     document.querySelectorAll("#pal-r li[data-k]").forEach(function (li) {
-      var r = palRows[+li.dataset.k];
+      var r = searchRows[+li.dataset.k];
       if (r && (r.k === "Error" || r.k === "Example")) {
         var b = li.querySelector(".pt2 b");
         if (b) b.textContent = r.t;

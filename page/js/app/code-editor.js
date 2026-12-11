@@ -21,9 +21,9 @@ var NICE_LANG = {
   json: "JSON",
 };
 var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-var MODK = IS_MAC ? "⌘" : "Ctrl";
+var MOD_KEY = IS_MAC ? "⌘" : "Ctrl";
 document.querySelectorAll(".kmod").forEach(function (k) {
-  k.textContent = MODK + " K";
+  k.textContent = MOD_KEY + " K";
 });
 
 function nextExId(eid) {
@@ -70,16 +70,16 @@ function paintEditor(ta) {
     g.innerHTML = h;
   }
 }
-var CHARW = 0;
+var editorCharWidth = 0;
 function charWidth(ta) {
-  if (CHARW) return CHARW;
+  if (editorCharWidth) return editorCharWidth;
   var sp = document.createElement("span");
   sp.textContent = "0000000000";
   sp.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:" + getComputedStyle(ta).font;
   document.body.appendChild(sp);
-  CHARW = sp.getBoundingClientRect().width / 10 || 8;
+  editorCharWidth = sp.getBoundingClientRect().width / 10 || 8;
   sp.remove();
-  return CHARW;
+  return editorCharWidth;
 }
 function followCaret(ta) {
   var sc = ta.closest(".cm-scroll");
@@ -119,11 +119,11 @@ function enhanceEditors(root) {
     tips.className = "kbd-tips";
     tips.innerHTML =
       '<span class="fs">Text size <button type="button" data-act="edfs" data-v="-1" title="Smaller code text"><span aria-hidden="true">A\u2212</span><span class="sr-only">Smaller code text</span></button><button type="button" data-act="edfs" data-v="1" title="Larger code text"><span aria-hidden="true">A+</span><span class="sr-only">Larger code text</span></button></span><span><kbd>' +
-      MODK +
+      MOD_KEY +
       "</kbd>+<kbd>Enter</kbd> open in Playground</span>" +
-      (spec ? "<span><kbd>" + MODK + "</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> run tests</span>" : "") +
+      (spec ? "<span><kbd>" + MOD_KEY + "</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> run tests</span>" : "") +
       "<span><kbd>" +
-      MODK +
+      MOD_KEY +
       "</kbd>+<kbd>/</kbd> comment lines</span><span><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> indent</span>";
     w.insertAdjacentElement("afterend", tips);
     var head = box && box.querySelector(".ed-h");

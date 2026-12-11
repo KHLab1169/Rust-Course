@@ -171,7 +171,7 @@ function dayLabel(d) {
   var t = today();
   return d === t ? "Today" : d === addDays(t, 1) ? "Tomorrow" : fmtDate(d);
 }
-var KIND = {
+var PLAN_KIND_LABELS = {
   review: "Review",
   start: "Start",
   continue: "Continue",
@@ -292,7 +292,9 @@ function planPanel() {
                   '<li><button data-act="open" data-id="' +
                   esc(r.it.id) +
                   '">' +
-                  (KIND[r.kind] ? '<span class="pk ' + r.kind + '">' + KIND[r.kind] + "</span>" : "") +
+                  (PLAN_KIND_LABELS[r.kind]
+                    ? '<span class="pk ' + r.kind + '">' + PLAN_KIND_LABELS[r.kind] + "</span>"
+                    : "") +
                   '<span class="pt"><span class="iid">' +
                   esc(r.it.id) +
                   "</span> " +

@@ -9,11 +9,11 @@ document.addEventListener("click", function (e) {
   var a = b.dataset.act,
     id = b.dataset.id;
   if (a === "edfs") {
-    edfs = Math.max(0, Math.min(EDFS.length - 1, edfs + +b.dataset.v));
+    editorFontStep = Math.max(0, Math.min(EDITOR_FONT_SIZES.length - 1, editorFontStep + +b.dataset.v));
     try {
-      localStorage.setItem("rscc.edfs", String(edfs));
+      localStorage.setItem("rscc.edfs", String(editorFontStep));
     } catch (_) {}
-    applyEdfs();
+    applyEditorFontSize();
   } else if (a === "gotoline") gotoLine(id, +b.dataset.line);
   else if (a === "copycode") {
     var ta = document.getElementById("ed-" + id),
@@ -26,13 +26,13 @@ document.addEventListener("click", function (e) {
         function () {
           ta.focus();
           ta.select();
-          toast("Press " + MODK + "+C to copy");
+          toast("Press " + MOD_KEY + "+C to copy");
         },
       );
     } else {
       ta.focus();
       ta.select();
-      toast("Press " + MODK + "+C to copy");
+      toast("Press " + MOD_KEY + "+C to copy");
     }
   } else if (a === "compare") {
     if (COMPARE[id]) delete COMPARE[id];
@@ -58,7 +58,7 @@ document.addEventListener("click", function (e) {
   } else if (a === "chkdone") {
     if (!PROGRESS.ex[id]) {
       PROGRESS.ex[id] = today();
-      bump(1);
+      countActivity(1);
       save();
     }
     var inf2 = exInfo(id);
