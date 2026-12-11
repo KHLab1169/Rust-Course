@@ -27,9 +27,9 @@
 
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#control" aria-label="{{ course.title }}, overview">
+    <a class="brand" href="#control">
       <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--mark)"/><path d="M11 13.5l7 6.5-7 6.5" fill="none" stroke="var(--yellow)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="21" y="24.5" width="9" height="3.4" rx="1.7" fill="var(--mark-ink)"/></svg>
-      <span class="bt"><span class="bname">{{ course.title }}</span><span class="bsub">{{ course.subtitle }}</span></span>
+      <span class="bt"><span class="bname">{{ course.title }}</span> <span class="bsub">{{ course.subtitle }}</span><span class="sr-only">, overview</span></span>
     </a>
     <div class="sync" id="sync" data-s="local"><i></i><span id="sync-t">Saved on this device</span></div>
   </header>
@@ -44,8 +44,8 @@
     </nav>
     <button type="button" class="eh-btn" aria-haspopup="dialog">Error help</button>
     <div class="navact">
-      <button type="button" class="dispbtn" data-act="display" aria-haspopup="true" aria-expanded="false" aria-label="Display settings"><span aria-hidden="true">Aa</span><span class="dl">Display</span></button>
-      <button type="button" class="srch" data-act="search" aria-label="Search lessons and exercises"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd class="kmod">Ctrl K</kbd></button>
+      <button type="button" class="dispbtn" data-act="display" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">Aa</span> <span class="dl">Display<span class="sr-only"> settings</span></span></button>
+      <button type="button" class="srch" data-act="search" aria-keyshortcuts="Control+K"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search<span class="sr-only"> lessons and exercises</span></span><kbd class="kmod" aria-hidden="true">Ctrl K</kbd></button>
       <button type="button" class="btn small primary" data-act="continue">Continue</button>
     </div>
   </div>
