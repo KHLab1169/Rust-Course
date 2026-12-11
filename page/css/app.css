@@ -2679,9 +2679,6 @@ html.pal-on {
   border-right: 1px solid var(--line);
   opacity: 1;
 }
-.cm .cm-gut span {
-  opacity: 0.7;
-}
 .cm .cm-gut span.err {
   color: var(--bad);
   opacity: 1;
