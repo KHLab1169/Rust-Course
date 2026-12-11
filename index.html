@@ -18434,7 +18434,8 @@ async function doAsk(lid) {
   ch.live = "";
   refreshItem(lid);
 }
-
+/* The Grades view: course grades year by year with the overall average, and the exam screen
+   while an exam is in progress. Part of the app's shared scope: course.json sets the order. */
 /* ================= Grades view ================= */
 function testView() {
   var d = EXAM.def,
@@ -18618,16 +18619,9 @@ function viewGrades() {
     '<section class="panel" id="resetp" style="margin-top:20px"><h2>Start over</h2><p class="note" style="margin:6px 0 10px">Erase your progress and begin again at the first lesson. Your study schedule and display settings stay.</p><div class="row"><button class="btn small" data-act="resetask">Reset progress</button></div><div id="resetbox" class="resetbox" hidden><p><strong>This erases everything you have done in this course:</strong> lessons marked done, exercise results, notes, code drafts and the review schedule, on this device and wherever it is saved (your account online, or my-progress.json in the offline app). It can\'t be undone, except from a backup.</p><div class="row"><button class="btn small" data-act="export">Download a backup first</button><button class="btn small resetgo" data-act="resetgo">Erase my progress</button><button class="btn small" data-act="resetcancel">Cancel</button></div></div></section>'
   );
 }
-
-/* ---------- render + events ---------- */
-function currentView() {
-  var h = location.hash.replace("#", "");
-  if (h === "reminders") {
-    schedOpen = true;
-    return "control";
-  }
-  return h === "curriculum" || h === "grades" || h === "map" ? h : "control";
-}
+/* The map, the course's overview page: a track's lessons drawn as a path, this week's activity,
+   a heat map of study days, and progress by module. Part of the app's shared scope: course.json
+   sets the order. */
 /* MAP:BEGIN */
 var PZ_ICON = {
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>',
@@ -19374,6 +19368,18 @@ document.addEventListener("click", function (ev) {
   if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 /* MAP:END */
+/* Drawing the current view and moving between views (render, go, openItem), and the page-wide
+   click, change, input and key handlers that most buttons use. Part of the app's shared scope:
+   course.json sets the order. */
+/* ---------- render + events ---------- */
+function currentView() {
+  var h = location.hash.replace("#", "");
+  if (h === "reminders") {
+    schedOpen = true;
+    return "control";
+  }
+  return h === "curriculum" || h === "grades" || h === "map" ? h : "control";
+}
 function render() {
   var v = currentView(),
     el = document.getElementById("view");
@@ -19880,7 +19886,10 @@ window.addEventListener("hashchange", function () {
   render();
   window.scrollTo(0, 0);
 });
-
+/* Where progress is kept besides this browser: export, import and erase; my-progress.json
+   through the local server; starting up in the offline app (which also connects the TA to the
+   local server); and the optional cloud sync. Part of the app's shared scope: course.json sets
+   the order. */
 /* ---------- backup + standalone mode ---------- */
 var APP_ID = "rust-course";
 function applyBackup(b) {
@@ -20188,7 +20197,9 @@ async function initCloud() {
     render();
   }
 }
-
+/* The code editor: colours, line numbers, indentation and keyboard editing, plus the shortcut
+   key's name for this computer and the "next exercise" and "next lesson" buttons. Part of the
+   app's shared scope: course.json sets the order. */
 /* ================= polish layer: editor, search, navigation ================= */
 var NICE_LANG = {
   rust: "Rust",
@@ -20501,7 +20512,9 @@ document.addEventListener("input", function (e) {
     if (ta && ta.closest && ta.closest(".cm") && ta.tagName === "TEXTAREA") followCaret(ta);
   });
 });
-
+/* Search (Ctrl+K): the index of lessons and exercises and the search box, and the buttons for
+   search, continue, reset code and next exercise. Part of the app's shared scope: course.json sets
+   the order. */
 /* ---------- search ---------- */
 var IDX = null,
   palSel = 0,
