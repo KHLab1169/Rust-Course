@@ -1,0 +1,41 @@
+# Changelog
+
+What changed for learners and for the people working on the course. Each release lists its changes
+under the version and date; the [release checklist](docs/TESTING.md#release-checklist) says when to
+move "Unreleased" items under a new version. Numbers are pull requests in this repository.
+
+## Unreleased
+
+No version has been tagged yet; this is everything up to the first release.
+
+### Added
+
+- Listen reads lessons aloud, with a natural voice that the offline app downloads on request and
+  checks against pinned fingerprints (#5, #6, #8, #10, #30).
+- Reset progress, with a backup offer and a confirmation step (#7).
+- More depth across the curriculum (#12).
+- Offline packages built from `HEAD`, checked by unpacking and starting them, and attached to tagged
+  GitHub releases (#15).
+- The header shows the number of exercises, filled in by the build (#19).
+- CI checks that generated data is current and tests Run and Submit in the page (#34).
+
+### Changed
+
+- Every chapter, lesson and exercise is a folder of real files in `lessons/` (#20, #25, #28).
+- Importing a progress file checks every field and asks before it replaces your progress (#21).
+- "Stop the course" also stops servers started by an older version (#13).
+- The tools follow the rules in CLAUDE.md (#1, #31).
+
+### Fixed
+
+- Two open tabs no longer overwrite each other's progress (#23).
+- A failed save to disk shows in the header, and the server answers bad requests instead of hanging up
+  (#29).
+- Saves that arrive together are safe, requests naming another host are refused, and a program
+  printing without end is stopped (#11).
+- The local server reaches itself even when a proxy is set, and keeps `.server.pid` until it is stale
+  (#24).
+- Compiler errors point at the real place: your code or the course's tests (#18).
+- The grader can't be fooled by printed test results; refactoring checks ignore comments and strings;
+  a time-out also stops programs the code started (#33).
+- The practice data (Find the bug, Write the tests) is the same on every run (#27).

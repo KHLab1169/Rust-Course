@@ -9,11 +9,9 @@
 """
 
 import json
-import os
 import subprocess
-import sys
 
-from . import coursepage
+from . import coursepage, dep_audit
 
 ROOT = coursepage.ROOT
 PAGE = ROOT / "page"
@@ -41,15 +39,7 @@ def lesson_key(lesson_id: str):
 def main() -> None:
     lang = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))["language"]
     page = ROOT / "build" / "page.html"
-    audit = subprocess.run(
-        [sys.executable, "-m", "tools.dep_audit", str(page), lang],
-        cwd=ROOT,
-        env=dict(os.environ, DUMP_INTRO="1"),
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    intro = json.loads(audit.stdout)
+    intro = dep_audit.introduction_lessons(dep_audit.Course.load(page, lang))
     _, content, _ = coursepage.read(page)
     want = "python" if lang == "py" else "rust"
     sols = {

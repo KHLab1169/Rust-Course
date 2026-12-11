@@ -1,13 +1,17 @@
 {
   "name": "rust-course-tools",
   "private": true,
-  "description": "Formatting and browser tests for the course page. Python tools are in pyproject.toml.",
+  "description": "Formatting, lint and browser tests for the course page. Python tools are in pyproject.toml.",
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
     "playwright": "1.65.2",
     "prettier": "3.10.2"
   }
