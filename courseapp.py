@@ -30,6 +30,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+from collections.abc import Mapping
+from typing import Any, NoReturn
+
+# What a route method returns: (HTTP status, a JSON-able reply or (bytes, content type)).
+Reply = tuple[int, Any]
 
 MAX_PROGRESS_BYTES = 8 * 1024 * 1024
 MAX_TA_REQUEST_BYTES = 2 * 1024 * 1024
@@ -46,7 +51,7 @@ class BadRequest(Exception):
 class ProgressStore:
     """my-progress.json in the course folder. The page sends the whole state each time it saves."""
 
-    def __init__(self, folder: str):
+    def __init__(self, folder: str) -> None:
         self.folder = folder
         self.path = os.path.join(folder, "my-progress.json")
         self.backup_path = os.path.join(folder, "my-progress.bak.json")
@@ -72,7 +77,7 @@ class ProgressStore:
             return {"data": None}
 
     @staticmethod
-    def _read(path):
+    def _read(path: str) -> tuple[Any, bool]:
         """(data, problem): data is None if the file is missing (problem False) or unreadable (True)."""
         try:
             with open(path, encoding="utf-8") as f:
@@ -113,7 +118,7 @@ class PidFile:
     """.server.pid in the course folder. Started from the app menu, the server has no window to
     close, so "Stop the course" (start.py --stop) reads the process id from here."""
 
-    def __init__(self, folder: str):
+    def __init__(self, folder: str) -> None:
         self.path = os.path.join(folder, ".server.pid")
 
     def write(self, port: int) -> None:
@@ -183,7 +188,7 @@ class PidFile:
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def _open(url_or_request, timeout: float):
+def _open(url_or_request: str | urllib.request.Request, timeout: float) -> Any:
     """urllib.request.urlopen, but without a proxy when the address is this computer."""
     url = url_or_request.full_url if isinstance(url_or_request, urllib.request.Request) else url_or_request
     host = urllib.parse.urlsplit(url).hostname or ""
@@ -192,7 +197,7 @@ def _open(url_or_request, timeout: float):
     return urllib.request.urlopen(url_or_request, timeout=timeout)
 
 
-def _ask_course(port: int, path: str):
+def _ask_course(port: int, path: str) -> dict | None:
     """The JSON object a server at 127.0.0.1:port gives for path, or None (nothing there, an error,
     or not JSON)."""
     try:
@@ -212,7 +217,7 @@ def listening(port: int) -> bool:
         return False
 
 
-def course_server_pid(port: int):
+def course_server_pid(port: int) -> int | None:
     """The process id the course server on this port reports, or None (no server, an older version
     that can't tell, or another program)."""
     pid = (_ask_course(port, "/api/pid") or {}).get("pid")
@@ -248,7 +253,7 @@ class LocalTA:
         "mistral-nemo",
     ]
 
-    def __init__(self, environ=os.environ):
+    def __init__(self, environ: Mapping[str, str] = os.environ) -> None:
         self.ollama_url = ollama_url(environ.get("OLLAMA_HOST", ""))
         self.wanted_model = environ.get("COURSE_TA_MODEL")
 
@@ -402,13 +407,15 @@ class VoicePack:
         ".json": "application/json",
     }
 
-    def __init__(self, folder: str = None, files=None):
+    def __init__(self, folder: str | None = None, files: list | None = None) -> None:
         self.folder = folder or default_voice_folder()
         self.files = files if files is not None else self.FILES
         self.lock = threading.Lock()
-        self.progress = None  # while downloading: {"done": bytes, "file": name}
+        self.progress: dict | None = None  # while downloading: {"done": bytes, "file": name}
         self.error = ""
-        self.checked = {}  # path: (size, modification time) when its fingerprint last matched
+        self.checked: dict[
+            str, tuple[int, int]
+        ] = {}  # path: (size, modification time) when its fingerprint last matched
 
     def matches(self, name: str, sha256: str) -> bool:
         """True if the file is on disk and matches its fingerprint. Files already there are checked too: a
@@ -450,23 +457,24 @@ class VoicePack:
         with self.lock:
             if self.progress is not None:
                 return
-            self.progress, self.error = {"done": 0, "file": ""}, ""
-        threading.Thread(target=self._download_all, daemon=True).start()
+            progress = {"done": 0, "file": ""}
+            self.progress, self.error = progress, ""
+        threading.Thread(target=self._download_all, args=(progress,), daemon=True).start()
 
-    def _download_all(self):
+    def _download_all(self, progress: dict) -> None:
         try:
             os.makedirs(self.folder, exist_ok=True)
             for name, url, sha256, _size in self.files:
                 path = os.path.join(self.folder, name)
                 if not self.matches(name, sha256):
-                    self.progress["file"] = name
-                    self._download(url, path, sha256)
+                    progress["file"] = name
+                    self._download(url, path, sha256, progress)
         except Exception as e:  # report any failure to the page instead of dying silently
             self.error = str(e)[:300]
         finally:
             self.progress = None
 
-    def _download(self, url, path, sha256):
+    def _download(self, url: str, path: str, sha256: str, progress: dict) -> None:
         digest = hashlib.sha256()
         tmp = path + ".part"
         try:
@@ -474,7 +482,7 @@ class VoicePack:
                 while chunk := reply.read(256 * 1024):
                     digest.update(chunk)
                     out.write(chunk)
-                    self.progress["done"] += len(chunk)
+                    progress["done"] += len(chunk)
             if digest.hexdigest() != sha256:
                 raise ValueError(f"{os.path.basename(path)} didn't match its fingerprint, so it was not used")
             os.replace(tmp, path)
@@ -492,7 +500,7 @@ class VoicePack:
                 pass
         self.error = ""
 
-    def file(self, name: str):
+    def file(self, name: str) -> tuple[bytes, str]:
         """(bytes, content type) of one downloaded file, or BadRequest. Only listed names are served."""
         fingerprints = {n: sha256 for n, _url, sha256, _size in self.files}
         if name not in fingerprints:
@@ -522,7 +530,7 @@ def default_voice_folder() -> str:
     return os.path.join(base, "course-voice")
 
 
-def chat_messages(request) -> list:
+def chat_messages(request: Any) -> list:
     """The messages of a TA request, as [{"role", "content"}]; a plain string counts as one message."""
     messages = request.get("messages") if isinstance(request, dict) else None
     if isinstance(messages, str):
@@ -565,23 +573,23 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         ".json": "application/json",
     }
 
-    def __init__(self, request, client_address, server):
+    def __init__(self, request: Any, client_address: Any, server: CourseServer) -> None:
         super().__init__(request, client_address, server, directory=server.folder)
 
-    def log_message(self, *args):
+    def log_message(self, *args: Any) -> None:
         pass  # keep the learner's terminal window quiet
 
-    def do_GET(self):
+    def do_GET(self) -> None:
         if self.refuse_foreign_host():
             return
         if not self.route("GET"):
             super().do_GET()  # a file from the course folder
 
-    def do_HEAD(self):
+    def do_HEAD(self) -> None:
         if not self.refuse_foreign_host():
             super().do_HEAD()
 
-    def do_POST(self):
+    def do_POST(self) -> None:
         if self.refuse_foreign_host():
             return
         if not self.route("POST"):
@@ -620,7 +628,7 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json(status, reply)
         return True
 
-    def send_json(self, status: int, reply) -> None:
+    def send_json(self, status: int, reply: Any) -> None:
         self.send_bytes(status, json.dumps(reply).encode("utf-8"), "application/json")
 
     def send_bytes(self, status: int, body: bytes, content_type: str) -> None:
@@ -642,7 +650,7 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         origin_ok = self.headers.get("Origin") in (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
         return origin_ok and (self.headers.get("Content-Type") or "").startswith("application/json")
 
-    def read_json(self, limit: int):
+    def read_json(self, limit: int) -> Any:
         """The JSON body of a POST from the course page, or BadRequest."""
         if not self.from_course_page():
             raise BadRequest(403, "forbidden")
@@ -660,14 +668,14 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             raise BadRequest(400, "bad request") from None
 
     # ---- routes
-    def get_pid(self):
+    def get_pid(self) -> Reply:
         """This server's process id, so "Stop the course" can make sure it stops the right one."""
         return 200, {"pid": os.getpid()}
 
-    def get_progress(self):
+    def get_progress(self) -> Reply:
         return 200, self.server.progress.load()
 
-    def post_progress(self):
+    def post_progress(self) -> Reply:
         data = self.read_json(MAX_PROGRESS_BYTES)
         if not isinstance(data, dict) or not isinstance(data.get("state"), dict):
             raise BadRequest(400, "bad request")
@@ -677,17 +685,17 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             raise BadRequest(500, f"my-progress.json could not be written: {e.strerror or e}") from None
         return 200, {"ok": True}
 
-    def get_ta(self):
+    def get_ta(self) -> Reply:
         return 200, self.server.ta.status()
 
-    def post_ta(self):
+    def post_ta(self) -> Reply:
         request = self.read_json(MAX_TA_REQUEST_BYTES)
         return 200, self.server.ta.chat(chat_messages(request), want_json=bool(request.get("json")))
 
-    def get_voicepack(self):
+    def get_voicepack(self) -> Reply:
         return 200, {**self.server.voicepack.status(), "size": self.server.voicepack.total_bytes}
 
-    def post_voicepack(self):
+    def post_voicepack(self) -> Reply:
         request = self.read_json(1024)
         action = request.get("action") if isinstance(request, dict) else None
         if action == "download":
@@ -698,18 +706,18 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
             raise BadRequest(400, "bad request")
         return 200, self.server.voicepack.status()
 
-    def get_voicepack_file(self):
+    def get_voicepack_file(self) -> Reply:
         return 200, self.server.voicepack.file(self.path.split("?")[0].rsplit("/", 1)[-1])
 
 
-def _raise_keyboard_interrupt(signum, frame):
+def _raise_keyboard_interrupt(signum: int, frame: Any) -> NoReturn:
     raise KeyboardInterrupt
 
 
 class CourseServer(http.server.ThreadingHTTPServer):
     """One course folder served at http://127.0.0.1:<port>/ (this computer only)."""
 
-    def __init__(self, folder: str, port: int, handler=CourseHandler):
+    def __init__(self, folder: str, port: int, handler: type[CourseHandler] = CourseHandler) -> None:
         self.folder = folder
         self.port = port
         self.progress = ProgressStore(folder)

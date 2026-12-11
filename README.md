@@ -177,6 +177,7 @@ and npm (Prettier and Playwright from `package.json`); grading needs Rust with C
     uv run python -m unittest discover -s tests       # the local server (courseapp.py) and start.py
     uv run ruff format . && npx prettier --write .    # formatting (CI checks it)
     npx eslint .                                      # JavaScript lint (CI checks it)
+    uv run mypy                                       # type check (CI checks it)
 
 Every chapter, lesson and exercise is a folder of real files in `lessons/` (see `lessons/README.md`):
 each exercise has its model answer, starter code, tests and wrong answers that must fail

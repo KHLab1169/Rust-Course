@@ -16,6 +16,7 @@ import signal
 import subprocess
 import tempfile
 import threading
+from typing import Any
 
 EDITION = "2024"
 RUN_SECONDS = 10
@@ -25,7 +26,9 @@ MAX_OUTPUT_BYTES = 1024 * 1024
 TOO_MUCH = "[stopped: the program printed over 1 MB (an endless loop around println!?)]"
 
 
-def _run_capped(cmd, cwd, env=None):
+def _run_capped(
+    cmd: list[str], cwd: str, env: dict[str, str] | None = None
+) -> tuple[str, str, int | None, str]:
     """Run a compiled program for at most RUN_SECONDS, keeping at most MAX_OUTPUT_BYTES of its output.
     Returns (stdout, stderr, returncode, why) where why is "", "timeout" or "too_much"."""
     proc = subprocess.Popen(
@@ -41,7 +44,7 @@ def _run_capped(cmd, cwd, env=None):
     kept = {"stdout": bytearray(), "stderr": bytearray()}
     too_much = threading.Event()
 
-    def drain(name, pipe):
+    def drain(name: str, pipe: Any) -> None:
         buf = kept[name]
         while chunk := pipe.read1(64 * 1024):
             buf += chunk
@@ -70,7 +73,7 @@ def _run_capped(cmd, cwd, env=None):
     return text["stdout"], text["stderr"], proc.returncode, why
 
 
-def _stop_all(proc):
+def _stop_all(proc: subprocess.Popen) -> None:
     """Stop the program and every process it started."""
     if os.name == "nt":
         if proc.poll() is None:
@@ -86,7 +89,7 @@ def _stop_all(proc):
         pass
 
 
-def tool(name):
+def tool(name: str) -> str | None:
     path = shutil.which(name)
     if path:
         return path
@@ -94,7 +97,7 @@ def tool(name):
     return home if os.path.exists(home) else None
 
 
-def status():
+def status() -> dict:
     rustc = tool("rustc")
     if not rustc:
         return {"rust": False}
@@ -105,7 +108,7 @@ def status():
     return {"rust": True, "version": ver, "clippy": bool(tool("clippy-driver"))}
 
 
-def fn_name(i, name):
+def fn_name(i: int, name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:40] or "case"
     return f"t{i + 1:02d}_{slug}"
 
@@ -128,7 +131,7 @@ VERDICT = [
 ]
 
 
-def test_module(spec, tokens=None):
+def test_module(spec: dict, tokens: dict[str, str] | None = None) -> str:
     """The hidden tests, as Rust source to append to the learner's code. With tokens ({test function
     name: token}), each test reports its result with its token (see VERDICT)."""
     parts = [
@@ -163,7 +166,7 @@ def test_module(spec, tokens=None):
     return "\n".join(parts) + "\n"
 
 
-def _diagnostics(stderr):
+def _diagnostics(stderr: str) -> list[dict]:
     out = []
     for line in stderr.splitlines():
         line = line.strip()
@@ -179,14 +182,14 @@ def _diagnostics(stderr):
     return out
 
 
-def _primary_line(d):
+def _primary_line(d: dict) -> int:
     for s in d.get("spans") or []:
         if s.get("is_primary"):
             return s.get("line_start") or 0
     return 0
 
 
-def _clean_rendered(text, src_name, learner_lines=(0, 10**9)):
+def _clean_rendered(text: str | None, src_name: str, learner_lines: tuple[int, int] = (0, 10**9)) -> str:
     """A compiler message with the temporary file's path replaced by where the line really is.
 
     The grader compiles the learner's code with the hidden tests appended, so an error can point at
@@ -195,7 +198,7 @@ def _clean_rendered(text, src_name, learner_lines=(0, 10**9)):
     read "the course's tests", instead of a line number the learner can't find in their editor."""
     first, last = learner_lines
 
-    def place(match):
+    def place(match: re.Match[str]) -> str:
         prefix, line, column = match.group(1), int(match.group(2)), match.group(3)
         if first < line <= last:
             return f"{prefix}your code:{line - first}:{column}"
@@ -205,7 +208,7 @@ def _clean_rendered(text, src_name, learner_lines=(0, 10**9)):
     return text.replace(src_name, "your code").rstrip()
 
 
-def _assert_detail(text):
+def _assert_detail(text: str) -> tuple[str, list[str]]:
     """Turn a panic message into (headline, detail lines)."""
     m = re.match(r"assertion `left == right` failed(?:: (.*?))?\n\s*left: (.*?)\n\s*right: (.*)", text, re.S)
     if m:
@@ -228,13 +231,13 @@ CHAR_LITERAL = re.compile(r"'(?:[^'\\\n]|\\(?:u\{[0-9a-fA-F]{1,6}\}|x[0-9a-fA-F]
 RAW_STRING = re.compile(r'b?r(#*)"')
 
 
-def _code_only(code):
+def _code_only(code: str) -> str:
     """The code with comments and the contents of string and character literals blanked out (each
     character becomes a space, newlines stay), so the line structure is kept. The quotes remain, so a
     pattern can still look for an empty string."""
     out, i, n = [], 0, len(code)
 
-    def blank(text):
+    def blank(text: str) -> str:
         return re.sub(r"[^\n]", " ", text)
 
     while i < n:
@@ -277,7 +280,7 @@ def _code_only(code):
     return "".join(out)
 
 
-def static_checks(code, spec):
+def static_checks(code: str, spec: dict) -> list[dict]:
     """Cases with "forbid": [[regex, message], ...] read the source instead of running it
     (the refactoring exercises use them: the behaviour tests run, and these check the clean-up)."""
     src, out = _code_only(code), []
@@ -296,7 +299,9 @@ def static_checks(code, spec):
     return out
 
 
-def _parse_run(stdout, spec, n_learner=0, tokens=None, stderr=""):
+def _parse_run(
+    stdout: str, spec: dict, n_learner: int = 0, tokens: dict[str, str] | None = None, stderr: str = ""
+) -> list[dict]:
     names = {fn_name(i, c["name"]): c["name"] for i, c in enumerate(spec["cases"]) if not c.get("forbid")}
     status_of = {}
     for m in re.finditer(r"^test grader_tests::(\w+)(?: - should panic)? \.\.\. (ok|FAILED)", stdout, re.M):
@@ -343,7 +348,7 @@ def _parse_run(stdout, spec, n_learner=0, tokens=None, stderr=""):
         in_tests = False
         if pm:
             lm = re.search(r"exercise\.rs:(\d+):", pm.group(1))
-            in_tests = bool(lm) and int(lm.group(1)) > n_learner
+            in_tests = lm is not None and int(lm.group(1)) > n_learner
             panic = re.split(r"\nstack backtrace:", pm.group(2))[0].strip()
             printed = block[: pm.start()]
         head, detail = _assert_detail(panic) if panic else ("Test failed", [])
@@ -362,7 +367,9 @@ def _parse_run(stdout, spec, n_learner=0, tokens=None, stderr=""):
     return tests
 
 
-def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to, with_stderr=False):
+def _build_and_run(
+    rustc: str, tmp: str, source: str, n_learner_from: int, n_learner_to: int, with_stderr: bool = False
+) -> tuple:
     """Compile source as a test binary and run it. Returns (error_dict or None, stdout), plus stderr
     with with_stderr."""
     src = os.path.join(tmp, "exercise.rs")
@@ -388,7 +395,7 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to, with_stderr
     try:
         cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
     except subprocess.TimeoutExpired:
-        failed = {"error": "Compiling took over 2 minutes and was stopped.", "tests": None}
+        failed: dict = {"error": "Compiling took over 2 minutes and was stopped.", "tests": None}
         return (failed, "", "") if with_stderr else (failed, "")
     errs = [
         d
@@ -418,14 +425,14 @@ def _build_and_run(rustc, tmp, source, n_learner_from, n_learner_to, with_stderr
     return (None, out, err) if with_stderr else (None, out)
 
 
-def _learner_results(stdout):
+def _learner_results(stdout: str) -> dict[str, str]:
     res = {}
     for m in re.finditer(r"^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)", stdout, re.M):
         res[m.group(1)] = m.group(2)
     return res
 
 
-def grade_mutation(code, spec, rustc, tmp):
+def grade_mutation(code: str, spec: dict, rustc: str, tmp: str) -> dict:
     """The learner writes the tests: they must pass on the real code and fail on every mutant."""
     impl = spec["mutation"]["impl"].rstrip("\n") + "\n\n"
     offset = impl.count("\n")
@@ -468,7 +475,7 @@ def grade_mutation(code, spec, rustc, tmp):
     return {"tests": tests, "error": ""}
 
 
-def grade(code, spec, workdir=None):
+def grade(code: str, spec: dict, workdir: str | None = None) -> dict:
     rustc = tool("rustc")
     if not rustc:
         return {
@@ -513,7 +520,7 @@ CRATE_HINT = (
 )
 
 
-def run(code, workdir=None):
+def run(code: str, workdir: str | None = None) -> dict:
     """Compile a whole program and run its main, for the Run buttons on examples.
     Returns {"stdout", "stderr", "error", "code"}; output is capped at 20,000 characters."""
     rustc = tool("rustc")
@@ -583,7 +590,7 @@ def run(code, workdir=None):
 QUIET = {"dead_code", "clippy::needless_return_in_tests"}
 
 
-def style(code, workdir=None):
+def style(code: str, workdir: str | None = None) -> list[dict]:
     driver = tool("clippy-driver") or tool("rustc")
     if not driver:
         return []
@@ -660,7 +667,7 @@ def style(code, workdir=None):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-def style_for(code, spec):
+def style_for(code: str, spec: dict | None) -> list[dict]:
     """Style notes for a submission; for test-writing exercises, lint the tests together with the real code."""
     if spec and spec.get("mutation"):
         impl = spec["mutation"]["impl"].rstrip("\n") + "\n\n"

@@ -42,7 +42,7 @@ def save_data(name: str, obj) -> None:
     )
 
 
-def load_module(path: pathlib.Path):
+def load_module(path: str | pathlib.Path):
     """Import a Python file that lives outside the tools package, such as page/py/grader.py.
 
     Those files stay where they are because something else uses them there: the page runs grader.py
@@ -51,6 +51,7 @@ def load_module(path: pathlib.Path):
     """
     path = pathlib.Path(path)
     spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None, f"{path} can't be imported"
     module = importlib.util.module_from_spec(spec)
     sys.modules[path.stem] = module  # so dataclasses and pickling inside the module can find it
     spec.loader.exec_module(module)

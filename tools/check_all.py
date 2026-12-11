@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # rsgrade.py sits at the repository root because the local server (start.py) uses it too.
 rsgrade = coursepage.load_module(os.path.join(ROOT, "rsgrade.py"))
 
-problems = []
+problems: list[str] = []
 
 
 def page():

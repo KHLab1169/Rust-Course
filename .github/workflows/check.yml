@@ -21,6 +21,8 @@ jobs:
         run: uv sync --locked && npm ci
       - name: Formatting and lint (Ruff for Python, Prettier and ESLint for JS)
         run: uv run ruff format --check . && uv run ruff check . && npx prettier --check . && npx eslint .
+      - name: Types (mypy; the files learners run are also checked as Python 3.10)
+        run: uv run mypy && uv run mypy --python-version 3.10 courseapp.py rsgrade.py start.py
       - name: index.html is built from page/
         run: uv run python -m tools.build && git diff --exit-code -- index.html
       - name: Generated data is current (practice bugs and mutants, derived.json)
