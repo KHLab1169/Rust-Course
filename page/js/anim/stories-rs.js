@@ -1952,8 +1952,7 @@
         y: 580,
         w: 700,
         html:
-          C("build(mut args: impl Iterator<Item = String>)").replace("<", "&lt;") +
-          " takes the arguments without cloning",
+          C("build(mut args: impl Iterator&lt;Item = String&gt;)") + " takes the arguments without cloning",
       },
     },
     steps: [
