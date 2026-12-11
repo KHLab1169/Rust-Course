@@ -40,14 +40,18 @@ flowchart LR
   so the course runs straight after download. `tools/vendorize.py` points it at local copies of the
   fonts and highlight.js, so it works offline. CI fails if the committed file doesn't match a fresh
   build.
-- **The app** (`page/js/app/`): `core.js` holds the views, lessons and exercises;
-  then come the Grades view, the map, drawing views and the page-wide event handlers, saving, the
-  code editor and search, one file each; then the exercise extras, one feature each (editor help, quick checks and
-  reviews, the weekly report, Stuck? help and focus mode, downloads, Try it, and their buttons);
-  `flashcards.js` flashcards and the mistakes panel; `deep-lessons.js` the expanded lesson text; `calm.js`
-  Today, Review, Progress and the display menu; `pro.js` the "How a pro writes it" notes; `more.js`
-  write-the-tests, step-through, Listen and interview practice. They share one scope, joined in the order
-  `page/course.json` lists them.
+- **The app** (`page/js/app/`): plain JavaScript files that share one scope, joined in the order
+  `page/course.json` lists them. Each file starts with a comment saying what it holds:
+  - `core.js`: course data, helpers, the saved progress and values derived from it;
+  - the main views and lesson blocks, the study plan, the Python runner, code drafts, the TA,
+    quizzes and exams, and each exercise's editor and feedback;
+  - the Grades view, the map, drawing views and the page-wide event handlers, saving (export,
+    import, `my-progress.json`, cloud sync), the code editor and search;
+  - the exercise extras, one feature each: editor help, quick checks and reviews, the weekly report,
+    Stuck? help and focus mode, downloads, Try it, and their buttons;
+  - `flashcards.js` and `deep-lessons.js`; `calm.js` (Today, Review, Progress, the display menu);
+    `pro.js` (the "How a pro writes it" notes); `more.js` (write-the-tests, step-through, Listen,
+    interview practice).
 - **Progress** lives in the browser (`localStorage`). Online it also syncs to the learner's account
   through Claude; in the offline app it is also written to `my-progress.json` next to the course (see
   below). Export and import move it between them.
