@@ -21,9 +21,7 @@ var LANG = {
   yaml: "yaml",
   sql: "sql",
   dockerfile: "bash",
-  text: "plaintext",
   json: "json",
-  ini: "ini",
 };
 function lessonC(id) {
   return C[id] || null;
@@ -511,11 +509,12 @@ var ref = null,
   pushing = false,
   again = false,
   saveTimer = null;
-var open = new Set();
+// Curriculum items shown open. (Named openItems: a global called open replaced the browser's window.open.)
+var openItems = new Set();
 var firstNext = nextItem();
 if (firstNext) {
-  open.add(firstNext.id);
-  open.add(firstNext.mod.id);
+  openItems.add(firstNext.id);
+  openItems.add(firstNext.mod.id);
   S.track = firstNext.mod.track;
 }
 
@@ -839,7 +838,7 @@ function skelLine(l, lang) {
     if ((r = /^((?:pub\s+)?(?:let|const|static)\s+(?:mut\s+)?[^=]+?=\s*)(.+?)(;?)$/.exec(s)))
       return ind + r[1] + B + r[3];
     if ((r = /^(.+?=>\s*)(.+?)(,?)$/.exec(s))) return ind + r[1] + (/\{$/.test(r[2]) ? "{" : B) + r[3];
-    if ((r = /^([\w.\[\]*]+\s*(?:[-+*\/%]?=)\s*)(.+?)(;?)$/.exec(s)) && !/==/.test(r[1]))
+    if ((r = /^([\w.[\]*]+\s*(?:[-+*/%]?=)\s*)(.+?)(;?)$/.exec(s)) && !/==/.test(r[1]))
       return ind + r[1] + B + r[3];
     if ((r = /^(return\s+)(.+?)(;?)$/.exec(s))) return ind + r[1] + B + r[3];
     if ((r = /^([\w:]+!?\()(.*)(\);?)$/.exec(s))) return ind + r[1] + B + r[3];
@@ -847,11 +846,11 @@ function skelLine(l, lang) {
   }
   if (/^(def|class)\s/.test(s) || /^(import|from)\s/.test(s) || /^@/.test(s)) return l;
   if (/^(else|try|finally)\s*:$/.test(s)) return l;
-  if ((r = /^(except\b)(.*?)(:)$/.exec(s))) return l;
+  if (/^except\b.*:$/.test(s)) return l;
   if ((r = /^(for\s+.+?\s+in\s+)(.+?)(:)$/.exec(s))) return ind + r[1] + B + r[3];
   if ((r = /^((?:if|elif|while|with)\s+)(.+?)(:)$/.exec(s))) return ind + r[1] + B + r[3];
   if ((r = /^(return\s+|yield\s+|raise\s+|assert\s+)(.+)$/.exec(s))) return ind + r[1] + B;
-  if ((r = /^([\w.,\s\[\]]+?\s*(?:[-+*\/%]|\/\/|\*\*)?=\s*)(.+)$/.exec(s)) && !/==/.test(r[1]))
+  if ((r = /^([\w.,\s[\]]+?\s*(?:[-+*/%]|\/\/|\*\*)?=\s*)(.+)$/.exec(s)) && !/==/.test(r[1]))
     return ind + r[1] + B;
   if ((r = /^([\w.]+\()(.*)(\))$/.exec(s))) return ind + r[1] + B + r[3];
   return ind + B;
@@ -1495,12 +1494,12 @@ function viewCurriculum() {
           return '<a href="' + esc(r[1]) + '" target="_blank" rel="noopener">' + esc(r[0]) + "</a>";
         })
         .join("");
-      var isOpen = open.has(m.id) || !!lf;
+      var isOpen = openItems.has(m.id) || !!lf;
       var items = vis
         .map(function (i) {
           var ed = exDone(i),
             state = S.done[i.id] ? "done" : ed ? "part" : "todo";
-          var io = open.has(i.id);
+          var io = openItems.has(i.id);
           return (
             '<details class="item' +
             (i.kind === "project" ? " proj" : "") +
@@ -2499,7 +2498,7 @@ function courseGrade(c) {
     its.some(function (i) {
       return S.done[i.id];
     });
-  var comps = [];
+  var comps;
   if (c.studio) {
     var comp = its.length
       ? (its.filter(function (i) {
@@ -3652,7 +3651,6 @@ function viewGrades() {
       );
     })
     .join("");
-  var certs = "";
   return (
     '<div class="intro"><div><h1>Grades</h1><p class="muted">Your course grades, quizzes and exams. Grades update as you complete exercises, quizzes and exams.</p></div></div>' +
     '<dl class="stats"><div><dt>GPA</dt><dd>' +
@@ -4461,8 +4459,8 @@ function openItem(id) {
     return i.id === id;
   });
   if (!it) return;
-  open.add(it.id);
-  open.add(it.mod.id);
+  openItems.add(it.id);
+  openItems.add(it.mod.id);
   S.track = it.mod.track;
   if (S.lvf && S.lvf !== it.lv) S.lvf = 0;
   go("curriculum");
@@ -4504,9 +4502,9 @@ function completeItem(id) {
     }
     var nx = nextItem();
     if (nx) {
-      open.delete(id);
-      open.add(nx.id);
-      open.add(nx.mod.id);
+      openItems.delete(id);
+      openItems.add(nx.id);
+      openItems.add(nx.mod.id);
     }
   }
   save();
@@ -4560,7 +4558,7 @@ document.addEventListener("click", function (e) {
         if (el) el.scrollIntoView({ block: "start" });
       }, 40);
   } else if (a === "openmod") {
-    open.add(id);
+    openItems.add(id);
     var om = M.find(function (m) {
       return m.id === id;
     });
@@ -4656,7 +4654,7 @@ document.addEventListener("click", function (e) {
     if (qm) {
       S.track = qm.track;
       S.lvf = 0;
-      open.add(id);
+      openItems.add(id);
       QSTATE[id] = QSTATE[id] || { ans: {}, done: false, open: true };
       QSTATE[id].open = true;
       save();
@@ -4863,7 +4861,7 @@ document.addEventListener(
     var id = d.dataset.item || d.dataset.mod;
     if (!id) return;
     if (d.open) {
-      open.add(id);
+      openItems.add(id);
       if (d.dataset.item) {
         var body = d.querySelector(".ibody");
         if (body && !body.firstChild) {
@@ -4879,7 +4877,7 @@ document.addEventListener(
         }
       }
       highlight(d);
-    } else open.delete(id);
+    } else openItems.delete(id);
   },
   true,
 );
@@ -5426,7 +5424,7 @@ highlight = function (root) {
 function editText(ta, a, b, text) {
   ta.focus();
   ta.setSelectionRange(a, b);
-  var ok = false;
+  var ok;
   try {
     ok = text
       ? document.execCommand("insertText", false, text)
@@ -5492,7 +5490,7 @@ document.addEventListener(
       var a2 = ls(s),
         line = v.slice(a2, s),
         ind = (line.match(/^ */) || [""])[0];
-      if (/[{(\[]\s*(\/\/.*)?$/.test(line) && !/^\s*\/\//.test(line)) ind += "    ";
+      if (/[{([]\s*(\/\/.*)?$/.test(line) && !/^\s*\/\//.test(line)) ind += "    ";
       stop();
       editText(ta, s, en, "\n" + ind);
     } else if (e.key === "}" && s === en && /^ {4,}$/.test(v.slice(ls(s), s))) {
@@ -5906,7 +5904,7 @@ function applyEdfs() {
 applyEdfs();
 
 /* ---------- error line ---------- */
-var FILE_MARK = /^#\s*-{2,}\s*([\w.\/-]+\.(?:py|ini|cfg|txt|json|csv|toml|c|h|md))\s*-{2,}\s*$/gm;
+var FILE_MARK = /^#\s*-{2,}\s*([\w./-]+\.(?:py|ini|cfg|txt|json|csv|toml|c|h|md))\s*-{2,}\s*$/gm;
 function errorText(eid) {
   var r = RUNOUT[eid];
   if (!r) return "";
@@ -6409,7 +6407,6 @@ function weeklyReport() {
         ? '<small class="down">' + d + " vs last week</small>"
         : "<small>same as last week</small>";
   }
-  var rate = w.first ? Math.round((w.firstOk / w.first) * 100) + "%" : "\u2014";
   var due = dueReviews().length;
   var hard = w.hard
     .map(function (h) {
@@ -7609,6 +7606,7 @@ function md(t) {
     }),
   );
   s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  // eslint-disable-next-line no-control-regex -- NUL marks the code spans set aside above
   return s.replace(/\u0000(\d+)\u0000/g, function (_, n) {
     return "<code>" + esc(codes[+n]) + "</code>";
   });

@@ -842,7 +842,6 @@ ANIM.def("13.2", {
     var tot = H.el("an-big-t", "");
     return function (t) {
       put(code, 40, 20, 1);
-      var cur = Math.floor((t - 3) / 3.5);
       anHi(code, t < 3 ? -1 : t > 24.5 ? 5 : [3, 4, 5][Math.min(2, Math.floor(((t - 3) % 3.5) / 1.1))]);
       st.forEach(function (b, k) {
         put(b, SX[k], SY, 1);
@@ -854,10 +853,7 @@ ANIM.def("13.2", {
           even = n % 2 === 0;
         var qx = 40 + 66 * i,
           qy = 330;
-        var x = qx,
-          y = qy,
-          o = 1,
-          a = prog(t, s, s + 0.8);
+        var x, y, o;
         var a1 = prog(t, s, s + 0.4),
           a2 = prog(t, s + 0.4, s + 0.8);
         y = lerp(qy, SY - 74, a1);

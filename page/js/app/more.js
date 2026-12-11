@@ -197,7 +197,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       )
         .then(function (res) {
           var ok = false,
-            msg = "";
+            msg;
           if (res.timeout) {
             ok = false;
             msg = "stopped after 20 seconds";
