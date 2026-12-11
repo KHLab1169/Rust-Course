@@ -14951,9 +14951,9 @@ var DERIVED = courseData("derived");
 function courseData(name) {
   return JSON.parse(document.getElementById("course-" + name).textContent);
 }
-var CC = window.PYCC_CONTENT || {};
-var C = CC.lessons || {},
-  RECAP = CC.recaps || {};
+var CONTENT = window.PYCC_CONTENT || {};
+var LESSON_CONTENT = CONTENT.lessons || {},
+  RECAP = CONTENT.recaps || {};
 var LANG = {
   rust: "rust",
   text: "plaintext",
@@ -14972,11 +14972,11 @@ var LANG = {
   dockerfile: "bash",
   json: "json",
 };
-function lessonC(id) {
-  return C[id] || null;
+function lessonContent(id) {
+  return LESSON_CONTENT[id] || null;
 }
-function exC(lid, eid) {
-  var l = C[lid];
+function exerciseContent(lid, eid) {
+  var l = LESSON_CONTENT[lid];
   return l && l.exercises ? l.exercises[eid] || null : null;
 }
 function codeBlock(code, lang, key, label) {
@@ -14997,7 +14997,7 @@ function copyText(key) {
   var p = key.split("|"),
     c;
   if (p[0] === "eg") {
-    c = lessonC(p[1]);
+    c = lessonContent(p[1]);
     return c && c.example ? c.example.code : "";
   }
   if (p[0] === "cv") {
@@ -15010,7 +15010,7 @@ function copyText(key) {
           .join("\n")
       : "";
   }
-  c = exC(p[1], p[2]);
+  c = exerciseContent(p[1], p[2]);
   return c ? c.solution : "";
 }
 function highlight(root) {
@@ -15027,27 +15027,27 @@ function highlight(root) {
 var shownSol = new Set();
 
 /* ---------- curriculum data ---------- */
-var M = courseData("track1");
-M.forEach(function (m) {
+var TRACK1_MODULES = courseData("track1");
+TRACK1_MODULES.forEach(function (m) {
   m.track = "F";
 });
-var MA = courseData("track2");
-MA.forEach(function (m) {
+var TRACK2_MODULES = courseData("track2");
+TRACK2_MODULES.forEach(function (m) {
   m.track = "A";
 });
-var MPF = courseData("track3");
-MPF.forEach(function (m) {
+var TRACK3_MODULES = courseData("track3");
+TRACK3_MODULES.forEach(function (m) {
   m.track = "P";
 });
-M = M.concat(MA, MPF);
-M.forEach(function (m) {
+TRACK1_MODULES = TRACK1_MODULES.concat(TRACK2_MODULES, TRACK3_MODULES);
+TRACK1_MODULES.forEach(function (m) {
   m.items.forEach(function (i) {
     i.mod = m;
   });
 });
 var ITEMS = [].concat.apply(
   [],
-  M.map(function (m) {
+  TRACK1_MODULES.map(function (m) {
     return m.items;
   }),
 );
@@ -15212,11 +15212,11 @@ function esc(s) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
 }
-function pad(n) {
+function twoDigits(n) {
   return String(n).padStart(2, "0");
 }
-function iso(d) {
-  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+function isoDate(d) {
+  return d.getFullYear() + "-" + twoDigits(d.getMonth() + 1) + "-" + twoDigits(d.getDate());
 }
 function parse(s) {
   var p = s.split("-").map(Number);
@@ -15225,10 +15225,10 @@ function parse(s) {
 function addDays(s, n) {
   var d = parse(s);
   d.setDate(d.getDate() + n);
-  return iso(d);
+  return isoDate(d);
 }
 function today() {
-  return iso(new Date());
+  return isoDate(new Date());
 }
 function diffDays(a, b) {
   return Math.round((parse(a) - parse(b)) / 864e5);
@@ -15453,8 +15453,8 @@ function migrateV1(o) {
   S.migA = today();
   return true;
 }
-var ref = null,
-  DL = null,
+var cloudDoc = null,
+  FILE_SAVER = null,
   pushing = false,
   again = false,
   saveTimer = null;
@@ -15486,14 +15486,14 @@ function save() {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch (e) {}
   if (typeof DISK !== "undefined" && DISK) diskSoon();
-  if (ref) {
+  if (cloudDoc) {
     setSync("syncing");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(push, 700);
   }
 }
 async function push() {
-  if (!ref) return;
+  if (!cloudDoc) return;
   if (pushing) {
     again = true;
     return;
@@ -15502,7 +15502,7 @@ async function push() {
   try {
     do {
       again = false;
-      await ref.set(JSON.parse(JSON.stringify(S)));
+      await cloudDoc.set(JSON.parse(JSON.stringify(S)));
     } while (again);
     setSync("cloud");
   } catch (e) {
@@ -15750,7 +15750,7 @@ function reminders() {
    curriculum, and inside a lesson its examples, hints, code skeletons, quick-check summary and
    recaps. Part of the app's shared scope: course.json sets the order. */
 /* ---------- views ---------- */
-function bar(p) {
+function progressBar(p) {
   return '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>';
 }
 
@@ -15849,7 +15849,7 @@ function skelBlock(e, c) {
 }
 /* SKEL:END */
 function exHelp(i, e) {
-  var c = exC(i.id, e.id);
+  var c = exerciseContent(i.id, e.id);
   if (!c) return "";
   var hs = c.hints || [],
     n = Math.min(S.hint[e.id] || 0, hs.length),
@@ -15908,7 +15908,7 @@ function tryLocked(key, x) {
 }
 /* TRYLOCK:END */
 function exampleBlock(i) {
-  var c = lessonC(i.id);
+  var c = lessonContent(i.id);
   if (!c || !c.example) return "";
   var x = c.example;
   return (
@@ -16213,7 +16213,7 @@ function viewControl() {
       "</ul>"
     : '<p class="muted" style="margin-top:8px">Nothing due. A review appears a day after you complete a lesson, then again after 3, 7, 14 and 30 days.</p>';
   var showTrack = next ? next.mod.track : S.path === "A" ? "A" : "F";
-  var mods = M.filter(function (m) {
+  var mods = TRACK1_MODULES.filter(function (m) {
     return m.track === showTrack;
   })
     .map(function (m) {
@@ -16236,7 +16236,7 @@ function viewControl() {
         " &middot; " +
         mp.got +
         " pts</span>" +
-        bar(p) +
+        progressBar(p) +
         "</button></li>"
       );
     })
@@ -16293,7 +16293,7 @@ function viewControl() {
       "/" +
       all.length +
       "</span></span>" +
-      bar(all.length ? (dn / all.length) * 100 : 0) +
+      progressBar(all.length ? (dn / all.length) * 100 : 0) +
       '<span class="lvd">' +
       esc(LEVEL_DESC[lv]) +
       ". " +
@@ -16345,7 +16345,7 @@ function viewControl() {
     "%</p></div>" +
     pathSel +
     '</div><div style="margin-top:10px">' +
-    bar(st.pct) +
+    progressBar(st.pct) +
     '</div><p class="note" style="margin-top:8px">' +
     fmtMin(st.doneMin) +
     " of " +
@@ -16426,7 +16426,7 @@ function viewCurriculum() {
     return a + i.min;
   }, 0);
   var shown = 0;
-  var mods = M.filter(function (m) {
+  var mods = TRACK1_MODULES.filter(function (m) {
     return m.track === tr;
   })
     .map(function (m) {
@@ -16503,7 +16503,7 @@ function viewCurriculum() {
         "/" +
         mp.tot +
         " pts</span></span>" +
-        bar(p) +
+        progressBar(p) +
         '</summary><div class="modbody"><p class="goal">' +
         esc(m.goal) +
         '</p><p class="ptsline"><b>' +
@@ -16614,11 +16614,11 @@ function firstStudyDate() {
 function fmtLocal(dt) {
   return (
     dt.getFullYear() +
-    pad(dt.getMonth() + 1) +
-    pad(dt.getDate()) +
+    twoDigits(dt.getMonth() + 1) +
+    twoDigits(dt.getDate()) +
     "T" +
-    pad(dt.getHours()) +
-    pad(dt.getMinutes()) +
+    twoDigits(dt.getHours()) +
+    twoDigits(dt.getMinutes()) +
     "00"
   );
 }
@@ -16800,7 +16800,7 @@ function schedEditor() {
     first = firstStudyDate();
   var cal;
   if (!first) cal = '<p class="note">Pick at least one study day to create a calendar reminder.</p>';
-  else if (DL)
+  else if (FILE_SAVER)
     cal =
       '<div class="row"><button class="btn" data-act="ics">Add to my calendar (.ics)</button><button class="btn" data-act="json">Back up progress (.json)</button></div>';
   else
@@ -16937,7 +16937,7 @@ function planPanel() {
    sends it code and waits for the answer; pyReset() starts it again. Part of the app's shared
    scope: course.json sets the order. */
 /* ================= Python runner (Pyodide in a worker) ================= */
-var PY = { w: null, ready: null, seq: 0, pending: {}, failed: false, status: "" };
+var PY_RUNNER = { w: null, ready: null, seq: 0, pending: {}, failed: false, status: "" };
 /* RUNTIME:BEGIN */
 function pyInPage() {
   var base = new URL("pyodide/", document.baseURI).href;
@@ -16991,32 +16991,32 @@ function pyInPage() {
   });
 }
 function pyStart() {
-  if (PY.ready) return PY.ready;
-  if (PY.pageFw) {
-    PY.w = PY.pageFw;
-    PY.ready = Promise.resolve(PY.pageFw);
-    return PY.ready;
+  if (PY_RUNNER.ready) return PY_RUNNER.ready;
+  if (PY_RUNNER.pageFw) {
+    PY_RUNNER.w = PY_RUNNER.pageFw;
+    PY_RUNNER.ready = Promise.resolve(PY_RUNNER.pageFw);
+    return PY_RUNNER.ready;
   } // keep the in-page runtime once loaded
-  PY.ready = new Promise(function (res, rej) {
+  PY_RUNNER.ready = new Promise(function (res, rej) {
     var settled = false;
     function viaPage(why) {
       if (settled) return;
       settled = true;
       try {
-        PY.w && PY.w.terminate();
+        PY_RUNNER.w && PY_RUNNER.w.terminate();
       } catch (e) {}
-      PY.status = "in-page";
+      PY_RUNNER.status = "in-page";
       if (typeof console !== "undefined")
         console.warn("Python worker unavailable (" + why + "); running Python in the page instead.");
       pyInPage().then(
         function (fw) {
-          PY.w = fw;
-          PY.pageFw = fw;
+          PY_RUNNER.w = fw;
+          PY_RUNNER.pageFw = fw;
           fw.onmessage = function (ev) {
             var m = ev.data || {},
-              p = PY.pending[m.id];
+              p = PY_RUNNER.pending[m.id];
             if (p) {
-              delete PY.pending[m.id];
+              delete PY_RUNNER.pending[m.id];
               clearTimeout(p.t);
               p.res(m);
             }
@@ -17027,7 +17027,7 @@ function pyStart() {
           res(fw);
         },
         function (e) {
-          PY.failed = true;
+          PY_RUNNER.failed = true;
           rej(e);
         },
       );
@@ -17039,9 +17039,9 @@ function pyStart() {
       viaPage(String((e && e.message) || e));
       return;
     }
-    PY.w = w;
+    PY_RUNNER.w = w;
     var guard = setTimeout(function () {
-      PY.failed = true;
+      PY_RUNNER.failed = true;
       rej(new Error("Python took too long to load"));
     }, 120000);
     w.onmessage = function (ev) {
@@ -17050,7 +17050,7 @@ function pyStart() {
         clearTimeout(guard);
         if (!settled) {
           settled = true;
-          PY.status = "worker";
+          PY_RUNNER.status = "worker";
           res(w);
         }
         return;
@@ -17060,9 +17060,9 @@ function pyStart() {
         viaPage(m.error || "failed");
         return;
       }
-      var p = PY.pending[m.id];
+      var p = PY_RUNNER.pending[m.id];
       if (p) {
-        delete PY.pending[m.id];
+        delete PY_RUNNER.pending[m.id];
         clearTimeout(p.t);
         p.res(m);
       }
@@ -17073,26 +17073,26 @@ function pyStart() {
     };
     /* RUNTIME:END */
   });
-  return PY.ready;
+  return PY_RUNNER.ready;
 }
 function pyReset() {
   try {
-    PY.w && PY.w.terminate();
+    PY_RUNNER.w && PY_RUNNER.w.terminate();
   } catch (e) {}
-  PY.w = null;
-  PY.ready = null;
-  PY.failed = false;
+  PY_RUNNER.w = null;
+  PY_RUNNER.ready = null;
+  PY_RUNNER.failed = false;
 }
 function pyCall(msg, ms) {
   return pyStart().then(function (w) {
     return new Promise(function (res) {
-      var id = ++PY.seq;
+      var id = ++PY_RUNNER.seq;
       var t = setTimeout(function () {
-        delete PY.pending[id];
+        delete PY_RUNNER.pending[id];
         pyReset();
         res({ id: id, timeout: true });
       }, ms);
-      PY.pending[id] = { res: res, t: t };
+      PY_RUNNER.pending[id] = { res: res, t: t };
       w.postMessage(Object.assign({ id: id }, msg));
     });
   });
@@ -17181,7 +17181,7 @@ function exInfo(eid) {
   for (var i = 0; i < ITEMS.length; i++) {
     var it = ITEMS[i];
     for (var k = 0; k < it.ex.length; k++)
-      if (it.ex[k].id === eid) return { it: it, e: it.ex[k], c: exC(it.id, eid) };
+      if (it.ex[k].id === eid) return { it: it, e: it.ex[k], c: exerciseContent(it.id, eid) };
   }
   return null;
 }
@@ -17221,7 +17221,7 @@ function taReviewPrompt(info, code, tests) {
   );
 }
 function taAskPrompt(it, history) {
-  var c = lessonC(it.id),
+  var c = lessonContent(it.id),
     ex = c && c.example ? c.example.code.slice(0, 2500) : "";
   var rules =
     "You are the teaching assistant for lesson " +
@@ -17325,7 +17325,7 @@ COURSES.forEach(function (c) {
 });
 var YEARS = { 1: "Year 1 · Foundations", 2: "Year 2 · Advanced", 3: "Year 3 · Portfolio" };
 function modById(id) {
-  return M.find(function (m) {
+  return TRACK1_MODULES.find(function (m) {
     return m.id === id;
   });
 }
@@ -17579,7 +17579,7 @@ function startTest(def) {
     if (el) {
       var m = Math.floor(left / 60000),
         s = Math.floor((left % 60000) / 1000);
-      el.textContent = m + ":" + pad(s);
+      el.textContent = m + ":" + twoDigits(s);
       el.classList.toggle("low", left < 120000);
     }
   }, 1000);
@@ -17921,7 +17921,7 @@ function rsTestsBlock(e, r) {
   );
 }
 function editorBlock(i, e) {
-  var c = exC(i.id, e.id) || {},
+  var c = exerciseContent(i.id, e.id) || {},
     lang = c.lang || "rust",
     isRs = lang === "rust",
     g = GRADE[e.id];
@@ -18114,14 +18114,14 @@ function promptHtml(p) {
             "<ul>" +
             ls
               .map(function (l) {
-                return "<li>" + md(l.slice(2)) + "</li>";
+                return "<li>" + inlineMarkdown(l.slice(2)) + "</li>";
               })
               .join("") +
             "</ul>"
           );
         var m = /^([A-Z][A-Za-z ]{2,40}): (.*)$/.exec(ls.join(" "));
-        if (m && !head) return "<p><b>" + esc(m[1]) + ":</b> " + md(m[2]) + "</p>";
-        return head + (ls.length ? "<p>" + md(ls.join(" ")) + "</p>" : "");
+        if (m && !head) return "<p><b>" + esc(m[1]) + ":</b> " + inlineMarkdown(m[2]) + "</p>";
+        return head + (ls.length ? "<p>" + inlineMarkdown(ls.join(" ")) + "</p>" : "");
       })
       .join("") +
     "</div>"
@@ -18185,7 +18185,7 @@ function refreshItem(lid) {
       var f = document.getElementById(focusId);
       if (f) f.focus();
     }
-    var m = M.find(function (x) {
+    var m = TRACK1_MODULES.find(function (x) {
       return x.items.indexOf(it) >= 0;
     });
     var ps = m && document.querySelector('details.mod[data-mod="' + m.id + '"] .mpts');
@@ -18276,7 +18276,7 @@ async function doRun(eid, mode) {
     code = ta ? ta.value : CODE[eid] || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
   codeSave(eid, code);
-  r.busy = PY.w
+  r.busy = PY_RUNNER.w
     ? mode === "check"
       ? "Checking..."
       : "Running..."
@@ -18352,7 +18352,7 @@ async function doRun(eid, mode) {
       r.con.waiting = false;
       r.con.done = true;
     }
-    PY.failed = true;
+    PY_RUNNER.failed = true;
   }
   refreshItem(info.it.id);
   if (r.con && r.con.waiting) focusConsole(eid);
@@ -18864,7 +18864,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
     day = function (n) {
       var d = new Date(now);
       d.setDate(d.getDate() - n);
-      return iso(d);
+      return isoDate(d);
     };
   var weeks = 8,
     pts = [];
@@ -19032,7 +19032,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
 }
 function viewMap() {
   var tr = S.mapTrack || S.track || "F",
-    mods = M.filter(function (m) {
+    mods = TRACK1_MODULES.filter(function (m) {
       return m.track === tr;
     });
   var st = pzStats(mods),
@@ -19061,13 +19061,13 @@ function viewMap() {
   };
   var tracks = ["F", "A", "P"]
     .filter(function (k) {
-      return M.some(function (m) {
+      return TRACK1_MODULES.some(function (m) {
         return m.track === k;
       });
     })
     .map(function (k) {
       var its = [];
-      M.forEach(function (m) {
+      TRACK1_MODULES.forEach(function (m) {
         if (m.track === k) its = its.concat(m.items);
       });
       var d = its.filter(function (i) {
@@ -19493,10 +19493,10 @@ function reviewItem(id) {
   save();
   render();
 }
-async function dl(name, text) {
-  if (!DL) return;
+async function saveTextFile(name, text) {
+  if (!FILE_SAVER) return;
   try {
-    await DL.save({ filename: name, data: text });
+    await FILE_SAVER.save({ filename: name, data: text });
     toast("Saved " + name);
   } catch (e) {
     if (e && e.code === "declined") return;
@@ -19527,7 +19527,7 @@ document.addEventListener("click", function (e) {
       }, 40);
   } else if (a === "openmod") {
     openItems.add(id);
-    var om = M.find(function (m) {
+    var om = TRACK1_MODULES.find(function (m) {
       return m.id === id;
     });
     if (om) S.track = om.track;
@@ -19668,8 +19668,8 @@ document.addEventListener("click", function (e) {
   } else if (a === "resetgo") {
     resetProgress();
   } else if (a === "export") {
-    if (DL)
-      dl(
+    if (FILE_SAVER)
+      saveTextFile(
         "rust-course-progress-" + today() + ".json",
         JSON.stringify(
           { app: "rust-course", version: 1, exported: new Date().toISOString(), state: S, code: CODE },
@@ -19709,8 +19709,8 @@ document.addEventListener("click", function (e) {
         },
       );
     } else selectCode(b);
-  } else if (a === "ics") dl("rust-study.ics", icsText());
-  else if (a === "json") dl("rust-progress.json", JSON.stringify(S, null, 2));
+  } else if (a === "ics") saveTextFile("rust-study.ics", icsText());
+  else if (a === "json") saveTextFile("rust-progress.json", JSON.stringify(S, null, 2));
   else if (a === "copyics") {
     var ta = document.getElementById("ics-text");
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -19990,7 +19990,7 @@ async function resetProgress() {
         headers: { "Content-Type": "application/json" },
         body: diskBody(),
       });
-    if (ref) await push();
+    if (cloudDoc) await push();
   } catch (e) {}
   location.reload();
 }
@@ -20141,7 +20141,7 @@ async function taLocalInit() {
 }
 /* TALOCAL:END */
 async function initStandalone() {
-  DL = browserDL;
+  FILE_SAVER = browserDL;
   setSync("local");
   taLocalInit();
   if (await diskInit()) return;
@@ -20175,7 +20175,7 @@ async function initCloud() {
       window.claude.use("downloads"),
       window.claude.use("sample"),
     ]);
-    DL = caps[2];
+    FILE_SAVER = caps[2];
     SAMPLE = caps[3] || null;
     var id = caps[1] ? await caps[1].id() : null;
     if (!caps[0] || !id) {
@@ -20185,8 +20185,8 @@ async function initCloud() {
     }
     codeDb = caps[0];
     codeUid = id;
-    ref = caps[0].doc("data/users/" + id + "/rust1");
-    var snap = await withTimeout(ref.get(), 10000);
+    cloudDoc = caps[0].doc("data/users/" + id + "/rust1");
+    var snap = await withTimeout(cloudDoc.get(), 10000);
     if (snap.exists) {
       var d = snap.data();
       if ((d.ts || 0) > S.ts) {
@@ -20533,14 +20533,14 @@ document.addEventListener("input", function (e) {
    search, continue, reset code and next exercise. Part of the app's shared scope: course.json sets
    the order. */
 /* ---------- search ---------- */
-var IDX = null,
+var SEARCH_INDEX = null,
   palSel = 0,
   palRows = [];
 function buildIdx() {
-  IDX = [];
+  SEARCH_INDEX = [];
   ITEMS.forEach(function (i) {
     var dp = DEEP[i.id];
-    IDX.push({
+    SEARCH_INDEX.push({
       k: "Lesson",
       id: i.id,
       lid: i.id,
@@ -20555,7 +20555,7 @@ function buildIdx() {
       ).toLowerCase(),
     });
     i.ex.forEach(function (x) {
-      IDX.push({
+      SEARCH_INDEX.push({
         k: "Exercise",
         id: x.id,
         lid: i.id,
@@ -20571,7 +20571,7 @@ function palHtml() {
   return '<div class="pal-box" role="dialog" aria-modal="true" aria-label="Search the course"><div class="pal-in"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="pal-q" type="text" placeholder="Search lessons and exercises: try \'borrow\', \'trait\' or 4.2" autocomplete="off" spellcheck="false" aria-controls="pal-r"><button type="button" class="pal-x" data-act="palclose">Esc</button></div><ul id="pal-r" role="listbox" aria-label="Matching lessons and exercises"></ul><p class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p></div>';
 }
 function palSearch(q) {
-  if (!IDX) buildIdx();
+  if (!SEARCH_INDEX) buildIdx();
   q = q.trim().toLowerCase();
   if (!q) {
     var n = nextItem(),
@@ -20587,7 +20587,7 @@ function palSearch(q) {
     });
   }
   var words = q.split(/\s+/);
-  return IDX.map(function (r) {
+  return SEARCH_INDEX.map(function (r) {
     var sc = 0;
     for (var w = 0; w < words.length; w++) {
       var x = words[w],
@@ -21633,18 +21633,18 @@ document.addEventListener("keydown", function (e) {
    and an exercise's tests to run on the learner's own computer. Part of the app's shared scope:
    course.json sets the order. */
 /* ---------- download all answers ---------- */
-var CRC = null;
+var CRC_TABLE = null;
 function crc32(b) {
-  if (!CRC) {
-    CRC = new Uint32Array(256);
+  if (!CRC_TABLE) {
+    CRC_TABLE = new Uint32Array(256);
     for (var n = 0; n < 256; n++) {
       var c = n;
       for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      CRC[n] = c >>> 0;
+      CRC_TABLE[n] = c >>> 0;
     }
   }
   var x = 0xffffffff;
-  for (var i = 0; i < b.length; i++) x = CRC[(x ^ b[i]) & 255] ^ (x >>> 8);
+  for (var i = 0; i < b.length; i++) x = CRC_TABLE[(x ^ b[i]) & 255] ^ (x >>> 8);
   return (x ^ 0xffffffff) >>> 0;
 }
 function zip(files) {
@@ -21718,7 +21718,7 @@ function slug(t) {
       .slice(0, 40) || "answer"
   );
 }
-var EXT = {
+var FILE_EXTENSIONS = {
   rust: ".rs",
   python: ".py",
   pycon: ".py",
@@ -21743,7 +21743,7 @@ function answerFiles() {
       if (v == null || !v.trim()) return;
       var g = GRADE[x.id];
       if (g && g.starter && v.trim() === g.starter.trim()) return;
-      var c = exC(it.id, x.id) || {},
+      var c = exerciseContent(it.id, x.id) || {},
         lang = c.lang || "rust";
       var dir =
         "rust-course-answers/" +
@@ -21769,7 +21769,7 @@ function answerFiles() {
           });
         });
       } else {
-        var ext = lang === "dockerfile" ? "" : EXT[lang] || ".txt";
+        var ext = lang === "dockerfile" ? "" : FILE_EXTENSIONS[lang] || ".txt";
         files.push({
           name: dir + base + (lang === "dockerfile" ? "/Dockerfile" : ext),
           text: (lang === "rust" ? "// " : "# ") + x.id + " " + x.t + "\n" + v.replace(/\s*$/, "\n"),
@@ -21798,12 +21798,12 @@ async function downloadAnswers() {
     toast("No answers written yet.");
     return;
   }
-  if (!DL) {
+  if (!FILE_SAVER) {
     toast("Downloads are not available in this view.");
     return;
   }
   try {
-    await DL.save({ filename: "rust-course-answers-" + today() + ".zip", data: zip(files) });
+    await FILE_SAVER.save({ filename: "rust-course-answers-" + today() + ".zip", data: zip(files) });
     toast("Saved " + (files.length - 1) + " files");
   } catch (e) {
     if (e && e.code === "declined") return;
@@ -21906,7 +21906,7 @@ function testBundle(eid, code) {
   });
 }
 async function downloadTests(eid) {
-  if (!DL) {
+  if (!FILE_SAVER) {
     toast("Downloads are not available in this view.");
     return;
   }
@@ -21920,7 +21920,7 @@ async function downloadTests(eid) {
     return;
   }
   try {
-    await DL.save({ filename: b.name, data: zip(b.files) });
+    await FILE_SAVER.save({ filename: b.name, data: zip(b.files) });
     toast("Saved " + b.name + ". Unzip it and run cargo test in the folder.");
   } catch (e) {
     if (e && e.code === "declined") return;
@@ -22080,7 +22080,7 @@ document.addEventListener("click", function (e) {
   var stdin = stdinEl.value ? stdinEl.value.replace(/\n?$/, "\n") : "";
   out.hidden = false;
   out.className = "try-out";
-  out.textContent = PY.w ? "Running..." : "Loading Python (first time only, about 14 MB)...";
+  out.textContent = PY_RUNNER.w ? "Running..." : "Loading Python (first time only, about 14 MB)...";
   b.disabled = true;
   pyCall({ type: "run", code: ta.value, stdin: stdin }, 15000).then(
     function (res) {
@@ -22368,7 +22368,7 @@ function fcCard() {
         '"' +
         (done ? " disabled" : "") +
         ">" +
-        (c.md ? md(o) : "<code>" + esc(o) + "</code>") +
+        (c.md ? inlineMarkdown(o) : "<code>" + esc(o) + "</code>") +
         "</button>"
       );
     })
@@ -22386,7 +22386,7 @@ function fcCard() {
     esc(c.it.id + " " + c.it.t) +
     "</button></div>" +
     '<p class="q">' +
-    (c.md ? md(c.q) : esc(c.q)) +
+    (c.md ? inlineMarkdown(c.q) : esc(c.q)) +
     "</p>" +
     (c.code ? "<pre><code>" + esc(c.code) + "</code></pre>" : "") +
     '<div class="qcopts">' +
@@ -22398,7 +22398,7 @@ function fcCard() {
         '"><b>' +
         (ch === c.answer ? "Right." : "Not quite.") +
         "</b> " +
-        (c.md ? md(c.explain) : esc(c.explain)) +
+        (c.md ? inlineMarkdown(c.explain) : esc(c.explain)) +
         "</p>"
       : "") +
     '<div class="fc-act">' +
@@ -22595,7 +22595,7 @@ document.addEventListener("click", function (e) {
    app's shared scope: course.json sets the order. */
 /* ================= expanded lessons ================= */
 var DEEP = (window.PYCC_CONTENT || {}).deep || {};
-function md(t) {
+function inlineMarkdown(t) {
   var codes = [];
   var s = esc(
     String(t).replace(/`([^`]+)`/g, function (_, c) {
@@ -22616,7 +22616,7 @@ function deepIntro(i) {
     '<section class="deep"><h4 class="lbl">The idea</h4>' +
     d.idea
       .map(function (p) {
-        return "<p>" + md(p) + "</p>";
+        return "<p>" + inlineMarkdown(p) + "</p>";
       })
       .join("") +
     (d.figures || [])
@@ -22631,7 +22631,7 @@ function deepIntro(i) {
       ? '<h4 class="lbl">How it works</h4><ul class="how">' +
         d.how
           .map(function (h) {
-            return "<li>" + md(h) + "</li>";
+            return "<li>" + inlineMarkdown(h) + "</li>";
           })
           .join("") +
         "</ul>"
@@ -22661,7 +22661,7 @@ function deepExamples(i) {
             esc(x.output) +
             "</pre></div>"
         : "";
-      var note = x.note && !hid ? '<p class="note">' + md(x.note) + "</p>" : "";
+      var note = x.note && !hid ? '<p class="note">' + inlineMarkdown(x.note) + "</p>" : "";
       return (
         '<section class="eg"><h4>Worked example ' +
         (k + 2) +
@@ -22697,14 +22697,14 @@ function dxCheck(key, c) {
         '"' +
         (done ? " disabled" : "") +
         ">" +
-        md(o) +
+        inlineMarkdown(o) +
         "</button>"
       );
     })
     .join("");
   return (
     '<div class="qc dxqc"><h4 class="lbl">Quick check</h4><div class="qcq"><p>' +
-    md(c.q) +
+    inlineMarkdown(c.q) +
     '</p><div class="qcopts">' +
     opts +
     "</div>" +
@@ -22714,7 +22714,7 @@ function dxCheck(key, c) {
         '"><b>' +
         (ch === c.answer ? "Right." : "Not quite.") +
         "</b> " +
-        md(c.explain) +
+        inlineMarkdown(c.explain) +
         "</p>"
       : "") +
     "</div></div>"
@@ -22728,7 +22728,7 @@ function deepOutro(i) {
       ? '<section class="deep traps"><h4 class="lbl">Common mistakes</h4><ul>' +
         d.mistakes
           .map(function (m) {
-            return "<li>" + md(m) + "</li>";
+            return "<li>" + inlineMarkdown(m) + "</li>";
           })
           .join("") +
         "</ul></section>"
@@ -22737,7 +22737,7 @@ function deepOutro(i) {
       ? '<section class="keys"><h4 class="lbl">Key points</h4><ul>' +
         d.keys
           .map(function (k) {
-            return "<li>" + md(k) + "</li>";
+            return "<li>" + inlineMarkdown(k) + "</li>";
           })
           .join("") +
         "</ul></section>"
@@ -22993,7 +22993,7 @@ function deepOutro(i) {
   /* Weekly chapter challenge: the latest unfinished challenge of a chapter whose lessons are all done. */
   function challenges() {
     var out = [];
-    M.forEach(function (m, mi) {
+    TRACK1_MODULES.forEach(function (m, mi) {
       m.items.forEach(function (it) {
         it.ex.forEach(function (e) {
           if (/x$/.test(e.id) && /^Weekly challenge/.test(e.t)) out.push({ m: m, mi: mi, it: it, e: e });
@@ -23054,7 +23054,7 @@ function deepOutro(i) {
   function weakPanel() {
     var mk = mistakesData(),
       rows = [];
-    M.forEach(function (m) {
+    TRACK1_MODULES.forEach(function (m) {
       var ans = 0,
         right = 0,
         fail = 0;
@@ -23203,7 +23203,7 @@ function deepOutro(i) {
     ITEMS.forEach(function (i) {
       var d = DEEP[i.id];
       if (!d) return;
-      var lesson = IDX.find(function (r) {
+      var lesson = SEARCH_INDEX.find(function (r) {
         return r.k === "Lesson" && r.id === i.id;
       });
       if (lesson)
@@ -23211,7 +23211,7 @@ function deepOutro(i) {
           " " + (d.how || []).join(" ").toLowerCase() + " " + (d.mistakes || []).join(" ").toLowerCase();
       (d.examples || []).forEach(function (x, k) {
         if (!x.title) return;
-        IDX.push({
+        SEARCH_INDEX.push({
           k: "Example",
           id: i.id + " ex" + (k + 1),
           lid: i.id,
@@ -23229,7 +23229,7 @@ function deepOutro(i) {
         var names = (
           String(r.re).match(/[A-Z][A-Za-z]*(Error|Exception|Warning)|E\d{4}|panicked|borrow/g) || []
         ).join(" ");
-        IDX.push({
+        SEARCH_INDEX.push({
           k: "Error",
           id: "",
           lid: r.l || "",
@@ -23720,7 +23720,7 @@ var PRO_RS = (function () {
     if (!proPos) {
       proPos = {};
       var k = 0;
-      M.forEach(function (m) {
+      TRACK1_MODULES.forEach(function (m) {
         m.items.forEach(function (it) {
           if (!(it.id in proPos)) proPos[it.id] = k++;
         });
@@ -23883,7 +23883,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     if (!POS) {
       POS = {};
       var k = 0;
-      M.forEach(function (m) {
+      TRACK1_MODULES.forEach(function (m) {
         m.items.forEach(function (it) {
           if (!(it.id in POS)) POS[it.id] = k++;
         });
@@ -24903,7 +24903,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
   }
   function ivPool() {
     var out = [];
-    M.forEach(function (m) {
+    TRACK1_MODULES.forEach(function (m) {
       if (m.track === "P") return;
       if (
         !m.items.every(function (i) {
