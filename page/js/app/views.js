@@ -7,8 +7,8 @@ function progressBar(p) {
 }
 
 function exTag(e) {
-  if (!S.ex[e.id]) return "";
-  return S.peek[e.id]
+  if (!PROGRESS.ex[e.id]) return "";
+  return PROGRESS.peek[e.id]
     ? '<span class="tag peek">used solution</span>'
     : '<span class="tag ok">solved unaided</span>';
 }
@@ -59,7 +59,7 @@ function skelLine(l, lang) {
   return ind + B;
 }
 function skelBlock(e, c) {
-  var sk = S.skel && S.skel[e.id];
+  var sk = PROGRESS.skel && PROGRESS.skel[e.id];
   if (sk == null) return "";
   var lines = String(c.solution || "")
       .replace(/\s+$/, "")
@@ -104,7 +104,7 @@ function exHelp(i, e) {
   var c = exerciseContent(i.id, e.id);
   if (!c) return "";
   var hs = c.hints || [],
-    n = Math.min(S.hint[e.id] || 0, hs.length),
+    n = Math.min(PROGRESS.hint[e.id] || 0, hs.length),
     out = '<div class="help">';
   if (n)
     out +=
@@ -129,7 +129,7 @@ function exHelp(i, e) {
       " of " +
       hs.length +
       ")</button>";
-  if (n >= hs.length && !(S.skel && S.skel[e.id] != null) && c.solution)
+  if (n >= hs.length && !(PROGRESS.skel && PROGRESS.skel[e.id] != null) && c.solution)
     out +=
       '<button type="button" class="btn small" data-act="skel" data-id="' +
       e.id +
@@ -140,7 +140,7 @@ function exHelp(i, e) {
     '" aria-expanded="' +
     open +
     '">' +
-    (open ? "Hide solution" : S.peek[e.id] ? "Show solution again" : "Show solution") +
+    (open ? "Hide solution" : PROGRESS.peek[e.id] ? "Show solution again" : "Show solution") +
     "</button></div>";
   out += skelBlock(e, c);
   if (open) {
@@ -197,7 +197,7 @@ function exChecks(i, mini) {
         '<li><label class="chk"><input type="checkbox" data-act="ex" data-id="' +
         e.id +
         '"' +
-        (S.ex[e.id] ? " checked" : "") +
+        (PROGRESS.ex[e.id] ? " checked" : "") +
         "><span><b>" +
         esc(e.t) +
         "</b>" +
@@ -280,9 +280,9 @@ function unaided() {
     t = 0;
   ITEMS.forEach(function (i) {
     i.ex.forEach(function (e) {
-      if (S.ex[e.id]) {
+      if (PROGRESS.ex[e.id]) {
         t++;
-        if (!S.peek[e.id]) n++;
+        if (!PROGRESS.peek[e.id]) n++;
       }
     });
   });
@@ -302,8 +302,8 @@ function weekPanel() {
   for (var k = 0; k < 7; k++) {
     var d = addDays(mon, k),
       wd = parse(d).getDay(),
-      pl = S.days.includes(wd),
-      c = S.log[d] || 0;
+      pl = PROGRESS.days.includes(wd),
+      c = PROGRESS.log[d] || 0;
     if (pl) planned++;
     if (c) {
       sessions++;
@@ -338,9 +338,9 @@ function weekPanel() {
       DAYS_SHORT[wd].charAt(0) +
       "</span><i></i></li>";
   }
-  for (var j = 1; j <= 7; j++) lastItems += S.log[addDays(mon, -j)] || 0;
+  for (var j = 1; j <= 7; j++) lastItems += PROGRESS.log[addDays(mon, -j)] || 0;
   var mins = ITEMS.filter(function (i) {
-    var d = S.done[i.id];
+    var d = PROGRESS.done[i.id];
     return d && d >= mon && d <= sun;
   }).reduce(function (a, i) {
     return a + i.min;
@@ -432,7 +432,7 @@ function viewControl() {
   } else {
     nextHtml =
       '<article class="panel next"><p class="eyebrow">All done</p><h2>You finished your path</h2><p class="learn">' +
-      (S.path === "F"
+      (PROGRESS.path === "F"
         ? "Switch your study path to include Track 2 to keep going."
         : "Build something new, keep your reviews going, and teach one topic to someone else.") +
       "</p></article>";
@@ -464,13 +464,13 @@ function viewControl() {
         .join("") +
       "</ul>"
     : '<p class="muted" style="margin-top:8px">Nothing due. A review appears a day after you complete a lesson, then again after 3, 7, 14 and 30 days.</p>';
-  var showTrack = next ? next.mod.track : S.path === "A" ? "A" : "F";
+  var showTrack = next ? next.mod.track : PROGRESS.path === "A" ? "A" : "F";
   var mods = TRACK1_MODULES.filter(function (m) {
     return m.track === showTrack;
   })
     .map(function (m) {
       var d = m.items.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length,
         p = Math.round((d / m.items.length) * 100);
       var mp = modPoints(m);
@@ -511,7 +511,13 @@ function viewControl() {
     ]
       .map(function (o) {
         return (
-          '<option value="' + o[0] + '"' + (S.path === o[0] ? " selected" : "") + ">" + o[1] + "</option>"
+          '<option value="' +
+          o[0] +
+          '"' +
+          (PROGRESS.path === o[0] ? " selected" : "") +
+          ">" +
+          o[1] +
+          "</option>"
         );
       })
       .join("") +
@@ -522,7 +528,7 @@ function viewControl() {
         return i.lv === lv;
       }),
       dn = all.filter(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       }).length;
     var parts = [
       ["F", "Track 1"],
@@ -620,11 +626,11 @@ function viewControl() {
 function itemBody(i) {
   var ed = exDone(i),
     all = ed === i.ex.length;
-  var btn = S.done[i.id]
+  var btn = PROGRESS.done[i.id]
     ? '<button class="btn" data-act="complete" data-id="' +
       i.id +
       '">Mark as not done</button><span class="note">Completed ' +
-      esc(fmtDate(S.done[i.id])) +
+      esc(fmtDate(PROGRESS.done[i.id])) +
       "</span>"
     : '<button class="btn' +
       (all ? " primary" : "") +
@@ -657,7 +663,7 @@ function itemBody(i) {
     '<label class="nlabel"><span class="lbl">Notes</span><textarea data-note="' +
     i.id +
     '" placeholder="What tripped you up? What would you tell yourself next time?">' +
-    esc(S.notes[i.id] || "") +
+    esc(PROGRESS.notes[i.id] || "") +
     "</textarea></label>" +
     '<div class="row endrow">' +
     btn +
@@ -671,8 +677,8 @@ var TRACK_INTRO = {
   A: "The roadmap.sh/rust curriculum: the standard collections, ownership and lifetimes in depth, error design, traits and type-level programming, Cargo and docs, concurrency and atomics, async with Tokio, macros, testing and profiling, and the crate ecosystem. It fits best after Track 1 chapter 16. Module A01 is a fast review you can use as a self-test, and A13 turns it all into job-ready evidence: CI, Rust inside Python, the testing toolbox, flaky tests and interview practice.",
 };
 function viewCurriculum() {
-  var tr = ["F", "A", "P"].indexOf(S.track) >= 0 ? S.track : "F",
-    lf = S.lvf || 0;
+  var tr = ["F", "A", "P"].indexOf(PROGRESS.track) >= 0 ? PROGRESS.track : "F",
+    lf = PROGRESS.lvf || 0;
   var trItems = ITEMS.filter(inTrack(tr));
   var trMin = trItems.reduce(function (a, i) {
     return a + i.min;
@@ -688,7 +694,7 @@ function viewCurriculum() {
       if (!vis.length) return "";
       shown += vis.length;
       var d = m.items.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length,
         p = Math.round((d / m.items.length) * 100),
         mp = modPoints(m);
@@ -701,7 +707,7 @@ function viewCurriculum() {
       var items = vis
         .map(function (i) {
           var ed = exDone(i),
-            state = S.done[i.id] ? "done" : ed ? "part" : "todo";
+            state = PROGRESS.done[i.id] ? "done" : ed ? "part" : "todo";
           var io = openItems.has(i.id);
           return (
             '<details class="item' +
@@ -777,7 +783,7 @@ function viewCurriculum() {
       .map(function (k) {
         var its = ITEMS.filter(inTrack(k)),
           dn = its.filter(function (i) {
-            return S.done[i.id];
+            return PROGRESS.done[i.id];
           }).length;
         return (
           '<button type="button" data-act="track" data-v="' +

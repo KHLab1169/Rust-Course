@@ -8,26 +8,26 @@ function logAttempt(eid, tests) {
     f = tests.find(function (x) {
       return !x.ok;
     });
-  S.alog.push([today(), eid, p, tests.length, f ? String(f.name).slice(0, 80) : ""]);
-  if (S.alog.length > 600) S.alog = S.alog.slice(-600);
+  PROGRESS.alog.push([today(), eid, p, tests.length, f ? String(f.name).slice(0, 80) : ""]);
+  if (PROGRESS.alog.length > 600) PROGRESS.alog = PROGRESS.alog.slice(-600);
 }
 function weekStats(from, to) {
   function inR(d) {
     return d >= from && d <= to;
   }
-  var lessons = Object.keys(S.done).filter(function (k) {
-    return inR(S.done[k]);
+  var lessons = Object.keys(PROGRESS.done).filter(function (k) {
+    return inR(PROGRESS.done[k]);
   });
-  var exs = Object.keys(S.ex).filter(function (k) {
-    return inR(S.ex[k]);
+  var exs = Object.keys(PROGRESS.ex).filter(function (k) {
+    return inR(PROGRESS.ex[k]);
   });
-  var att = S.alog.filter(function (a) {
+  var att = PROGRESS.alog.filter(function (a) {
     return inR(a[0]);
   });
   var first = {},
     fails = {},
     lastFail = {};
-  S.alog.forEach(function (a) {
+  PROGRESS.alog.forEach(function (a) {
     if (!(a[1] in first)) first[a[1]] = a;
   });
   att.forEach(function (a) {

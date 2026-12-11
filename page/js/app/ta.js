@@ -5,7 +5,7 @@
 var SAMPLE = null,
   taChats = {};
 function taAvailable() {
-  return !!SAMPLE && !S.taOff;
+  return !!SAMPLE && !PROGRESS.taOff;
 }
 function taErr(e) {
   var c = e && e.code;
@@ -16,7 +16,7 @@ function taErr(e) {
     c === "capability_disabled" ||
     c === "capability_removed"
   ) {
-    S.taOff = 1;
+    PROGRESS.taOff = 1;
     save();
     return "The TA isn't available in this view, so TA features are now hidden.";
   }

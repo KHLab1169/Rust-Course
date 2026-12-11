@@ -127,7 +127,7 @@ function canCompare(eid) {
   var r = RUNOUT[eid];
   return (
     shownSol.has(eid) ||
-    !!S.ex[eid] ||
+    !!PROGRESS.ex[eid] ||
     !!(
       r &&
       r.tests &&

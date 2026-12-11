@@ -8,7 +8,7 @@ var FC_INT = [1, 3, 7, 14, 30, 60],
 function fcAll() {
   var out = [];
   ITEMS.forEach(function (i) {
-    if (!S.done[i.id]) return;
+    if (!PROGRESS.done[i.id]) return;
     (CHECKS[i.id] || []).forEach(function (q, k) {
       out.push({
         key: i.id + "|" + k,
@@ -41,14 +41,14 @@ function fcAll() {
   return out;
 }
 function fcState(c) {
-  S.fc = S.fc || {};
-  var f = S.fc[c.key];
+  PROGRESS.fc = PROGRESS.fc || {};
+  var f = PROGRESS.fc[c.key];
   if (f) return f;
-  var ch = S.qc[c.key],
+  var ch = PROGRESS.qc[c.key],
     t = today();
   if (ch != null && ch !== c.answer) return { box: 0, due: t, implicit: 1 };
   if (ch == null) return { box: 0, due: t, implicit: 1 };
-  var base = S.done[c.it.id] || t;
+  var base = PROGRESS.done[c.it.id] || t;
   return { box: 1, due: addDays(base, FC_INT[1]), implicit: 1 };
 }
 function fcDue() {
@@ -201,7 +201,7 @@ function fcRefresh(focusSel) {
 function mistakesData() {
   var last = {},
     cnt = {};
-  (S.alog || []).forEach(function (a) {
+  (PROGRESS.alog || []).forEach(function (a) {
     if (a[2] < a[3]) {
       last[a[1]] = a;
       cnt[a[1]] = (cnt[a[1]] || 0) + 1;
@@ -211,7 +211,7 @@ function mistakesData() {
   });
   var exs = Object.keys(last)
     .filter(function (eid) {
-      return !S.ex[eid] && exInfo(eid);
+      return !PROGRESS.ex[eid] && exInfo(eid);
     })
     .map(function (eid) {
       var a = last[eid];
@@ -220,13 +220,13 @@ function mistakesData() {
     .sort(function (x, y) {
       return x.date < y.date ? 1 : x.date > y.date ? -1 : 0;
     });
-  S.fc = S.fc || {};
+  PROGRESS.fc = PROGRESS.fc || {};
   var qs = [];
   ITEMS.forEach(function (i) {
     (CHECKS[i.id] || []).forEach(function (q, k) {
       var key = i.id + "|" + k,
-        ch = S.qc[key];
-      if (ch != null && ch !== q.answer && !((S.fc[key] || {}).box >= 2))
+        ch = PROGRESS.qc[key];
+      if (ch != null && ch !== q.answer && !((PROGRESS.fc[key] || {}).box >= 2))
         qs.push({ key: key, it: i, q: q.q, yours: q.options[ch], right: q.options[q.answer] });
     });
     var d = DEEP[i.id];
@@ -235,8 +235,8 @@ function mistakesData() {
         var c = x.check,
           key = i.id + "|x" + k;
         if (!c) return;
-        var ch = S.qc[key];
-        if (ch != null && ch !== c.answer && !((S.fc[key] || {}).box >= 2))
+        var ch = PROGRESS.qc[key];
+        if (ch != null && ch !== c.answer && !((PROGRESS.fc[key] || {}).box >= 2))
           qs.push({ key: key, it: i, q: c.q, yours: c.options[ch], right: c.options[c.answer] });
       });
   });
@@ -321,7 +321,7 @@ document.addEventListener("click", function (e) {
   if (!b) return;
   var a = b.dataset.act,
     t = today();
-  S.fc = S.fc || {};
+  PROGRESS.fc = PROGRESS.fc || {};
   if (a === "fcstart") {
     var pool =
       b.dataset.v === "all"
@@ -343,9 +343,9 @@ document.addEventListener("click", function (e) {
       ok = n === c.answer;
     FCS.pick = n;
     var box = ok ? Math.min(5, f.box + 1) : 0;
-    S.fc[c.key] = { box: box, due: addDays(t, ok ? FC_INT[box] : 1), last: t };
+    PROGRESS.fc[c.key] = { box: box, due: addDays(t, ok ? FC_INT[box] : 1), last: t };
     if (ok) FCS.right++;
-    if (S.qc[c.key] == null) S.qc[c.key] = n;
+    if (PROGRESS.qc[c.key] == null) PROGRESS.qc[c.key] = n;
     bump(1);
     save();
     fcRefresh('[data-act="fcnext"]');

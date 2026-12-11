@@ -35,7 +35,7 @@ function codeLoadRemote(eid, ta) {
     .get()
     .then(function (s) {
       var d = s.exists ? s.data() : null;
-      if (d && S.codeResetAt && (d.ts || 0) < S.codeResetAt) return; // from before a reset
+      if (d && PROGRESS.codeResetAt && (d.ts || 0) < PROGRESS.codeResetAt) return; // from before a reset
       if (d && CODE[eid] == null) {
         CODE[eid] = d.c || "";
         if (ta && !ta.dataset.touched) {

@@ -23,14 +23,14 @@ function pzStats(mods) {
     var md = 0;
     m.items.forEach(function (i) {
       r.all.push(i);
-      if (S.done[i.id]) {
+      if (PROGRESS.done[i.id]) {
         r.done++;
         md++;
-        if (S.rev[i.id] && S.rev[i.id].due <= t) r.due++;
+        if (PROGRESS.rev[i.id] && PROGRESS.rev[i.id].due <= t) r.due++;
       }
       (i.ex || []).forEach(function (e) {
         r.exT++;
-        if (S.ex[e.id]) r.exD++;
+        if (PROGRESS.ex[e.id]) r.exD++;
       });
     });
     if (md === m.items.length && md) r.modsDone++;
@@ -38,12 +38,12 @@ function pzStats(mods) {
   return r;
 }
 function pzLeaf(i, next) {
-  var done = !!S.done[i.id],
-    rv = S.rev[i.id],
+  var done = !!PROGRESS.done[i.id],
+    rv = PROGRESS.rev[i.id],
     due = done && !!(rv && rv.due <= today());
   var exs = i.ex || [],
     exd = exs.filter(function (e) {
-      return S.ex[e.id];
+      return PROGRESS.ex[e.id];
     }).length;
   var cls =
     "pz-leaf" +
@@ -78,7 +78,7 @@ function pzLeaf(i, next) {
       ? '<span class="ex" aria-hidden="true">' +
         exs
           .map(function (e) {
-            return "<i" + (S.ex[e.id] ? ' class="on"' : "") + "></i>";
+            return "<i" + (PROGRESS.ex[e.id] ? ' class="on"' : "") + "></i>";
           })
           .join("") +
         "</span>"
@@ -92,9 +92,9 @@ function pzWeek() {
     dt = parse(t),
     dow = (dt.getDay() + 6) % 7,
     mon = addDays(t, -dow),
-    goal = S.wgoal || Math.max(3, (S.days || []).length || 5);
-  var done = Object.keys(S.done).filter(function (k) {
-    return S.done[k] >= mon && S.done[k] <= t;
+    goal = PROGRESS.wgoal || Math.max(3, (PROGRESS.days || []).length || 5);
+  var done = Object.keys(PROGRESS.done).filter(function (k) {
+    return PROGRESS.done[k] >= mon && PROGRESS.done[k] <= t;
   }).length;
   var p = Math.min(100, Math.round((done / goal) * 100)),
     r = 50,
@@ -104,12 +104,12 @@ function pzWeek() {
       var d = addDays(mon, k);
       return (
         '<span><i class="' +
-        ((S.log[d] || 0) > 0 ? "on" : "") +
+        ((PROGRESS.log[d] || 0) > 0 ? "on" : "") +
         (d === t ? " today" : "") +
         '" title="' +
         d +
         ": " +
-        (S.log[d] || 0) +
+        (PROGRESS.log[d] || 0) +
         ' activity"></i>' +
         L +
         "</span>"
@@ -173,7 +173,7 @@ function pzHeat() {
     lastM = m;
     for (var d = 0; d < 7; d++) {
       var day = addDays(wk, d),
-        n = S.log[day] || 0;
+        n = PROGRESS.log[day] || 0;
       if (day > t) {
         cells += '<i class="fut"></i>';
         continue;
@@ -219,7 +219,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
     }),
     dates = ids
       .map(function (id) {
-        return S.done[id];
+        return PROGRESS.done[id];
       })
       .filter(Boolean);
   var now = new Date(),
@@ -335,7 +335,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
     .map(function (m) {
       var mn = m.items.length,
         d = m.items.filter(function (i) {
-          return S.done[i.id];
+          return PROGRESS.done[i.id];
         }).length,
         cur = trackNext && m.items.indexOf(trackNext) >= 0;
       return (
@@ -393,7 +393,7 @@ function pzProgress(mods, st, pct, started, trackNext) {
   );
 }
 function viewMap() {
-  var tr = S.mapTrack || S.track || "F",
+  var tr = PROGRESS.mapTrack || PROGRESS.track || "F",
     mods = TRACK1_MODULES.filter(function (m) {
       return m.track === tr;
     });
@@ -401,12 +401,12 @@ function viewMap() {
     pct = st.all.length ? Math.round((st.done / st.all.length) * 100) : 0;
   var nx = nextItem(),
     trackNext = st.all.find(function (i) {
-      return !S.done[i.id];
+      return !PROGRESS.done[i.id];
     });
   var name = (document.querySelector(".bname") || {}).textContent || "Course";
   var started = mods.filter(function (m) {
     var d = m.items.filter(function (i) {
-      return S.done[i.id];
+      return PROGRESS.done[i.id];
     }).length;
     return d && d < m.items.length;
   }).length;
@@ -433,7 +433,7 @@ function viewMap() {
         if (m.track === k) its = its.concat(m.items);
       });
       var d = its.filter(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       }).length;
       return (
         '<button type="button" data-act="maptrack" data-v="' +
@@ -497,7 +497,7 @@ function viewMap() {
       .map(function (m, k) {
         var n = m.items.length,
           d = m.items.filter(function (i) {
-            return S.done[i.id];
+            return PROGRESS.done[i.id];
           }).length,
           p = n ? Math.round((d / n) * 100) : 0;
         var cur = trackNext && m.items.indexOf(trackNext) >= 0;
@@ -536,12 +536,12 @@ function viewMap() {
   mods.forEach(function (m, k) {
     var n = m.items.length,
       d = m.items.filter(function (i) {
-        return S.done[i.id];
+        return PROGRESS.done[i.id];
       }).length,
       p = n ? Math.round((d / n) * 100) : 0;
     var first =
       m.items.find(function (i) {
-        return !S.done[i.id];
+        return !PROGRESS.done[i.id];
       }) || m.items[0];
     var cur = trackNext && m.items.indexOf(trackNext) >= 0;
     var half = Math.ceil(n / 2),
@@ -728,8 +728,8 @@ if (document.fonts && document.fonts.ready)
 document.addEventListener("click", function (ev) {
   var g = ev.target.closest && ev.target.closest('[data-act="wgoal"]');
   if (g) {
-    var cur = S.wgoal || Math.max(3, (S.days || []).length || 5);
-    S.wgoal = Math.max(1, Math.min(30, cur + Number(g.dataset.v)));
+    var cur = PROGRESS.wgoal || Math.max(3, (PROGRESS.days || []).length || 5);
+    PROGRESS.wgoal = Math.max(1, Math.min(30, cur + Number(g.dataset.v)));
     save();
     render();
     return;
@@ -737,7 +737,7 @@ document.addEventListener("click", function (ev) {
   var b = ev.target.closest && ev.target.closest('[data-act="maptrack"],[data-act="mapjump"]');
   if (!b) return;
   if (b.dataset.act === "maptrack") {
-    S.mapTrack = b.dataset.v;
+    PROGRESS.mapTrack = b.dataset.v;
     save();
     render();
     window.scrollTo({ top: 0 });

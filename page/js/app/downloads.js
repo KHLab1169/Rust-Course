@@ -144,7 +144,7 @@ function answerFiles() {
           text: (lang === "rust" ? "// " : "# ") + x.id + " " + x.t + "\n" + v.replace(/\s*$/, "\n"),
         });
       }
-      list.push("- " + x.id + " " + x.t + (S.ex[x.id] ? " (done)" : ""));
+      list.push("- " + x.id + " " + x.t + (PROGRESS.ex[x.id] ? " (done)" : ""));
     });
   });
   if (files.length)

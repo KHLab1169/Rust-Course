@@ -4,10 +4,10 @@
 /* ================= polish layer 2 ================= */
 var CHECKS = (window.PYCC_CONTENT || {}).checks || {},
   CHKL = (window.PYCC_CONTENT || {}).chk || {};
-S.qc = S.qc || {};
-S.qcOut = S.qcOut || {};
-S.chk = S.chk || {};
-S.alog = S.alog || [];
+PROGRESS.qc = PROGRESS.qc || {};
+PROGRESS.qcOut = PROGRESS.qcOut || {};
+PROGRESS.chk = PROGRESS.chk || {};
+PROGRESS.alog = PROGRESS.alog || [];
 var COMPARE = {},
   FOCUS = null,
   REVIEW = {};
@@ -39,7 +39,7 @@ function showOtherTabChanges() {
 window.addEventListener("storage", function (e) {
   if (e.storageArea !== localStorage || e.newValue == null) return;
   try {
-    if (e.key === KEY) S = cleanState(JSON.parse(e.newValue));
+    if (e.key === KEY) PROGRESS = cleanState(JSON.parse(e.newValue));
     else if (e.key === CODEKEY) CODE = cleanCode(JSON.parse(e.newValue));
     else if (e.key === "rscc.review") REVIEW = JSON.parse(e.newValue) || {};
     else return;

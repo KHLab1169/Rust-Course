@@ -98,7 +98,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       b.dataset.act = WT[eid] ? "wtoff" : "wton";
       b.textContent = WT[eid]
         ? "Back to my code"
-        : S.wt && S.wt[eid]
+        : PROGRESS.wt && PROGRESS.wt[eid]
           ? "Write the tests ✓"
           : "Write the tests";
       head.appendChild(b);
@@ -165,9 +165,9 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       "</ul>" +
       (all ? '<p class="wt-win">Every bug caught. Your tests do their job.</p>' : "");
     if (all) {
-      S.wt = S.wt || {};
-      if (!S.wt[eid]) {
-        S.wt[eid] = today();
+      PROGRESS.wt = PROGRESS.wt || {};
+      if (!PROGRESS.wt[eid]) {
+        PROGRESS.wt[eid] = today();
         save();
       }
       toast("Every bug caught. Your tests do their job.");
@@ -298,16 +298,16 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       if (a === "wton") {
         WPREV[eid] = codeOf(eid);
         WT[eid] = 1;
-        S.wtc = S.wtc || {};
-        setCode(eid, S.wtc[eid] || template(eid));
+        PROGRESS.wtc = PROGRESS.wtc || {};
+        setCode(eid, PROGRESS.wtc[eid] || template(eid));
         box.classList.add("wt-mode");
         if (!box.querySelector(".wt-note"))
           box.insertBefore(wtNote(eid), box.querySelector(".ed-h").nextSibling);
         b.dataset.act = "wtoff";
         b.textContent = "Back to my code";
       } else if (a === "wtoff") {
-        S.wtc = S.wtc || {};
-        S.wtc[eid] = codeOf(eid);
+        PROGRESS.wtc = PROGRESS.wtc || {};
+        PROGRESS.wtc[eid] = codeOf(eid);
         save();
         delete WT[eid];
         setCode(eid, WPREV[eid] != null ? WPREV[eid] : GRADE[eid].starter || "");
@@ -315,11 +315,11 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         var n = box.querySelector(".wt-note");
         if (n) n.remove();
         b.dataset.act = "wton";
-        b.textContent = S.wt && S.wt[eid] ? "Write the tests ✓" : "Write the tests";
+        b.textContent = PROGRESS.wt && PROGRESS.wt[eid] ? "Write the tests ✓" : "Write the tests";
       } else if (a === "wtcheck") {
         var t = codeOf(eid);
-        S.wtc = S.wtc || {};
-        S.wtc[eid] = t;
+        PROGRESS.wtc = PROGRESS.wtc || {};
+        PROGRESS.wtc[eid] = t;
         save();
         (PY ? wtCheckPy : wtCheckRs)(eid, t);
       } else if (a === "wtdiff") {
@@ -1050,7 +1050,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       if (m.track === "P") return;
       if (
         !m.items.every(function (i) {
-          return S.done && S.done[i.id];
+          return PROGRESS.done && PROGRESS.done[i.id];
         })
       )
         return;
@@ -1073,7 +1073,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         : '<div class="row"><button type="button" class="btn primary" data-act="ivstart">Start a ' +
           IV_MIN +
           "-minute interview</button></div>";
-    var hist = (S.ivlog || [])
+    var hist = (PROGRESS.ivlog || [])
       .slice(-3)
       .reverse()
       .map(function (h) {
@@ -1127,7 +1127,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     var pool = ivPool();
     if (pool.length < 3) return;
     var fresh = pool.filter(function (p) {
-      return !S.ex[p.e.id] || diffDays(S.ex[p.e.id], today()) > 30;
+      return !PROGRESS.ex[p.e.id] || diffDays(PROGRESS.ex[p.e.id], today()) > 30;
     });
     var pick = shuffle(fresh.length >= 3 ? fresh : pool).slice(0, 3);
     IV = {
@@ -1141,7 +1141,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     };
     pick.forEach(function (p) {
       IV.prev[p.e.id] = CODE[p.e.id] != null ? CODE[p.e.id] : null;
-      IV.had[p.e.id] = !!S.ex[p.e.id];
+      IV.had[p.e.id] = !!PROGRESS.ex[p.e.id];
     });
     document.documentElement.classList.add("interviewing");
     ivBar();
@@ -1244,7 +1244,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         );
       })
       .join("");
-    S.ivlog = (S.ivlog || []).concat([{ d: today(), n: 3, p: n, m: mins }]).slice(-20);
+    PROGRESS.ivlog = (PROGRESS.ivlog || []).concat([{ d: today(), n: 3, p: n, m: mins }]).slice(-20);
     save();
     IV = null;
     document.documentElement.classList.remove("interviewing");
@@ -1276,7 +1276,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       var p = _ivRun.apply(this, arguments);
       if (IV && mode === "check")
         Promise.resolve(p).then(function () {
-          var a = S.auto && S.auto[eid];
+          var a = PROGRESS.auto && PROGRESS.auto[eid];
           if (
             IV &&
             a &&

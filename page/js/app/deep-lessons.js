@@ -54,7 +54,7 @@ function deepExamples(i) {
     .map(function (x, k) {
       var key = i.id + "|x" + k,
         c = x.check,
-        hid = !!(c && c.kind !== "concept" && S.qc[key] == null && !S.qcOut[key]),
+        hid = !!(c && c.kind !== "concept" && PROGRESS.qc[key] == null && !PROGRESS.qcOut[key]),
         lbl = x.label || (x.sample ? "Sample output" : "Output");
       var out = x.output
         ? hid
@@ -90,7 +90,7 @@ function deepExamples(i) {
     .join("");
 }
 function dxCheck(key, c) {
-  var ch = S.qc[key],
+  var ch = PROGRESS.qc[key],
     done = ch != null;
   var opts = c.options
     .map(function (o, n) {

@@ -84,7 +84,7 @@ function related(i) {
       var sc = 0,
         ow = LESSON_WORDS[o.id];
       for (var w in mine) if (ow[w]) sc++;
-      return { o: o, sc: sc + (S.done[o.id] ? 0.5 : 0) };
+      return { o: o, sc: sc + (PROGRESS.done[o.id] ? 0.5 : 0) };
     })
     .filter(function (x) {
       return x.sc >= 2;

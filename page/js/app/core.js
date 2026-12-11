@@ -185,7 +185,7 @@ function inTrack(tr) {
   };
 }
 function pathItems() {
-  var p = S.path || "FAP";
+  var p = PROGRESS.path || "FAP";
   return ITEMS.filter(function (i) {
     return p.indexOf(i.mod.track) >= 0;
   });
@@ -197,7 +197,7 @@ function pathMin() {
 }
 function nextItem() {
   return pathItems().find(function (i) {
-    return !S.done[i.id];
+    return !PROGRESS.done[i.id];
   });
 }
 function trackName(tr) {
@@ -319,6 +319,7 @@ var ICS_DAY = { 0: "SU", 1: "MO", 2: "TU", 3: "WE", 4: "TH", 5: "FR", 6: "SA" };
 
 /* ---------- state ---------- */
 var KEY = "rscc.v1";
+// A new learner's progress. STATE_FIELDS (below) says what each field holds.
 function defaults() {
   return {
     startDate: today(),
@@ -398,33 +399,55 @@ function stateMap(value) {
 var stateDate = stateText(STATE_DATE, 10),
   stateCount = stateNum(0, 1e9),
   statePct = stateNum(0, 100);
+// Every field of the saved progress, with the check that cleans it when progress is read from
+// outside (cleanState()). The short names are part of the saved format, so they stay.
 var STATE_FIELDS = {
+  // The study schedule: the first day, the weekdays (0 = Sunday), minutes a session, reminder time.
   startDate: stateDate,
   days: stateList(stateNum(0, 6), 7),
   minutes: stateNum(1, 1440),
   time: stateText(/^\d{2}:\d{2}$/, 5),
+  // lesson id: the date it was marked done
   done: stateMap(stateDate),
+  // exercise id: the date it was finished (all tests passed, or marked done)
   ex: stateMap(stateDate),
+  // exercise id: the date the model answer was shown
   peek: stateMap(stateDate),
+  // exercise id: the date the learner's own tests passed (write-the-tests practice)
   wt: stateMap(stateDate),
+  // exercise id: the date the planted bug was found (find-the-bug practice)
   dbg: stateMap(stateDate),
+  // lesson id: the learner's own notes
   notes: stateMap(stateText(null, 100000)),
+  // exercise id: the tests the learner wrote
   wtc: stateMap(stateText(null, 200000)),
+  // date: how much was finished that day (bump())
   log: stateMap(stateCount),
+  // exercise id: how many hints were opened
   hint: stateMap(stateCount),
+  // exercise id: how far the code skeleton has been opened
   skel: stateMap(stateCount),
+  // "lesson id|question number": the option chosen in a quick check
   qc: stateMap(stateCount),
+  // lesson id: 1 once the expected output was shown before predicting it
   qcOut: stateMap(stateCount),
+  // exercise id: the checklist items ticked
   chk: stateMap(stateList(stateCount, 1000)),
+  // lesson id: its spaced-review stage and next due date
   rev: stateMap(stateRecord({ stage: stateNum(0, 100), due: stateDate }, ["stage", "due"])),
+  // "lesson id|question": the flashcard's box (Leitner) and dates
   fc: stateMap(stateRecord({ box: stateNum(0, 100), due: stateDate, last: stateDate }, ["box"])),
+  // exercise id: tests passed (best), tests in all, date
   auto: stateMap(stateRecord({ p: stateCount, t: stateCount, at: stateDate }, ["p", "t"])),
+  // exercise id: the TA's review score, best and last
   ta: stateMap(stateRecord({ score: statePct, last: statePct, at: stateDate }, ["score"])),
+  // module id: quiz score, best and last, and attempts
   quiz: stateMap(stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate }, ["best"])),
+  // exam id: score, best and last, attempts, and time taken
   exam: stateMap(
     stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate, secs: stateCount }, ["best"]),
   ),
-  // [date, exercise id, tests passed, tests in all, file name]
+  // attempts, last 600: [date, exercise id, tests passed, tests in all, first failing test's name]
   alog: stateList(function (a) {
     return Array.isArray(a) &&
       stateDate(a[0]) !== undefined &&
@@ -435,16 +458,27 @@ var STATE_FIELDS = {
       ? a.slice(0, 5)
       : undefined;
   }, 600),
+  // interview practice, last 20: date, questions, answered well, minutes
   ivlog: stateList(stateRecord({ d: stateDate, n: stateCount, p: stateCount, m: stateCount }, ["d"]), 20),
+  // the tracks in the study plan, by letter: F, A and P (Track 1, 2 and 3)
   path: stateText(/^[A-Z]{1,4}$/, 4),
+  // the track the curriculum shows
   track: stateText(/^[A-Z]$/, 1),
+  // the track the map shows
   mapTrack: stateText(/^[A-Z]$/, 1),
+  // lessons a week the map's goal asks for
   wgoal: stateNum(1, 30),
+  // the curriculum's difficulty filter: 0 for all, or a level
   lvf: stateNum(0, 10),
+  // 1 once the TA turned out to be switched off for this account
   taOff: stateNum(0, 1),
+  // when this progress was last saved (milliseconds): the newer copy wins
   ts: stateNum(0, 1e15),
+  // when progress was erased: code drafts saved before then are ignored
   codeResetAt: stateNum(0, 1e15),
+  // the date progress from the first version was brought in
   migA: stateDate,
+  // 1 once the plan was moved from tracks FA to FAP
   migP: stateNum(0, 1),
 };
 function cleanState(raw) {
@@ -466,47 +500,47 @@ function cleanCode(raw) {
   return stateMap(stateText(null, 200000))(raw) || {};
 }
 
-var S = defaults();
+var PROGRESS = defaults();
 try {
   var raw = localStorage.getItem(KEY);
   if (raw) {
-    S = cleanState(JSON.parse(raw));
+    PROGRESS = cleanState(JSON.parse(raw));
   } else {
     // New curriculum: start fresh but keep the schedule chosen in the first version
     var old = localStorage.getItem("pycc.v1");
     if (old) {
       var o = JSON.parse(old);
       ["days", "time", "minutes"].forEach(function (k) {
-        if (o[k] != null) S[k] = o[k];
+        if (o[k] != null) PROGRESS[k] = o[k];
       });
     }
   }
   // Bring back progress from the first version (now Track 2, ids prefixed with A)
-  if (S.path === "FA" && !S.migP) {
-    S.path = "FAP";
+  if (PROGRESS.path === "FA" && !PROGRESS.migP) {
+    PROGRESS.path = "FAP";
   }
-  S.migP = 1;
-  if (!S.migA) {
+  PROGRESS.migP = 1;
+  if (!PROGRESS.migA) {
     var v1 = localStorage.getItem("pycc.v1");
-    if (v1 && migrateV1(JSON.parse(v1))) localStorage.setItem(KEY, JSON.stringify(S));
+    if (v1 && migrateV1(JSON.parse(v1))) localStorage.setItem(KEY, JSON.stringify(PROGRESS));
   }
 } catch (e) {}
 function migrateV1(o) {
-  if (!o || S.migA) return false;
+  if (!o || PROGRESS.migA) return false;
   var any = false;
   ["done", "ex", "notes", "hint", "peek", "rev"].forEach(function (k) {
     Object.keys(o[k] || {}).forEach(function (id) {
-      if (!S[k]["A" + id]) {
-        S[k]["A" + id] = o[k][id];
+      if (!PROGRESS[k]["A" + id]) {
+        PROGRESS[k]["A" + id] = o[k][id];
         any = true;
       }
     });
   });
   if (any)
     Object.keys(o.log || {}).forEach(function (d) {
-      S.log[d] = (S.log[d] || 0) + o.log[d];
+      PROGRESS.log[d] = (PROGRESS.log[d] || 0) + o.log[d];
     });
-  S.migA = today();
+  PROGRESS.migA = today();
   return true;
 }
 var cloudDoc = null,
@@ -520,7 +554,7 @@ var firstNext = nextItem();
 if (firstNext) {
   openItems.add(firstNext.id);
   openItems.add(firstNext.mod.id);
-  S.track = firstNext.mod.track;
+  PROGRESS.track = firstNext.mod.track;
 }
 
 function setSync(k) {
@@ -537,9 +571,9 @@ function setSync(k) {
   document.getElementById("sync-t").textContent = t;
 }
 function save() {
-  S.ts = Date.now();
+  PROGRESS.ts = Date.now();
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(KEY, JSON.stringify(PROGRESS));
   } catch (e) {}
   if (typeof DISK !== "undefined" && DISK) diskSoon();
   if (cloudDoc) {
@@ -558,7 +592,7 @@ async function push() {
   try {
     do {
       again = false;
-      await cloudDoc.set(JSON.parse(JSON.stringify(S)));
+      await cloudDoc.set(JSON.parse(JSON.stringify(PROGRESS)));
     } while (again);
     setSync("cloud");
   } catch (e) {
@@ -568,8 +602,8 @@ async function push() {
 }
 function bump(n) {
   var t = today();
-  S.log[t] = Math.max(0, (S.log[t] || 0) + n);
-  if (!S.log[t]) delete S.log[t];
+  PROGRESS.log[t] = Math.max(0, (PROGRESS.log[t] || 0) + n);
+  if (!PROGRESS.log[t]) delete PROGRESS.log[t];
 }
 function toast(msg) {
   var el = document.getElementById("toast");
@@ -584,7 +618,7 @@ function toast(msg) {
 /* ---------- derived values ---------- */
 function exDone(i) {
   return i.ex.filter(function (e) {
-    return S.ex[e.id];
+    return PROGRESS.ex[e.id];
   }).length;
 }
 /* Points, Helsinki-style: every passed test, finished exercise and right quick-check answer counts. */
@@ -595,24 +629,24 @@ function itemPoints(i) {
     var g = GRADE[e.id];
     if (g && !g.partial && g.cases) {
       var n = g.cases.length,
-        a = S.auto && S.auto[e.id];
+        a = PROGRESS.auto && PROGRESS.auto[e.id];
       tot += n;
-      got += S.ex[e.id] ? n : Math.min(n, a ? a.p : 0);
+      got += PROGRESS.ex[e.id] ? n : Math.min(n, a ? a.p : 0);
     } else {
       tot += 2;
-      got += S.ex[e.id] ? 2 : 0;
+      got += PROGRESS.ex[e.id] ? 2 : 0;
     }
   });
   (CHECKS[i.id] || []).forEach(function (q, k) {
     tot += 1;
-    if (S.qc[i.id + "|" + k] === q.answer) got += 1;
+    if (PROGRESS.qc[i.id + "|" + k] === q.answer) got += 1;
   });
   var d = DEEP[i.id];
   if (d && d.examples)
     d.examples.forEach(function (x, k) {
       if (x.check) {
         tot += 1;
-        if (S.qc[i.id + "|x" + k] === x.check.answer) got += 1;
+        if (PROGRESS.qc[i.id + "|x" + k] === x.check.answer) got += 1;
       }
     });
   return { got: got, tot: tot };
@@ -630,7 +664,7 @@ function stats() {
   var items = pathItems(),
     tot = pathMin();
   var done = items.filter(function (i) {
-    return S.done[i.id];
+    return PROGRESS.done[i.id];
   });
   var doneMin = done.reduce(function (a, i) {
     return a + i.min;
@@ -648,9 +682,9 @@ function calcStreak() {
     n = 0;
   for (var i = 0; i < 400; i++) {
     var d = addDays(t, -i);
-    if (S.log[d]) {
+    if (PROGRESS.log[d]) {
       n++;
-    } else if (!S.days.includes(parse(d).getDay())) {
+    } else if (!PROGRESS.days.includes(parse(d).getDay())) {
       continue;
     } else if (d === t) {
       continue;
@@ -661,20 +695,20 @@ function calcStreak() {
 function plannedSessions() {
   var n = 0,
     t = today();
-  for (var d = S.startDate; d < t && n < 3000; d = addDays(d, 1)) {
-    if (S.days.includes(parse(d).getDay())) n++;
+  for (var d = PROGRESS.startDate; d < t && n < 3000; d = addDays(d, 1)) {
+    if (PROGRESS.days.includes(parse(d).getDay())) n++;
   }
   return n;
 }
 function projection() {
   var st = stats(),
     rem = st.totalMin - st.doneMin;
-  if (rem <= 0 || !S.days.length || !S.minutes) return null;
-  var sessions = Math.ceil(rem / S.minutes),
-    d = S.startDate > today() ? S.startDate : today(),
+  if (rem <= 0 || !PROGRESS.days.length || !PROGRESS.minutes) return null;
+  var sessions = Math.ceil(rem / PROGRESS.minutes),
+    d = PROGRESS.startDate > today() ? PROGRESS.startDate : today(),
     n = 0;
   for (var i = 0; i < 6000; i++) {
-    if (S.days.includes(parse(d).getDay())) {
+    if (PROGRESS.days.includes(parse(d).getDay())) {
       n++;
       if (n >= sessions) return d;
     }
@@ -683,14 +717,14 @@ function projection() {
   return null;
 }
 function sessionsAhead() {
-  if (S.startDate > today()) return 0;
-  return (stats().doneMin - plannedSessions() * S.minutes) / S.minutes;
+  if (PROGRESS.startDate > today()) return 0;
+  return (stats().doneMin - plannedSessions() * PROGRESS.minutes) / PROGRESS.minutes;
 }
 function dueReviews() {
   var t = today();
-  return Object.keys(S.rev)
+  return Object.keys(PROGRESS.rev)
     .map(function (id) {
-      return { id: id, r: S.rev[id] };
+      return { id: id, r: PROGRESS.rev[id] };
     })
     .filter(function (x) {
       return (
@@ -707,7 +741,7 @@ function dueReviews() {
 function nextSession(from) {
   for (var i = 1; i <= 7; i++) {
     var d = addDays(from, i);
-    if (S.days.includes(parse(d).getDay())) return d;
+    if (PROGRESS.days.includes(parse(d).getDay())) return d;
   }
   return null;
 }
@@ -715,9 +749,9 @@ function reminders() {
   var out = [],
     t = today(),
     now = new Date(),
-    isStudy = S.days.includes(now.getDay()),
-    acts = S.log[t] || 0;
-  var hm = S.time.split(":").map(Number),
+    isStudy = PROGRESS.days.includes(now.getDay()),
+    acts = PROGRESS.log[t] || 0;
+  var hm = PROGRESS.time.split(":").map(Number),
     start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hm[0], hm[1]);
   var streak = calcStreak(),
     next = nextItem();
@@ -726,14 +760,14 @@ function reminders() {
       k: "good",
       h: "Path complete",
       p:
-        S.path === "F"
+        PROGRESS.path === "F"
           ? "Track 1 is finished. Switch your study path to Track 2 for the advanced material."
           : "Every lesson and project on your path is ticked off. Keep your reviews going and start your next project.",
     });
-  } else if (t < S.startDate) {
+  } else if (t < PROGRESS.startDate) {
     out.push({
       k: "info",
-      h: "Your plan starts " + fmtDate(S.startDate),
+      h: "Your plan starts " + fmtDate(PROGRESS.startDate),
       p: "First up: " + next.id + " " + next.t + ".",
     });
   } else if (isStudy) {
@@ -752,14 +786,14 @@ function reminders() {
     } else if (now < start) {
       out.push({
         k: "info",
-        h: "Session today at " + S.time,
-        p: S.minutes + " min planned. Next up: " + next.id + " " + next.t + ".",
+        h: "Session today at " + PROGRESS.time,
+        p: PROGRESS.minutes + " min planned. Next up: " + next.id + " " + next.t + ".",
         a: { label: "Open next lesson", act: "open", id: next.id },
       });
     } else {
       out.push({
         k: "warn",
-        h: "Your " + S.time + " session time has passed",
+        h: "Your " + PROGRESS.time + " session time has passed",
         p:
           "Nothing is logged yet today." +
           (streak >= 3 ? " Your " + streak + "-day streak is on the line." : "") +
@@ -773,7 +807,7 @@ function reminders() {
       k: "info",
       h: "Rest day",
       p: ns
-        ? "Next session " + fmtDate(ns) + " at " + S.time + "."
+        ? "Next session " + fmtDate(ns) + " at " + PROGRESS.time + "."
         : "No study days are selected. Choose some with Edit schedule.",
     });
   }
@@ -792,7 +826,7 @@ function reminders() {
     });
   }
   var ahead = sessionsAhead();
-  if (next && t >= S.startDate && ahead <= -2) {
+  if (next && t >= PROGRESS.startDate && ahead <= -2) {
     out.push({
       k: "warn",
       h: "Behind plan by about " + Math.round(-ahead) + " sessions",

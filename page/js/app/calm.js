@@ -262,11 +262,11 @@
     var pick = null;
     var full = function (m) {
       return m.items.every(function (i) {
-        return S.done && S.done[i.id];
+        return PROGRESS.done && PROGRESS.done[i.id];
       });
     };
     all.forEach(function (c) {
-      if (full(c.m) && !S.ex[c.e.id]) pick = c;
+      if (full(c.m) && !PROGRESS.ex[c.e.id]) pick = c;
     });
     if (!pick) return "";
     return (
@@ -314,7 +314,7 @@
         fail = 0;
       m.items.forEach(function (i) {
         (CHECKS[i.id] || []).forEach(function (q, k) {
-          var a = S.qc[i.id + "|" + k];
+          var a = PROGRESS.qc[i.id + "|" + k];
           if (a != null) {
             ans++;
             if (a === q.answer) right++;
@@ -324,7 +324,7 @@
         if (d && d.examples)
           d.examples.forEach(function (x, k) {
             if (!x.check) return;
-            var a = S.qc[i.id + "|x" + k];
+            var a = PROGRESS.qc[i.id + "|x" + k];
             if (a != null) {
               ans++;
               if (a === x.check.answer) right++;
@@ -553,7 +553,7 @@
       b.dataset.id = eid;
       b.textContent = DBG[eid]
         ? "Back to my code"
-        : S.dbg && S.dbg[eid]
+        : PROGRESS.dbg && PROGRESS.dbg[eid]
           ? "Find the bug again ✓"
           : "Find the bug";
       if (DBG[eid]) b.dataset.act = "dbgoff";
@@ -604,7 +604,7 @@
         nt = bx && bx.querySelector(".dbg-note");
       if (nt) nt.remove();
       b.dataset.act = "dbgon";
-      b.textContent = S.dbg && S.dbg[eid] ? "Find the bug again ✓" : "Find the bug";
+      b.textContent = PROGRESS.dbg && PROGRESS.dbg[eid] ? "Find the bug again ✓" : "Find the bug";
     } else if (a === "dbgline" && ta) {
       var lines = ta.value.split("\n"),
         ln = Math.max(1, Math.min(lines.length, g.bugLine || 1)),
@@ -620,10 +620,10 @@
     var p = _run(eid, mode);
     if (DBG[eid] && mode === "check")
       Promise.resolve(p).then(function () {
-        var a = S.auto && S.auto[eid];
+        var a = PROGRESS.auto && PROGRESS.auto[eid];
         if (a && a.t && a.p === a.t) {
-          S.dbg = S.dbg || {};
-          S.dbg[eid] = today();
+          PROGRESS.dbg = PROGRESS.dbg || {};
+          PROGRESS.dbg[eid] = today();
           delete DBG[eid];
           save();
           toast("Bug found and fixed. That is real debugging.");
