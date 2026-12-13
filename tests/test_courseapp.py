@@ -241,7 +241,7 @@ def wait_for(condition, seconds=10):
         time.sleep(0.05)
 
 
-def voice_pack(folder, files=None):
+def voice_pack(folder, files=None, handler=None):
     """A VoicePack whose files come from a small local server, like the real one from the internet."""
     src = os.path.join(folder, "upstream")
     os.makedirs(src, exist_ok=True)
@@ -249,7 +249,9 @@ def voice_pack(folder, files=None):
     for name, data in files.items():
         with open(os.path.join(src, name), "wb") as f:
             f.write(data)
-    upstream = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietFiles, directory=src))
+    upstream = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(handler or QuietFiles, directory=src)
+    )
     threading.Thread(target=upstream.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{upstream.server_address[1]}/"
     listed = [(n, base + n, hashlib.sha256(d).hexdigest(), len(d)) for n, d in files.items()]
@@ -261,7 +263,52 @@ class QuietFiles(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class FlakyFiles(QuietFiles):
+    """Serves files, but answers the first `fail_first` requests for each with `fail_status`."""
+
+    fail_first = 1
+    fail_status = 503
+    seen = {}
+
+    def do_GET(self):
+        count = self.seen[self.path] = self.seen.get(self.path, 0) + 1
+        if count <= self.fail_first:
+            self.send_error(self.fail_status)
+        else:
+            super().do_GET()
+
+
+def flaky_voice_pack(folder, fail_first, fail_status):
+    """A voice_pack() whose server fails each file's first requests, as a dropping network would."""
+    handler = type("Flaky", (FlakyFiles,), {"fail_first": fail_first, "fail_status": fail_status, "seen": {}})
+    pack = voice_pack(folder, handler=handler)
+    pack.RETRY_DELAYS = (0, 0, 0)  # no waiting in tests
+    return pack, handler
+
+
 class VoicePackTest(unittest.TestCase):
+    def test_tries_again_after_a_server_error(self):
+        pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=2, fail_status=503)
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(pack.installed(), pack.status().get("error"))
+        self.assertEqual(set(handler.seen.values()), {3})  # two failures, then the file, for each
+
+    def test_gives_up_after_the_last_attempt(self):
+        pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=99, fail_status=503)
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertFalse(pack.installed())
+        self.assertIn("503", pack.status()["error"])
+        self.assertEqual(max(handler.seen.values()), len(pack.RETRY_DELAYS) + 1)
+
+    def test_a_missing_file_is_not_tried_again(self):
+        pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=99, fail_status=404)
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertFalse(pack.installed())
+        self.assertEqual(max(handler.seen.values()), 1)
+
     def test_refuses_a_file_that_does_not_match_its_fingerprint(self):
         folder = tempfile.mkdtemp()
         pack = voice_pack(folder)
