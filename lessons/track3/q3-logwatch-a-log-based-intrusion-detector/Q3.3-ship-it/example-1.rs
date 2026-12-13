@@ -52,7 +52,7 @@ fn main() -> std::io::Result<()> {
         thread::sleep(Duration::from_millis(60));
         std::fs::write(&writer_path, "")?;                  // logrotate-style truncation
         let mut f = OpenOptions::new().append(true).open(&writer_path)?;
-        writeln!(f, "Accepted publickey for kev from 198.51.100.7")?;
+        writeln!(f, "Accepted publickey for noor from 198.51.100.7")?;
         Ok(())
     });
 

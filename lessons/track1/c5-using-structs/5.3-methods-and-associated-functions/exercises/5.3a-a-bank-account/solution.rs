@@ -24,7 +24,7 @@ impl Account {
 }
 
 fn main() {
-    let mut acc = Account::new("Kev");
+    let mut acc = Account::new("Noor");
     acc.deposit(100);
     println!("withdraw 30: {}", acc.withdraw(30));
     println!("withdraw 500: {}", acc.withdraw(500));

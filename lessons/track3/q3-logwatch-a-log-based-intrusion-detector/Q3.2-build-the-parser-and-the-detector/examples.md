@@ -6,7 +6,7 @@ The regex is compiled once into a LazyLock static and reused for every line, whi
 
 ## Example 1: Parser and sliding-window detector end to end
 
-The attacker's fifth failure within the window raised exactly one alert, and the sixth was folded into the same burst. Kev's single mistyped password was cleared by his successful login, so his address isn't tracked any more, and the cron line didn't match the regex and was ignored.
+The attacker's fifth failure within the window raised exactly one alert, and the sixth was folded into the same burst. Noor's single mistyped password was cleared by his successful login, so his address isn't tracked any more, and the cron line didn't match the regex and was ignored.
 
 ## Example 2: Detector tests built from event sequences
 

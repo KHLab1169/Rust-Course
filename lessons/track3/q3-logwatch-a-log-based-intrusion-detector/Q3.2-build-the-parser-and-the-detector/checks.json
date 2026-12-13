@@ -8,7 +8,7 @@
       "`ALERT 198.51.100.7: 1 failures in 0 s`"
     ],
     "answer": 1,
-    "explain": "The fifth failure raises one alert, and the sixth is part of the same burst, so the detector stays quiet. Kev's single mistake was cleared by his successful login."
+    "explain": "The fifth failure raises one alert, and the sixth is part of the same burst, so the detector stays quiet. Noor's single mistake was cleared by his successful login."
   },
   "example-2": {
     "kind": "concept",

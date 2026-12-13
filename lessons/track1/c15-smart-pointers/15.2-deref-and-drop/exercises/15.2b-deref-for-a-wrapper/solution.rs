@@ -14,7 +14,7 @@ fn shout(s: &str) -> String {
 }
 
 fn main() {
-    let n = Name(String::from("kevon"));
+    let n = Name(String::from("noor"));
     println!("{} has {} letters", shout(&n), n.len());
 }
 

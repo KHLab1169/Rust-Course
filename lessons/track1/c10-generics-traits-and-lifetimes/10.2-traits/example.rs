@@ -38,7 +38,7 @@ impl std::fmt::Display for Tweet {
 
 fn main() {
     let t = Tweet { username: "rustlang".into(), content: "1.97 is out".into() };
-    let a = Article { title: "Ownership".into(), by: "Kev".into() };
+    let a = Article { title: "Ownership".into(), by: "Noor".into() };
     notify(&t);
     notify(&a);
     print_both(&t, &a);

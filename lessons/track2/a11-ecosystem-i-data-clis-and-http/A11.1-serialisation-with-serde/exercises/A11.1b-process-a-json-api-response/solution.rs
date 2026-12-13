@@ -22,7 +22,7 @@ fn main() {
     let json = r#"[
       {"id": 1, "title": "Crash on login", "labels": ["bug"], "assignee": null, "url": "x"},
       {"id": 2, "title": "Dark mode", "labels": ["feature"]},
-      {"id": 3, "title": "Typo", "labels": ["bug", "docs"], "assignee": "kev"}
+      {"id": 3, "title": "Typo", "labels": ["bug", "docs"], "assignee": "noor"}
     ]"#;
     println!("{:?}", unassigned_bugs(json).unwrap());
 }

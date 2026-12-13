@@ -3,7 +3,7 @@ struct User {
 }
 
 fn find(id: u32) -> Option<User> {
-    (id == 1).then(|| User { email: Some("kev@example.com".into()) })
+    (id == 1).then(|| User { email: Some("noor@example.com".into()) })
 }
 
 fn notify(email: &str) {

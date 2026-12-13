@@ -27,7 +27,7 @@ async fn whoami(student: &str) -> Result<(String, String), reqwest::Error> {
 
 #[tokio::main]
 async fn main() {
-    match whoami("kev").await {
+    match whoami("noor").await {
         Ok((course, who)) => println!("server saw course={course}, student={who}"),
         Err(e) if e.is_timeout() => eprintln!("timed out"),
         Err(e) => eprintln!("request failed: {e}"),

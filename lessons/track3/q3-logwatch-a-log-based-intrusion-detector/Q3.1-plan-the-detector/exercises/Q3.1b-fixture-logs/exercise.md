@@ -10,7 +10,7 @@ Create a tests/fixtures/auth.log with about 15 lines covering a brute-force burs
 
 ## Explanation
 
-With this fixture you know the right answer in advance, one alert for 203.0.113.9, and no alert for kev's single typo followed by success.
+With this fixture you know the right answer in advance, one alert for 203.0.113.9, and no alert for noor's single typo followed by success.
 
 ## Checklist
 

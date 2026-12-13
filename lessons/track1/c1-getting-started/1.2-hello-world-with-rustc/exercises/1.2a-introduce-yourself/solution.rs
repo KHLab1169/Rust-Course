@@ -1,5 +1,5 @@
 fn main() {
-    println!("Name: Kev");
-    println!("City: Montreal");
+    println!("Name: Noor");
+    println!("City: Lisbon");
     println!("Why Rust: fast, safe tools that I can trust in production.");
 }

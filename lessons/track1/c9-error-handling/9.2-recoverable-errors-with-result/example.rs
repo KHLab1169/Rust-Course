@@ -17,7 +17,7 @@ fn read_name(path: &str) -> Result<String, io::Error> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    fs::write("name.txt", "Kev\n")?;
+    fs::write("name.txt", "Noor\n")?;
     println!("{}", read_name_long("name.txt")?);
     println!("{}", read_name("name.txt")?);
     match read_name("missing.txt") {
