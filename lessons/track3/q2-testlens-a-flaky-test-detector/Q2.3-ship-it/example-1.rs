@@ -29,7 +29,7 @@ fn gate(results: &[(&str, Finding)], allowed: &HashSet<String>) -> (u8, Vec<Stri
 }
 
 fn main() {
-    let allow = parse_allow_list("# known flaky tests, with tickets\nlogin::sso_redirect   # QA-412 (Kev)\n\ncart::coupon_expiry  # QA-418\n");
+    let allow = parse_allow_list("# known flaky tests, with tickets\nlogin::sso_redirect   # QA-412 (Noor)\n\ncart::coupon_expiry  # QA-418\n");
     let results = [
         ("login::valid_password", Finding::Stable),
         ("login::sso_redirect", Finding::Flaky(70)),

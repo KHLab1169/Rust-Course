@@ -9,7 +9,7 @@ mod storage {
         NotFound(u32),
     }
     pub fn load(id: u32) -> Result<String, StorageError> {
-        if id == 1 { Ok("Kev".into()) } else { Err(StorageError::NotFound(id)) }
+        if id == 1 { Ok("Noor".into()) } else { Err(StorageError::NotFound(id)) }
     }
 }
 

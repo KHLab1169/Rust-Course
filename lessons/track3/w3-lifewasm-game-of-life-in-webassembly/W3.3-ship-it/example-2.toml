@@ -16,9 +16,9 @@ codegen-units = 1      # better optimisation, slower build
 panic = "abort"        # no unwinding tables
 
 # $ wasm-pack build --target web --dev && ls -lh pkg/*.wasm
-# -rw-r--r-- 1 kev kev 1.4M lifewasm_bg.wasm        <- debug build
+# -rw-r--r-- 1 noor noor 1.4M lifewasm_bg.wasm        <- debug build
 # $ wasm-pack build --target web --release && ls -lh pkg/*.wasm
-# -rw-r--r-- 1 kev kev  16K lifewasm_bg.wasm        <- release + size settings + wasm-opt
+# -rw-r--r-- 1 noor noor  16K lifewasm_bg.wasm        <- release + size settings + wasm-opt
 # $ twiggy top -n 3 pkg/lifewasm_bg.wasm
 #  Shallow Bytes │ Item
 #           4873 │ lifewasm::Universe::tick

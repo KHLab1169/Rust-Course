@@ -27,8 +27,8 @@ mod tests {
     fn parses_lines() {
         let f = "Nov  4 06:12:03 web sshd[1203]: Failed password for invalid user admin from 203.0.113.9 port 51240 ssh2";
         assert_eq!(parse(f), Some(Event::Failed { ip: "203.0.113.9".into(), user: "admin".into() }));
-        let a = "Nov  4 06:20:40 web sshd[1401]: Accepted publickey for kev from 198.51.100.7 port 50001 ssh2";
-        assert_eq!(parse(a), Some(Event::Accepted { ip: "198.51.100.7".into(), user: "kev".into() }));
+        let a = "Nov  4 06:20:40 web sshd[1401]: Accepted publickey for noor from 198.51.100.7 port 50001 ssh2";
+        assert_eq!(parse(a), Some(Event::Accepted { ip: "198.51.100.7".into(), user: "noor".into() }));
         assert_eq!(parse("Nov  4 06:12:30 web CRON[1300]: session opened"), None);
     }
 }

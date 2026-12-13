@@ -38,4 +38,4 @@ pub fn word_stats(markdown: &str) -> WordStats {        // the string is copied 
 // [INFO]: Optimizing wasm binaries with `wasm-opt`...
 // [INFO]: :-) Your wasm pkg is ready to publish at ./pkg.
 // $ ls -lh pkg/*.wasm
-// -rw-r--r-- 1 kev kev 19K mdstats_bg.wasm
+// -rw-r--r-- 1 noor noor 19K mdstats_bg.wasm

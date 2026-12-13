@@ -37,8 +37,8 @@ fn transfer(accts: &mut HashMap<String, u64>, from: &str, to: &str, amount: u64)
 }
 
 fn main() {
-    let mut a = HashMap::from([("kev".to_string(), 20), ("sam".to_string(), 0)]);
-    if let Err(e) = transfer(&mut a, "kev", "sam", 50) {
+    let mut a = HashMap::from([("noor".to_string(), 20), ("sam".to_string(), 0)]);
+    if let Err(e) = transfer(&mut a, "noor", "sam", 50) {
         println!("refused: {e}");
     }
 }

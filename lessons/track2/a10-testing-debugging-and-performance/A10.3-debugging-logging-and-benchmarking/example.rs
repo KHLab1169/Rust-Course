@@ -13,6 +13,6 @@ fn charge(customer: &str, cents: u64) -> Result<u64, String> {
 
 fn main() {
     tracing_subscriber::fmt().with_max_level(tracing::Level::DEBUG).with_target(false).without_time().init();
-    let _ = charge("kev", 1999);
+    let _ = charge("noor", 1999);
     let _ = charge("sam", 0);
 }

@@ -1,5 +1,5 @@
 [package]
-name = "textstats-kev"            # names on crates.io are first come, first served
+name = "textstats-noor"            # names on crates.io are first come, first served
 version = "0.1.0"
 edition = "2024"
 description = "Word and character counts for text."

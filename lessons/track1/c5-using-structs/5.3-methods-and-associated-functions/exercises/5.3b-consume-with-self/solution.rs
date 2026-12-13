@@ -10,7 +10,7 @@ impl Account {
 }
 
 fn main() {
-    let acc = Account { owner: String::from("Kev"), balance: 70 };
+    let acc = Account { owner: String::from("Noor"), balance: 70 };
     let report = acc.into_report();
     println!("{report}");
     // println!("{}", acc.balance); // error: value used after move

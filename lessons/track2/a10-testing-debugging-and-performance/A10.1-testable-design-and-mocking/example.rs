@@ -32,14 +32,14 @@ mod tests {
     #[test]
     fn sends_during_the_day() {
         let spy = SpyMailer::default();
-        assert!(Reminder::new(FixedClock(9), &spy).run("kev"));
-        assert_eq!(spy.sent.borrow()[0].0, "kev");
+        assert!(Reminder::new(FixedClock(9), &spy).run("noor"));
+        assert_eq!(spy.sent.borrow()[0].0, "noor");
     }
 
     #[test]
     fn silent_at_night() {
         let spy = SpyMailer::default();
-        assert!(!Reminder::new(FixedClock(23), &spy).run("kev"));
+        assert!(!Reminder::new(FixedClock(23), &spy).run("noor"));
         assert!(spy.sent.borrow().is_empty());
     }
 }
