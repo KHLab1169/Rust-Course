@@ -17,6 +17,7 @@ course's start.py adds its compile endpoints by subclassing CourseHandler.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import http.server
 import json
 import os
@@ -26,6 +27,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -468,11 +470,33 @@ class VoicePack:
                 path = os.path.join(self.folder, name)
                 if not self.matches(name, sha256):
                     progress["file"] = name
-                    self._download(url, path, sha256, progress)
+                    self._download_with_retries(url, path, sha256, progress)
         except Exception as e:  # report any failure to the page instead of dying silently
             self.error = str(e)[:300]
         finally:
             self.progress = None
+
+    # Seconds to wait before each new attempt when the network fails part-way. A home connection or a
+    # CI runner can drop for a moment; one blip shouldn't cost the learner a 100 MB download.
+    RETRY_DELAYS = (2, 5, 15)
+
+    def _download_with_retries(self, url: str, path: str, sha256: str, progress: dict) -> None:
+        """_download, tried again after a network failure or a server error (5xx, 429).
+
+        A file that doesn't match its fingerprint, or an address that doesn't exist (404), fails at
+        once: trying again wouldn't change the answer."""
+        for delay in (*self.RETRY_DELAYS, None):
+            done_before = progress["done"]
+            try:
+                return self._download(url, path, sha256, progress)
+            except urllib.error.HTTPError as e:
+                if delay is None or not (e.code >= 500 or e.code == 429):
+                    raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException):
+                if delay is None:
+                    raise
+            progress["done"] = done_before  # the failed attempt's bytes were thrown away
+            time.sleep(delay)
 
     def _download(self, url: str, path: str, sha256: str, progress: dict) -> None:
         digest = hashlib.sha256()
