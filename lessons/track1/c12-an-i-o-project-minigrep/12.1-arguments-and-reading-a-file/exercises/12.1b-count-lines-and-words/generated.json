@@ -1,0 +1,8 @@
+{
+  "bug": "use std::env;\nuse std::fs;\n\nfn counts(contents: &str) -> String {\n    format!(\"{} lines, {} words\", contents.split('\\n').count(), contents.split_whitespace().count())\n}\n\nfn main() {\n    let args: Vec<String> = env::args().collect();\n    let file_path = &args[2];\n    let contents = fs::read_to_string(file_path).expect(\"Should have been able to read the file\");\n    println!(\"{}\", counts(&contents));\n    println!(\"{contents}\");\n}\n",
+  "bugLine": 5,
+  "mutants": [
+    "use std::env;\nuse std::fs;\n\nfn counts(contents: &str) -> String {\n    format!(\"{} lines, {} words\", contents.split('\\n').count(), contents.split_whitespace().count())\n}\n\nfn main() {\n    let args: Vec<String> = env::args().collect();\n    let file_path = &args[2];\n    let contents = fs::read_to_string(file_path).expect(\"Should have been able to read the file\");\n    println!(\"{}\", counts(&contents));\n    println!(\"{contents}\");\n}\n",
+    "use std::env;\nuse std::fs;\n\nfn counts(contents: &str) -> String {\n    format!(\"{} lines, {} words\", contents.lines().count(), contents.split(' ').count())\n}\n\nfn main() {\n    let args: Vec<String> = env::args().collect();\n    let file_path = &args[2];\n    let contents = fs::read_to_string(file_path).expect(\"Should have been able to read the file\");\n    println!(\"{}\", counts(&contents));\n    println!(\"{contents}\");\n}\n"
+  ]
+}

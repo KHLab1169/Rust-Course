@@ -1,0 +1,4 @@
+{
+  "bug": "#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    #[should_panic(expected = \"score above 100\")]\n    fn too_high() {\n        Grade::new(101);\n    }\n\n    #[test]\n    #[should_panic(expected = \"score is zero\")]\n    fn zero() {\n        Grade::new(0);\n    }\n\n    #[test]\n    fn valid() {\n        assert_eq!(Grade::new(80).value(), 80);\n    }\n}\n",
+  "bugLine": 18
+}
