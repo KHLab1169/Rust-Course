@@ -1,21 +1,23 @@
 # A tokenizer struct
 
-Create struct Words<'a> { text: &'a str } with a method next_word(&mut self) -> Option<&'a str> that returns the next space-separated word and advances.
+Write next_word for a Words struct that holds a &str: each call returns the next space-separated word and moves past it.
+
+Specification:
+- struct Words<'a> { text: &'a str } is given.
+- next_word(&mut self) -> Option<&'a str> skips spaces, returns the next word and keeps the rest of the text for the next call. It returns None when only spaces, or nothing, is left.
+- The words borrow from the original text, so they stay usable after the Words value is gone.
+
+Examples:
+- For "  borrow  checker rules ", calls return Some("borrow"), Some("checker"), Some("rules"), then None.
+
+Edge cases: an empty text gives None at once; a single word gives that word, then None.
 
 ## Hints
 
-- Trim leading spaces from self.text first; if it is then empty, return None.
-- Find the next space with find(' '); split the text there.
-- The returned word must have lifetime 'a, the text's lifetime, not the lifetime of &mut self.
+- self.text.trim_start() skips the spaces in front.
+- t.find(' ') finds where the word ends; unwrap_or(t.len()) handles the last word.
+- t.split_at(end) gives (word, rest): return the word and store the rest in self.text.
 
 ## Explanation
 
-Writing Option<&'a str> instead of letting elision tie the result to &mut self means callers can keep the words after the Words value changes or goes away. Chapter 13 turns this into a real Iterator.
-
-## Checklist
-
-- Create struct Words<'a> { text: &'a str } with a method next_word(&mut self) -> Option<&'a str> that returns the next space-separated word and advances
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+The return type is Option<&'a str>, not Option<&str> tied to &mut self, so a word borrows from the text, not from the Words value. That's why you can keep the words after the tokenizer is dropped, and call next_word again while still holding earlier words.

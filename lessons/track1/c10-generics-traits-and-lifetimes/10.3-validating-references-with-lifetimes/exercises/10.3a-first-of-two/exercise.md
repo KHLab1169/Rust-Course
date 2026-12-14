@@ -1,21 +1,25 @@
 # First of two
 
-Write fn first_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str that returns a unless it is empty. Then write a main that uses the result after one of the strings is dropped, read the error, and fix it.
+Write first_nonempty(a, b) that returns a unless it's empty, with lifetimes that say the result borrows from the inputs.
+
+Specification:
+- fn first_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str returns a, or b when a is empty.
+- main is written for you and uses the result while both strings are alive.
+
+Examples:
+- first_nonempty("first", "second") returns "first"
+- first_nonempty("", "second") returns "second"
+
+Edge cases: when both are empty, the result is "".
+
+Then try it in main: move the println!("{r}") after the inner block, where inner has been dropped, read the error, and move it back. That part isn't graded.
 
 ## Hints
 
-- The body is if a.is_empty() { b } else { a }.
-- Create one String inside an inner block, call the function there, and print the result after the block.
-- The error is E0597, borrowed value does not live long enough. Print inside the block to fix it.
+- The signature is given; the body is one if: if a.is_empty() { b } else { a }.
+- Both inputs have the lifetime 'a, so the result is only valid while both are.
+- The compiler error you'll see is E0597: inner doesn't live long enough.
 
 ## Explanation
 
-The compiler does not run your code, so it cannot know which branch will be taken; it only knows the result might come from either input. That is exactly what the shared 'a says.
-
-## Checklist
-
-- Write fn first_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str that returns a unless it is empty
-- Then write a main that uses the result after one of the strings is dropped, read the error, and fix it
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+The function could return either input, so the compiler needs to know the result lives no longer than the shorter-lived of the two: that's what giving both the same 'a says. Using r after inner is dropped is exactly the bug lifetimes prevent.

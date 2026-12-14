@@ -2,13 +2,16 @@ trait Score {
     fn score(&self) -> u32;
 }
 
+struct Person {
+    name: &'static str,
+    age: u32,
+}
+
 impl Score for &str {
     fn score(&self) -> u32 {
         self.len() as u32
     }
 }
-
-struct Person { name: &'static str, age: u32 }
 
 impl Score for Person {
     fn score(&self) -> u32 {
@@ -16,6 +19,7 @@ impl Score for Person {
     }
 }
 
+#[allow(clippy::needless_lifetimes)] // the 'a is written out to show the result borrows from items
 fn best<'a, T: Score>(items: &'a [T]) -> Option<&'a T> {
     let mut best: Option<&T> = None;
     for item in items {
