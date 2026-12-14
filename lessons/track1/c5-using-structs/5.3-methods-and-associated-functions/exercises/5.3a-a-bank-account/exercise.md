@@ -1,22 +1,26 @@
 # A bank account
 
-Create an Account struct with owner (String) and balance (i64). Add new(owner: &str) -> Self, deposit(&mut self, amount), withdraw(&mut self, amount) -> bool that refuses to overdraw, and balance(&self).
+Write the methods of an Account: new, deposit, withdraw that refuses to overdraw, and balance.
+
+Specification:
+- Account is defined for you, with owner (String) and balance (i64).
+- Account::new(owner: &str) returns an account for that owner with a balance of 0.
+- deposit(&mut self, amount: i64) adds to the balance.
+- withdraw(&mut self, amount: i64) -> bool takes the money out and returns true, or, if the balance is too small, changes nothing and returns false.
+- balance(&self) -> i64 returns the balance.
+
+Examples:
+- After Account::new("Noor") and deposit(100), withdraw(30) returns true and balance() is 70.
+- Then withdraw(500) returns false and balance() is still 70.
+
+Edge cases: withdrawing the whole balance is allowed: it leaves 0.
 
 ## Hints
 
-- new returns Self { owner: owner.to_string(), balance: 0 }.
-- withdraw checks amount <= self.balance before subtracting.
-- Return true when the withdrawal happens and false otherwise.
+- new is an associated function: it has no self and returns Self { owner: owner.to_string(), balance: 0 }.
+- Methods that change the account take &mut self; balance only reads, so it takes &self.
+- In withdraw, check amount <= self.balance before subtracting anything.
 
 ## Explanation
 
-A method and a field can share a name (balance); acc.balance() calls the method and acc.balance reads the field. Keeping the field private and exposing a method is how Rust does encapsulation, which Chapter 7 makes enforceable with pub.
-
-## Checklist
-
-- Create an Account struct with owner (String) and balance (i64)
-- Add new(owner: &str) -> Self, deposit(&mut self, amount), withdraw(&mut self, amount) -> bool that refuses to overdraw, and balance(&self)
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+The method signatures say what each one may do: &self reads, &mut self changes, and new builds a fresh value. Checking before subtracting keeps a refused withdrawal from changing anything, so the account is never in a half-changed state.
