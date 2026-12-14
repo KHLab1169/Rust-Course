@@ -3,8 +3,13 @@ mod user {
 
     impl Email {
         pub fn parse(s: &str) -> Option<Email> {
-            if s.contains('@') { Some(Email(s.to_string())) } else { None }
+            if s.contains('@') {
+                Some(Email(s.to_string()))
+            } else {
+                None
+            }
         }
+
         pub fn as_str(&self) -> &str {
             &self.0
         }

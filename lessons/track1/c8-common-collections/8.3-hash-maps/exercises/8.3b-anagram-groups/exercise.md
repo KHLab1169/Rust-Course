@@ -1,21 +1,23 @@
 # Anagram groups
 
-Write group_anagrams(words: &[&str]) -> Vec<Vec<String>> that groups words that are anagrams of each other, such as "listen" and "silent".
+Write group_anagrams(words) that groups words that are anagrams of each other, such as "listen" and "silent".
+
+Specification:
+- words is a &[&str]; return a Vec<Vec<String>>, one inner Vec per group.
+- Two words are anagrams when they use the same letters the same number of times, ignoring case.
+- Groups and the words inside them can come in any order.
+
+Examples:
+- group_anagrams(&["listen", "silent", "enlist", "rust", "trust"]) returns three groups: listen, silent and enlist; rust; trust.
+
+Edge cases: an empty list gives no groups; "Listen" and "silent" are in the same group.
 
 ## Hints
 
-- The key for a word is its letters sorted, for example "eilnst".
-- Turn a word into a sorted key with let mut c: Vec<char> = w.chars().collect(); c.sort();
-- Use a HashMap<String, Vec<String>> and return its values.
+- Give each word a key that's the same for all its anagrams: its lowercased letters, sorted.
+- Collect the letters with w.to_lowercase().chars().collect::<Vec<char>>(), sort them, and collect them back into a String.
+- Group with a HashMap<String, Vec<String>> and entry(key).or_default().push(...); into_values() gives the groups.
 
 ## Explanation
 
-Choosing a good key is the whole trick with hash maps. into_values consumes the map and hands you the groups without copying them.
-
-## Checklist
-
-- Write group_anagrams(words: &[&str]) -> Vec<Vec<String>> that groups words that are anagrams of each other, such as "listen" and "silent"
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+Sorting the letters turns "listen", "silent" and "enlist" into the same key, "eilnst", so a HashMap puts them together. The order of into_values() depends on the hashing, which is why the tests sort before comparing.
