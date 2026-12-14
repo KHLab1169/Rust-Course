@@ -1,0 +1,8 @@
+{
+  "bug": "fn saturating(a: u8, b: u8) -> u8 {\n    a.wrapping_add(b)\n}\n\nfn wrapping(a: u8, b: u8) -> u8 {\n    a.saturating_add(b)\n}\n\nfn main() {\n    println!(\"saturating: {}\", saturating(200, 100));\n    println!(\"wrapping: {}\", wrapping(200, 100));\n    println!(\"when it fits: {}\", saturating(200, 50));\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn saturating(a: u8, b: u8) -> u8 {\n    a.wrapping_add(b)\n}\n\nfn wrapping(a: u8, b: u8) -> u8 {\n    a.saturating_add(b)\n}\n\nfn main() {\n    println!(\"saturating: {}\", saturating(200, 100));\n    println!(\"wrapping: {}\", wrapping(200, 100));\n    println!(\"when it fits: {}\", saturating(200, 50));\n}\n",
+    "fn saturating(a: u8, b: u8) -> u8 {\n    a.saturating_add(b)\n}\n\nfn wrapping(a: u8, b: u8) -> u8 {\n    ((a as u16 + b as u16) % 255) as u8 // round again after 255\n}\n\nfn main() {\n    println!(\"saturating: {}\", saturating(200, 100));\n    println!(\"wrapping: {}\", wrapping(200, 100));\n    println!(\"when it fits: {}\", saturating(200, 50));\n}\n"
+  ]
+}

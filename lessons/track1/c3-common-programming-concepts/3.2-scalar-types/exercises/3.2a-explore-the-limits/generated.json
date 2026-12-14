@@ -1,0 +1,8 @@
+{
+  "bug": "fn limits() -> String {\n    format!(\n        \"i8: {} to {}\\nu8: {} to {}\\ni32: {} to {}\\nu64: {} to {}\",\n        i8::MIN,\n        i8::MAX,\n        i8::MIN, // copied from the line above\n        u8::MAX,\n        i32::MIN,\n        i32::MAX,\n        u64::MIN,\n        u64::MAX\n    )\n}\n\nfn main() {\n    println!(\"{}\", limits());\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "fn limits() -> String {\n    format!(\n        \"i8: {} to {}\\nu8: {} to {}\\ni32: {} to {}\\nu64: {} to {}\",\n        i8::MIN,\n        i8::MAX,\n        i8::MIN, // copied from the line above\n        u8::MAX,\n        i32::MIN,\n        i32::MAX,\n        u64::MIN,\n        u64::MAX\n    )\n}\n\nfn main() {\n    println!(\"{}\", limits());\n}\n",
+    "fn limits() -> String {\n    format!(\n        \"i8: {} to {}\\nu8: {} to {}\\ni32: {} to {}\\nu64: {} to {}\",\n        -128,\n        127,\n        0,\n        255,\n        -2147483647,\n        2147483647,\n        0,\n        u64::MAX\n    )\n}\n\nfn main() {\n    println!(\"{}\", limits());\n}\n"
+  ]
+}

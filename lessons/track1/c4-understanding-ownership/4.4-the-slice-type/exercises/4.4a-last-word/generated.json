@@ -1,0 +1,8 @@
+{
+  "bug": "fn last_word(s: &str) -> &str {\n    let mut start = 0;\n    for (i, &byte) in s.as_bytes().iter().enumerate() {\n        if byte == b' ' {\n            start = i;\n        }\n    }\n    &s[start..]\n}\n\nfn main() {\n    println!(\"{}\", last_word(\"the quick brown fox\"));\n    println!(\"{}\", last_word(\"rust\"));\n}\n",
+  "bugLine": 5,
+  "mutants": [
+    "fn last_word(s: &str) -> &str {\n    let mut start = 0;\n    for (i, &byte) in s.as_bytes().iter().enumerate() {\n        if byte == b' ' {\n            start = i;\n        }\n    }\n    &s[start..]\n}\n\nfn main() {\n    println!(\"{}\", last_word(\"the quick brown fox\"));\n    println!(\"{}\", last_word(\"rust\"));\n}\n",
+    "fn last_word(s: &str) -> &str {\n    for (i, &byte) in s.as_bytes().iter().enumerate() {\n        if byte == b' ' {\n            return &s[i + 1..];\n        }\n    }\n    s\n}\n\nfn main() {\n    println!(\"{}\", last_word(\"the quick brown fox\"));\n    println!(\"{}\", last_word(\"rust\"));\n}\n"
+  ]
+}

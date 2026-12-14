@@ -1,0 +1,8 @@
+{
+  "bug": "fn fib(n: u32) -> u64 {\n    let (mut a, mut b) = (0u64, 1u64);\n    for _ in 0..n {\n        let next = a + b;\n        a = b;\n        b = next;\n    }\n    b\n}\n\nfn main() {\n    println!(\"fib(10) = {}\", fib(10));\n    println!(\"fib(50) = {}\", fib(50));\n}\n",
+  "bugLine": 8,
+  "mutants": [
+    "fn fib(n: u32) -> u64 {\n    let (mut a, mut b) = (0u64, 1u64);\n    for _ in 0..n {\n        let next = a + b;\n        a = b;\n        b = next;\n    }\n    b\n}\n\nfn main() {\n    println!(\"fib(10) = {}\", fib(10));\n    println!(\"fib(50) = {}\", fib(50));\n}\n",
+    "fn fib(n: u32) -> u64 {\n    let (mut a, mut b) = (0u32, 1u32);\n    for _ in 0..n {\n        let next = a + b;\n        a = b;\n        b = next;\n    }\n    a as u64\n}\n\nfn main() {\n    println!(\"fib(10) = {}\", fib(10));\n    println!(\"fib(50) = {}\", fib(50));\n}\n"
+  ]
+}

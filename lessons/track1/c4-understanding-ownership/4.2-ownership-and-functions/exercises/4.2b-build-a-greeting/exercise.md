@@ -1,6 +1,16 @@
 # Build a greeting
 
-Write make_greeting(name: String) -> String that returns "Hello, NAME!". Call it twice with different names and print both results.
+Write make_greeting(name) that takes ownership of a name and returns a new greeting String.
+
+Specification:
+- name is a String; return a String in the form "Hello, NAME!".
+- main is written for you: it calls make_greeting twice and prints both results.
+
+Examples:
+- make_greeting(String::from("Ada")) returns "Hello, Ada!"
+- make_greeting(String::from("Linus")) returns "Hello, Linus!"
+
+Edge cases: an empty name gives "Hello, !".
 
 ## Hints
 
@@ -11,11 +21,3 @@ Write make_greeting(name: String) -> String that returns "Hello, NAME!". Call it
 ## Explanation
 
 format! builds a brand new String, so returning it hands ownership to the caller with no copying of the original. The name String is dropped at the end of make_greeting.
-
-## Checklist
-
-- Write make_greeting(name: String) -> String that returns "Hello, NAME!"
-- Call it twice with different names and print both results
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

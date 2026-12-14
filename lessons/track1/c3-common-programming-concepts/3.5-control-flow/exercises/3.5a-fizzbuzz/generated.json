@@ -1,0 +1,6 @@
+{
+  "mutants": [
+    "fn fizzbuzz(n: i32) -> String {\n    if n % 3 == 0 {\n        String::from(\"Fizz\")\n    } else if n % 5 == 0 {\n        String::from(\"Buzz\")\n    } else if n % 15 == 0 {\n        String::from(\"FizzBuzz\")\n    } else {\n        format!(\"{n}\")\n    }\n}\n\nfn main() {\n    for i in 1..=30 {\n        println!(\"{}\", fizzbuzz(i));\n    }\n}\n",
+    "fn fizzbuzz(n: i32) -> String {\n    if n % 15 == 0 {\n        String::from(\"FizzBuzz\")\n    } else if n % 5 == 0 {\n        String::from(\"Fizz\")\n    } else if n % 3 == 0 {\n        String::from(\"Buzz\")\n    } else {\n        format!(\"{n}\")\n    }\n}\n\nfn main() {\n    for i in 1..=30 {\n        println!(\"{}\", fizzbuzz(i));\n    }\n}\n"
+  ]
+}
