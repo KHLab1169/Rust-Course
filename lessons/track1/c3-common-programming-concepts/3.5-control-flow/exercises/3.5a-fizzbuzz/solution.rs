@@ -1,13 +1,17 @@
+fn fizzbuzz(n: i32) -> String {
+    if n % 15 == 0 {
+        String::from("FizzBuzz")
+    } else if n % 3 == 0 {
+        String::from("Fizz")
+    } else if n % 5 == 0 {
+        String::from("Buzz")
+    } else {
+        format!("{n}")
+    }
+}
+
 fn main() {
     for i in 1..=30 {
-        if i % 15 == 0 {
-            println!("FizzBuzz");
-        } else if i % 3 == 0 {
-            println!("Fizz");
-        } else if i % 5 == 0 {
-            println!("Buzz");
-        } else {
-            println!("{i}");
-        }
+        println!("{}", fizzbuzz(i));
     }
 }

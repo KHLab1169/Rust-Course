@@ -1,6 +1,17 @@
 # Fibonacci with loop
 
-Write fib(n: u32) -> u64 that returns the nth Fibonacci number using a loop (fib(0) = 0, fib(1) = 1). Print fib(10) and fib(50).
+Write fib(n) that returns the nth Fibonacci number using a loop.
+
+Specification:
+- n is a u32; return a u64.
+- fib(0) is 0 and fib(1) is 1; every later number is the sum of the two before it.
+- main is written for you: it prints fib(10) and fib(50).
+
+Examples:
+- fib(10) returns 55
+- fib(50) returns 12586269025
+
+Edge cases: fib(0) is 0 and fib(2) is 1.
 
 ## Hints
 
@@ -10,13 +21,4 @@ Write fib(n: u32) -> u64 that returns the nth Fibonacci number using a loop (fib
 
 ## Explanation
 
-u64 matters here, because fib(50) is 12586269025, too big for a u32. The underscore in for _ in 0..n says you do not need the loop counter.
-
-## Checklist
-
-- Write fib(n: u32) -> u64 that returns the nth Fibonacci number using a loop (fib(0) = 0, fib(1) = 1)
-- Print fib(10) and fib(50)
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+u64 matters here, because fib(50) is 12586269025, too big for a u32: adding in u32 would overflow and panic long before the end. The underscore in for _ in 0..n says you do not need the loop counter.

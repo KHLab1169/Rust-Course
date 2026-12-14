@@ -1,20 +1,23 @@
 # Swap a pair
 
-Make the tuple (7, String::from("seven")), destructure it into two variables, and build a new tuple with the two values in the opposite order. Print it with {:?}.
+Write swap(pair) that takes a tuple of a number and its name, destructures it, and returns a new tuple with the two values in the opposite order.
+
+Specification:
+- pair is an (i32, String); return a (String, i32).
+- Destructure the tuple into two variables, then build the new tuple from them.
+
+Examples:
+- swap((7, String::from("seven"))) returns (String::from("seven"), 7)
+- swap((2, String::from("two"))) returns (String::from("two"), 2)
+
+Edge cases: an empty name works too: swap((0, String::new())) returns (String::new(), 0).
 
 ## Hints
 
 - Destructure the tuple with let (n, s) = pair;
 - Build a new tuple with the values the other way round: (s, n).
-- {:?} prints a tuple with its parentheses: ("seven", 7).
+- {:?} prints a tuple with its parentheses, so println!("{:?}", swap(...)) in main shows ("seven", 7).
 
 ## Explanation
 
-Destructuring moves the String out of pair into s, and then into swapped; the number is simply copied. Lesson 3.4 turns steps like these into a function that takes a tuple and returns one.
-
-## Checklist
-
-- Make the tuple (7, String::from("seven")) and destructure it into two variables
-- Build a new tuple with the values in the opposite order and print it with {:?}
-- cargo build shows no warnings
-- You could explain each point out loud to someone else
+Destructuring moves the String out of pair into s, and then into the tuple you return; the number is simply copied. Nothing is cloned: the same text changes places.

@@ -1,6 +1,17 @@
 # Last word
 
-Write last_word(s: &str) -> &str that returns the last word of a sentence. Print it for "the quick brown fox" and with a single word.
+Write last_word(s) that returns the last word of a sentence, as a slice of it.
+
+Specification:
+- s is a &str; return a &str that borrows from it.
+- Words are separated by single spaces.
+- main is written for you: it prints the last word of "the quick brown fox" and of a single word.
+
+Examples:
+- last_word("the quick brown fox") returns "fox"
+- last_word("rust") returns "rust"
+
+Edge cases: last_word("") returns "".
 
 ## Hints
 
@@ -10,13 +21,4 @@ Write last_word(s: &str) -> &str that returns the last word of a sentence. Print
 
 ## Explanation
 
-Slicing by byte index is safe here because a space is a single byte. Slicing in the middle of a multi-byte character such as é panics, which is why Chapter 8 introduces chars().
-
-## Checklist
-
-- Write last_word(s: &str) -> &str that returns the last word of a sentence
-- Test it with "the quick brown fox" and with a single word
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+Slicing by byte index is safe here because a space is a single byte. Remembering i instead of i + 1 keeps the space in the answer: " fox" looks almost right when printed. Slicing in the middle of a multi-byte character such as é panics, which is why Chapter 8 introduces chars().

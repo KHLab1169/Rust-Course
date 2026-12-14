@@ -1,6 +1,15 @@
 # Borrow instead of move
 
-Rewrite calculate_length from the last lesson so it takes &String and returns just the length. Show that the caller can still use the string afterwards.
+Rewrite calculate_length from the last lesson so it borrows the String and returns just the length; the caller keeps the string.
+
+Specification:
+- calculate_length takes a &String and returns its length in bytes as a usize.
+- The caller still owns the String afterwards, so it can keep using it.
+
+Examples:
+- With let s = String::from("borrowing");, calculate_length(&s) returns 9, and s is still "borrowing" afterwards.
+
+Edge cases: an empty String has length 0, and spaces count: "  padded  " is 10.
 
 ## Hints
 
@@ -10,13 +19,4 @@ Rewrite calculate_length from the last lesson so it takes &String and returns ju
 
 ## Explanation
 
-The function borrows the String, reads it and gives it back automatically when it returns. No ownership changes hands, so there is nothing to return.
-
-## Checklist
-
-- Rewrite calculate_length from the last lesson so it takes &String and returns just the length
-- Show that the caller can still use the string afterwards
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+The function borrows the String, reads it and gives it back automatically when it returns. No ownership changes hands, so there is nothing to return but the answer. The style notes suggest &str for the parameter: that's the slices lesson, coming next.
