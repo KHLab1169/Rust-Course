@@ -11,13 +11,21 @@ fn build(commands: &[&str]) -> HashMap<String, Vec<String>> {
     dir
 }
 
-fn main() {
-    let dir = build(&["Add Sally to Engineering", "Add Amir to Sales", "Add Bob to Engineering"]);
-    let mut depts: Vec<_> = dir.keys().collect();
+fn listing(dir: &HashMap<String, Vec<String>>) -> Vec<String> {
+    let mut depts: Vec<&String> = dir.keys().collect();
     depts.sort();
+    let mut lines = Vec::new();
     for d in depts {
         let mut people = dir[d].clone();
         people.sort();
-        println!("{d}: {}", people.join(", "));
+        lines.push(format!("{d}: {}", people.join(", ")));
+    }
+    lines
+}
+
+fn main() {
+    let dir = build(&["Add Sally to Engineering", "Add Amir to Sales", "Add Bob to Engineering"]);
+    for line in listing(&dir) {
+        println!("{line}");
     }
 }
