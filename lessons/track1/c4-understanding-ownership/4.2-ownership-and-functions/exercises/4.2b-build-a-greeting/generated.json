@@ -1,0 +1,8 @@
+{
+  "bug": "fn make_greeting(name: String) -> String {\n    format!(\"Hello, {name}\")\n}\n\nfn main() {\n    let a = make_greeting(String::from(\"Ada\"));\n    let b = make_greeting(String::from(\"Linus\"));\n    println!(\"{a}\\n{b}\");\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn make_greeting(name: String) -> String {\n    format!(\"Hello, {name}\")\n}\n\nfn main() {\n    let a = make_greeting(String::from(\"Ada\"));\n    let b = make_greeting(String::from(\"Linus\"));\n    println!(\"{a}\\n{b}\");\n}\n",
+    "fn make_greeting(name: String) -> String {\n    format!(\"Hello {name}!\")\n}\n\nfn main() {\n    let a = make_greeting(String::from(\"Ada\"));\n    let b = make_greeting(String::from(\"Linus\"));\n    println!(\"{a}\\n{b}\");\n}\n"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "mutants": [
+    "fn shout(s: &mut String) {\n    let _ = s.to_uppercase(); // makes a new String and throws it away\n    s.push('!');\n}\n\nfn main() {\n    let mut text = String::from(\"hello\");\n    shout(&mut text);\n    println!(\"after: {text}\");\n}\n",
+    "fn shout(s: &mut String) {\n    *s = s.to_uppercase();\n}\n\nfn main() {\n    let mut text = String::from(\"hello\");\n    shout(&mut text);\n    println!(\"after: {text}\");\n}\n"
+  ]
+}

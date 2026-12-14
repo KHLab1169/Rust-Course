@@ -1,0 +1,8 @@
+{
+  "bug": "fn calculate_length(s: String) -> (String, usize) {\n    let length = s.len();\n    (String::from(\"ownership\"), length)\n}\n\nfn main() {\n    let s = String::from(\"ownership\");\n    let (s, len) = calculate_length(s);\n    println!(\"'{s}' is {len} bytes long\");\n}\n",
+  "bugLine": 3,
+  "mutants": [
+    "fn calculate_length(s: String) -> (String, usize) {\n    let length = s.len();\n    (String::from(\"ownership\"), length)\n}\n\nfn main() {\n    let s = String::from(\"ownership\");\n    let (s, len) = calculate_length(s);\n    println!(\"'{s}' is {len} bytes long\");\n}\n",
+    "fn calculate_length(s: String) -> (String, usize) {\n    let s = String::from(s.trim()); // tidy it up first\n    let length = s.len();\n    (s, length)\n}\n\nfn main() {\n    let s = String::from(\"ownership\");\n    let (s, len) = calculate_length(s);\n    println!(\"'{s}' is {len} bytes long\");\n}\n"
+  ]
+}
