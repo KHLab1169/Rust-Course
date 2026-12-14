@@ -8,6 +8,7 @@ impl<T> Pair<T> {
     fn new(a: T, b: T) -> Self {
         Pair { a, b }
     }
+
     fn swap(self) -> Self {
         Pair { a: self.b, b: self.a }
     }
@@ -15,7 +16,11 @@ impl<T> Pair<T> {
 
 impl<T: PartialOrd> Pair<T> {
     fn larger(&self) -> &T {
-        if self.a >= self.b { &self.a } else { &self.b }
+        if self.a >= self.b {
+            &self.a
+        } else {
+            &self.b
+        }
     }
 }
 
