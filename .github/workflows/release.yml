@@ -29,7 +29,7 @@ jobs:
           fi
       - name: Keep them as a workflow artifact (runs started by hand)
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: offline-packages
           path: dist/
