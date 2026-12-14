@@ -11,3 +11,10 @@ paths-ignore:
   - index.html
   - py-worker.js
   - lessons/**/wrong
+
+# app.run(debug=True) is what the Flask lessons teach for a server on your own computer, and chapter
+# 15.2 warns never to use it on a public server. Every example runs only on 127.0.0.1, so the
+# "Flask app is run in debug mode" finding would be raised on purpose in lesson after lesson.
+query-filters:
+  - exclude:
+      id: py/flask-debug
