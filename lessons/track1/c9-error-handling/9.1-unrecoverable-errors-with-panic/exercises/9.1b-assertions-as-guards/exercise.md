@@ -1,22 +1,24 @@
 # Assertions as guards
 
-Write fn percentage(part: u32, whole: u32) -> f64 that panics with the message "whole must not be zero" when whole is 0. Call it once with good values and once with 0, and read the panic message and its location.
+Write percentage(part, whole) that panics with a clear message when whole is 0, instead of returning a meaningless number.
+
+Specification:
+- part and whole are u32 values; return part as a percentage of whole, as an f64.
+- When whole is 0, panic with exactly the message "whole must not be zero".
+- main is written for you: it calls it once with good values and once with 0, so you can read the panic message and its location.
+
+Examples:
+- percentage(3, 8) returns 37.5
+- percentage(1, 0) panics with "whole must not be zero"
+
+Edge cases: percentage(0, 5) is 0.0, and percentage(5, 5) is 100.0.
 
 ## Hints
 
-- if whole == 0 { panic!("whole must not be zero"); } stops the program with that message.
-- Convert to f64 before dividing.
-- Run it: the first line prints 37.5%, then the second call panics and names the file and line.
+- Check whole == 0 first, with panic!("whole must not be zero") inside the if.
+- Convert before dividing: part as f64 / whole as f64, then multiply by 100.0.
+- With integers, 3 / 8 is 0, so the answer would always be 0 or 100.
 
 ## Explanation
 
-Panicking is right when a caller breaking the rules is a bug in their code. If a zero could reasonably come from user input, returning a Result (next lesson) would be the better design.
-
-## Checklist
-
-- Write fn percentage(part: u32, whole: u32) -> f64 that panics with a clear message when whole is 0, using assert!
-- Add a test with #[should_panic(expected = "whole must not be zero")]
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+A panic is right here because dividing by zero means the caller has a bug: the function's contract says whole is never 0. The message and the file and line in the panic output tell whoever reads it what went wrong and where. For input from users, a Result is better, as lesson 9.2 shows.

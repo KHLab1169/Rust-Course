@@ -1,0 +1,8 @@
+{
+  "bug": "fn first_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.is_empty() { a } else { b }\n}\n\nfn main() {\n    let outer = String::from(\"outer\");\n    {\n        let inner = String::from(\"\");\n        let r = first_nonempty(&inner, &outer);\n        println!(\"{r}\"); // used while both are alive\n    }\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn first_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.is_empty() { a } else { b }\n}\n\nfn main() {\n    let outer = String::from(\"outer\");\n    {\n        let inner = String::from(\"\");\n        let r = first_nonempty(&inner, &outer);\n        println!(\"{r}\"); // used while both are alive\n    }\n}\n",
+    "fn first_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if b.is_empty() { a } else { b }\n}\n\nfn main() {\n    let outer = String::from(\"outer\");\n    {\n        let inner = String::from(\"\");\n        let r = first_nonempty(&inner, &outer);\n        println!(\"{r}\"); // used while both are alive\n    }\n}\n"
+  ]
+}

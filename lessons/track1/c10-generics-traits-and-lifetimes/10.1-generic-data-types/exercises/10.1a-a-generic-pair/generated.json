@@ -1,0 +1,8 @@
+{
+  "bug": "#[derive(Debug, PartialEq)]\nstruct Pair<T> {\n    a: T,\n    b: T,\n}\n\nimpl<T> Pair<T> {\n    fn new(a: T, b: T) -> Self {\n        Pair { a, b }\n    }\n\n    fn swap(self) -> Self {\n        Pair { a: self.b, b: self.a }\n    }\n}\n\nimpl<T: PartialOrd> Pair<T> {\n    fn larger(&self) -> &T {\n        if self.a <= self.b {\n            &self.a\n        } else {\n            &self.b\n        }\n    }\n}\n\nfn main() {\n    let p = Pair::new(3, 9);\n    println!(\"{} {:?}\", p.larger(), Pair::new(\"x\", \"y\").swap());\n}\n",
+  "bugLine": 19,
+  "mutants": [
+    "#[derive(Debug, PartialEq)]\nstruct Pair<T> {\n    a: T,\n    b: T,\n}\n\nimpl<T> Pair<T> {\n    fn new(a: T, b: T) -> Self {\n        Pair { a, b }\n    }\n\n    fn swap(self) -> Self {\n        Pair { a: self.b, b: self.a }\n    }\n}\n\nimpl<T: PartialOrd> Pair<T> {\n    fn larger(&self) -> &T {\n        if self.a <= self.b {\n            &self.a\n        } else {\n            &self.b\n        }\n    }\n}\n\nfn main() {\n    let p = Pair::new(3, 9);\n    println!(\"{} {:?}\", p.larger(), Pair::new(\"x\", \"y\").swap());\n}\n",
+    "#[derive(Debug, PartialEq)]\nstruct Pair<T> {\n    a: T,\n    b: T,\n}\n\nimpl<T> Pair<T> {\n    fn new(a: T, b: T) -> Self {\n        Pair { a, b }\n    }\n\n    fn swap(self) -> Self {\n        Pair { a: self.a, b: self.b }\n    }\n}\n\nimpl<T: PartialOrd> Pair<T> {\n    fn larger(&self) -> &T {\n        if self.a >= self.b {\n            &self.a\n        } else {\n            &self.b\n        }\n    }\n}\n\nfn main() {\n    let p = Pair::new(3, 9);\n    println!(\"{} {:?}\", p.larger(), Pair::new(\"x\", \"y\").swap());\n}\n"
+  ]
+}

@@ -1,22 +1,24 @@
 # Sum numbers from a file
 
-Write sum_file(path: &str) -> Result<i64, Box<dyn Error>> that reads one integer per line and returns the total. Blank lines are skipped; a bad line is an error.
+Write sum_file(path) that reads one whole number per line from a file and returns the total, passing any problem back to the caller with ?.
+
+Specification:
+- path is a &str; return a Result<i64, Box<dyn Error>>.
+- Blank lines are skipped, and spaces around a number are ignored.
+- A file that can't be read, or a line that isn't a whole number, is an Err.
+- main is written for you: it writes a small file, prints its total and removes it.
+
+Examples:
+- A file containing "10\n20\n\n12\n" gives Ok(42)
+
+Edge cases: a line " 5 " counts as 5; a line "abc" makes the whole result an Err; an empty file gives Ok(0).
 
 ## Hints
 
-- Read the whole file with fs::read_to_string(path)?.
-- Loop over contents.lines(), skip lines where trim() is empty.
-- line.trim().parse::<i64>()? turns a parse error into the Box<dyn Error> automatically.
+- fs::read_to_string(path)? reads the whole file, or returns the error.
+- Loop over contents.lines(), trim each line, and continue when it's empty.
+- line.parse::<i64>()? turns the text into a number, or returns the error; Box<dyn Error> accepts both kinds of error.
 
 ## Explanation
 
-Two different error types (io::Error and ParseIntError) flow through the same ? because both convert into Box<dyn Error>. Track 2's module A4 shows how to make your own error enum when callers need to tell them apart.
-
-## Checklist
-
-- Write sum_file(path: &str) -> Result<i64, Box<dyn Error>> that reads one integer per line and returns the total
-- Blank lines are skipped; a bad line is an error
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+? keeps the function short: each step that can fail either gives its value or returns the error at once. Box<dyn Error> lets one function return both an I/O error and a parse error. Skipping lines that don't parse would hide a broken file, so a bad line is an error.

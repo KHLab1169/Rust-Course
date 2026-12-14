@@ -1,0 +1,6 @@
+{
+  "mutants": [
+    "use std::error::Error;\nuse std::fs;\n\nfn sum_file(path: &str) -> Result<i64, Box<dyn Error>> {\n    let contents = fs::read_to_string(path)?;\n    let mut total = 0;\n    for line in contents.lines() {\n        total += line.trim().parse::<i64>()?;\n    }\n    Ok(total)\n}\n\nfn main() -> Result<(), Box<dyn Error>> {\n    fs::write(\"nums.txt\", \"10\\n20\\n\\n12\\n\")?;\n    println!(\"total = {}\", sum_file(\"nums.txt\")?);\n    fs::remove_file(\"nums.txt\")?;\n    Ok(())\n}\n",
+    "use std::error::Error;\nuse std::fs;\n\nfn sum_file(path: &str) -> Result<i64, Box<dyn Error>> {\n    let contents = fs::read_to_string(path)?;\n    let mut total = 0;\n    for line in contents.lines() {\n        if let Ok(n) = line.trim().parse::<i64>() {\n            total += n;\n        }\n    }\n    Ok(total)\n}\n\nfn main() -> Result<(), Box<dyn Error>> {\n    fs::write(\"nums.txt\", \"10\\n20\\n\\n12\\n\")?;\n    println!(\"total = {}\", sum_file(\"nums.txt\")?);\n    fs::remove_file(\"nums.txt\")?;\n    Ok(())\n}\n"
+  ]
+}

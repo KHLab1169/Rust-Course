@@ -1,0 +1,8 @@
+{
+  "bug": "fn percentage(part: u32, whole: u32) -> f64 {\n    if whole == 0 {\n        return 0.0;\n    }\n    part as f64 / whole as f64 * 100.0\n}\n\nfn main() {\n    println!(\"{:.1}%\", percentage(3, 8));\n    println!(\"{:.1}%\", percentage(1, 0)); // panics: whole must not be zero\n}\n",
+  "bugLine": 3,
+  "mutants": [
+    "fn percentage(part: u32, whole: u32) -> f64 {\n    if whole == 0 {\n        return 0.0;\n    }\n    part as f64 / whole as f64 * 100.0\n}\n\nfn main() {\n    println!(\"{:.1}%\", percentage(3, 8));\n    println!(\"{:.1}%\", percentage(1, 0)); // panics: whole must not be zero\n}\n",
+    "fn percentage(part: u32, whole: u32) -> f64 {\n    if whole == 0 {\n        panic!(\"whole must not be zero\");\n    }\n    (part / whole) as f64 * 100.0\n}\n\nfn main() {\n    println!(\"{:.1}%\", percentage(3, 8));\n    println!(\"{:.1}%\", percentage(1, 0)); // panics: whole must not be zero\n}\n"
+  ]
+}
