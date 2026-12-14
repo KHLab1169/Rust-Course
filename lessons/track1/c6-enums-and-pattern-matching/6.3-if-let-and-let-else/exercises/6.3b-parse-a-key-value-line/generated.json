@@ -1,0 +1,8 @@
+{
+  "bug": "#[allow(clippy::question_mark)] // ? for Option comes in chapter 9; this practises let...else\nfn parse_line(line: &str) -> Option<(String, i32)> {\n    let Some((key, value)) = line.split_once('=') else {\n        return None;\n    };\n    let Ok(n) = value.trim().parse::<i32>() else {\n        return Some((key.trim().to_string(), 0));\n    };\n    Some((key.trim().to_string(), n))\n}\n\nfn main() {\n    println!(\"{:?}\", parse_line(\"timeout = 30\"));\n    println!(\"{:?}\", parse_line(\"no equals sign\"));\n}\n",
+  "bugLine": 7,
+  "mutants": [
+    "#[allow(clippy::question_mark)] // ? for Option comes in chapter 9; this practises let...else\nfn parse_line(line: &str) -> Option<(String, i32)> {\n    let Some((key, value)) = line.split_once('=') else {\n        return None;\n    };\n    let Ok(n) = value.parse::<i32>() else {\n        return None;\n    };\n    Some((key.to_string(), n))\n}\n\nfn main() {\n    println!(\"{:?}\", parse_line(\"timeout = 30\"));\n    println!(\"{:?}\", parse_line(\"no equals sign\"));\n}\n",
+    "#[allow(clippy::question_mark)] // ? for Option comes in chapter 9; this practises let...else\nfn parse_line(line: &str) -> Option<(String, i32)> {\n    let Some((key, value)) = line.split_once('=') else {\n        return None;\n    };\n    let Ok(n) = value.trim().parse::<i32>() else {\n        return Some((key.trim().to_string(), 0));\n    };\n    Some((key.trim().to_string(), n))\n}\n\nfn main() {\n    println!(\"{:?}\", parse_line(\"timeout = 30\"));\n    println!(\"{:?}\", parse_line(\"no equals sign\"));\n}\n"
+  ]
+}

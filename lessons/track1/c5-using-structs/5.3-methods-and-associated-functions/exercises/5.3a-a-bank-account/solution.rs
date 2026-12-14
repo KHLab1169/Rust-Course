@@ -7,9 +7,11 @@ impl Account {
     fn new(owner: &str) -> Self {
         Self { owner: owner.to_string(), balance: 0 }
     }
+
     fn deposit(&mut self, amount: i64) {
         self.balance += amount;
     }
+
     fn withdraw(&mut self, amount: i64) -> bool {
         if amount <= self.balance {
             self.balance -= amount;
@@ -18,6 +20,7 @@ impl Account {
             false
         }
     }
+
     fn balance(&self) -> i64 {
         self.balance
     }

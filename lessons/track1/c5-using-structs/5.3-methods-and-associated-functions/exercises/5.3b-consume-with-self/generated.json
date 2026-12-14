@@ -1,0 +1,8 @@
+{
+  "bug": "struct Account {\n    owner: String,\n    balance: i64,\n}\n\nimpl Account {\n    fn into_report(self) -> String {\n        format!(\"{} {}\", self.owner, self.balance)\n    }\n}\n\nfn main() {\n    let acc = Account { owner: String::from(\"Noor\"), balance: 70 };\n    let report = acc.into_report();\n    println!(\"{report}\");\n}\n",
+  "bugLine": 8,
+  "mutants": [
+    "struct Account {\n    owner: String,\n    balance: i64,\n}\n\nimpl Account {\n    fn into_report(self) -> String {\n        format!(\"{} {}\", self.owner, self.balance)\n    }\n}\n\nfn main() {\n    let acc = Account { owner: String::from(\"Noor\"), balance: 70 };\n    let report = acc.into_report();\n    println!(\"{report}\");\n}\n",
+    "struct Account {\n    owner: String,\n    balance: i64,\n}\n\nimpl Account {\n    fn into_report(self) -> String {\n        format!(\"{}: {}\", self.balance, self.owner)\n    }\n}\n\nfn main() {\n    let acc = Account { owner: String::from(\"Noor\"), balance: 70 };\n    let report = acc.into_report();\n    println!(\"{report}\");\n}\n"
+  ]
+}
