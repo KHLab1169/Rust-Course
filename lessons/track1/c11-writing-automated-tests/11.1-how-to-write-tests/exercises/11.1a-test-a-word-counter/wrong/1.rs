@@ -1,0 +1,14 @@
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normal_text() {
+        assert_eq!(word_count("the quick brown fox"), 4, "four plain words");
+    }
+
+    #[test]
+    fn extra_spaces() {
+        assert_eq!(word_count("  a   b "), 2, "extra spaces should not add words");
+    }
+}

@@ -15,6 +15,7 @@ pub fn count(query: &str, contents: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn counts_matching_lines() {
         let text = "a cat\na dog\nanother cat";

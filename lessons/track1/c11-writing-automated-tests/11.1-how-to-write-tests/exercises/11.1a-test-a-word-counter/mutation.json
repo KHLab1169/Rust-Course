@@ -1,0 +1,21 @@
+{
+  "impl": "pub fn word_count(s: &str) -> usize {\n    s.split_whitespace().count()\n}\n",
+  "mutants": [
+    {
+      "desc": "counts lines, not words",
+      "code": "pub fn word_count(s: &str) -> usize {\n    s.lines().count()\n}\n"
+    },
+    {
+      "desc": "breaks at every single space",
+      "code": "pub fn word_count(s: &str) -> usize {\n    s.split(' ').count()\n}\n"
+    },
+    {
+      "desc": "says an empty string has one word",
+      "code": "pub fn word_count(s: &str) -> usize {\n    s.split_whitespace().count().max(1)\n}\n"
+    },
+    {
+      "desc": "only spaces separate words, not newlines",
+      "code": "pub fn word_count(s: &str) -> usize {\n    s.split(' ').filter(|w| !w.is_empty()).count()\n}\n"
+    }
+  ]
+}

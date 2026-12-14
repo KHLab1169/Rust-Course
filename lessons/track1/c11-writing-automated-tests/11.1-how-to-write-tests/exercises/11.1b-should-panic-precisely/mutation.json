@@ -1,0 +1,21 @@
+{
+  "impl": "pub struct Grade(u8);\n\nimpl Grade {\n    pub fn new(score: u8) -> Grade {\n        if score > 100 {\n            panic!(\"score above 100: {score}\");\n        }\n        if score == 0 {\n            panic!(\"score is zero\");\n        }\n        Grade(score)\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n}\n",
+  "mutants": [
+    {
+      "desc": "lets a score of zero through",
+      "code": "pub struct Grade(u8);\n\nimpl Grade {\n    pub fn new(score: u8) -> Grade {\n        if score > 100 {\n            panic!(\"score above 100: {score}\");\n        }\n        Grade(score)\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n}\n"
+    },
+    {
+      "desc": "zero gets the high-score message",
+      "code": "pub struct Grade(u8);\n\nimpl Grade {\n    pub fn new(score: u8) -> Grade {\n        if score > 100 || score == 0 {\n            panic!(\"score above 100: {score}\");\n        }\n        Grade(score)\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n}\n"
+    },
+    {
+      "desc": "high scores get a different message",
+      "code": "pub struct Grade(u8);\n\nimpl Grade {\n    pub fn new(score: u8) -> Grade {\n        if score > 100 {\n            panic!(\"score too high: {score}\");\n        }\n        if score == 0 {\n            panic!(\"score is zero\");\n        }\n        Grade(score)\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n}\n"
+    },
+    {
+      "desc": "rejects a score of exactly 100",
+      "code": "pub struct Grade(u8);\n\nimpl Grade {\n    pub fn new(score: u8) -> Grade {\n        if score >= 100 {\n            panic!(\"score above 100: {score}\");\n        }\n        if score == 0 {\n            panic!(\"score is zero\");\n        }\n        Grade(score)\n    }\n\n    pub fn value(&self) -> u8 {\n        self.0\n    }\n}\n"
+    }
+  ]
+}

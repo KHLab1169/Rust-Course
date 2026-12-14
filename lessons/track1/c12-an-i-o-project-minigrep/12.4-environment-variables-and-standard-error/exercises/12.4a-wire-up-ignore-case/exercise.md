@@ -1,21 +1,25 @@
-# Wire up IGNORE_CASE
+# Wire up ignore_case
 
-Add an ignore_case bool to Config, fill it from the environment in build, and choose between search and search_case_insensitive in run. Switch every error message in main to eprintln!.
+Fill in the case-insensitive version of minigrep: build reads IGNORE_CASE from the environment, matching_lines picks the right search, and main reports errors on standard error.
+
+Specification:
+- Config has an ignore_case field. Config::build(args) returns Err("not enough arguments") with fewer than three arguments; otherwise query and file_path come from args[1] and args[2], and ignore_case is true when the IGNORE_CASE variable is set at all.
+- search is written for you. search_case_insensitive(query, contents) returns the lines that contain query, ignoring case.
+- matching_lines(config, contents) uses search_case_insensitive when config.ignore_case is true, and search otherwise; run, written for you, prints its result.
+- In main, change both error messages from println! to eprintln!.
+
+Examples:
+- With IGNORE_CASE unset, Config::build for ["minigrep", "to", "poem.txt"] gives ignore_case false; set, true.
+- search_case_insensitive("rUsT", "Rust:\nTrust me.") returns vec!["Rust:", "Trust me."]
+
+Edge cases: with ignore_case false, matching_lines for "rUsT" finds nothing in that text.
 
 ## Hints
 
-- In build, add ignore_case env::var("IGNORE_CASE").is_ok() to the struct literal.
-- In run: let results = if config.ignore_case { search_case_insensitive(...) } else { search(...) };
-- Test with cargo run -- to poem.txt > output.txt and make sure errors still appear on screen.
+- env::var("IGNORE_CASE").is_ok() is true when the variable is set, to anything.
+- In search_case_insensitive, lowercase the query once, and each line as you check it.
+- matching_lines is one if: if config.ignore_case { ... } else { ... }.
 
 ## Explanation
 
-Reading the environment in build keeps run pure and testable; tests can construct a Config with ignore_case set either way without touching real environment variables, which would be shared between parallel tests.
-
-## Checklist
-
-- Add an ignore_case bool to Config, fill it from the environment in build, and choose between search and search_case_insensitive in run
-- Switch every error message in main to eprintln!
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+Error messages on standard error stay on the screen when the output is redirected to a file: cargo run -- to poem.txt > output.txt saves only the matches. Keeping the choice of search in matching_lines, not in run, means it can be tested without reading a file.

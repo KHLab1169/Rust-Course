@@ -8,9 +8,17 @@ pub fn search_numbered<'a>(query: &str, contents: &'a str) -> Vec<(usize, &'a st
     results
 }
 
+fn main() {
+    let text = "one\ntwo\nthree two";
+    for (n, line) in search_numbered("two", text) {
+        println!("{n} {line}");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn numbers_from_one() {
         let text = "one\ntwo\nthree two";

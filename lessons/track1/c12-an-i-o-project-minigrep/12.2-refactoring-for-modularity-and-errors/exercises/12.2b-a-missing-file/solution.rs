@@ -22,6 +22,7 @@ pub fn run(config: Config) -> Result<(), Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn names_the_file() {
         let cfg = Config { query: "x".into(), file_path: "no_such_file.txt".into() };
