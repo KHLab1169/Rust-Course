@@ -1,20 +1,24 @@
 # Only the errors
 
-Given an array of Option<&str> results, use if let to print only the values that are Some, and count how many were None.
+Write report(results) that goes through a list of results with if let, listing the values that are there and counting the ones that are missing.
+
+Specification:
+- results is a &[Option<&str>]; return a String.
+- For each Some(v), add a line "got v"; after the loop, add a last line "N missing" with the number of None values.
+- Lines end with \n, except the last one.
+- main is written for you: it prints the report.
+
+Examples:
+- For [Some("ok"), None, Some("done"), None, None], report returns "got ok\ngot done\n3 missing".
+
+Edge cases: an empty list gives "0 missing", and a list with no None ends with "0 missing".
 
 ## Hints
 
-- Loop with for r in results.
-- if let Some(v) = r { println!(...) } else { missing += 1 }
-- Print the count after the loop.
+- Loop with for r in results, then if let Some(v) = r { ... } else { ... }.
+- Keep a String with String::new() and add to it with out.push_str(&format!("got {v}\n")).
+- Count the None values with a counter in the else branch, and add the last line after the loop.
 
 ## Explanation
 
-if let with else is equivalent to a two-arm match. Use it when one case is interesting and the other is a simple fallback.
-
-## Checklist
-
-- Given an array of Option<&str> results, use if let to print only the values that are Some, and count how many were None
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+if let is a match with one arm you care about, and else covers the rest: here, the else is where the missing ones are counted. Returning the text instead of printing it is what lets the tests check it; main prints the same thing.

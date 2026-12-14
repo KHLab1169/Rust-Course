@@ -1,0 +1,8 @@
+{
+  "bug": "use std::f64::consts::PI;\n\nenum Shape {\n    Circle(f64),\n    Rectangle(f64, f64),\n    Triangle(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        match self {\n            Shape::Circle(r) => PI * r * r,\n            Shape::Rectangle(w, h) => w * h,\n            Shape::Triangle(b, h) => b * h,\n        }\n    }\n}\n\nfn main() {\n    let shapes = [Shape::Circle(1.0), Shape::Rectangle(2.0, 3.0), Shape::Triangle(4.0, 5.0)];\n    for s in &shapes {\n        println!(\"{:.2}\", s.area());\n    }\n}\n",
+  "bugLine": 14,
+  "mutants": [
+    "use std::f64::consts::PI;\n\nenum Shape {\n    Circle(f64),\n    Rectangle(f64, f64),\n    Triangle(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        match self {\n            Shape::Circle(r) => PI * r * r,\n            Shape::Rectangle(w, h) => w * h,\n            Shape::Triangle(b, h) => b * h,\n        }\n    }\n}\n\nfn main() {\n    let shapes = [Shape::Circle(1.0), Shape::Rectangle(2.0, 3.0), Shape::Triangle(4.0, 5.0)];\n    for s in &shapes {\n        println!(\"{:.2}\", s.area());\n    }\n}\n",
+    "use std::f64::consts::PI;\n\nenum Shape {\n    Circle(f64),\n    Rectangle(f64, f64),\n    Triangle(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        match self {\n            Shape::Circle(r) => 2.0 * PI * r,\n            Shape::Rectangle(w, h) => w * h,\n            Shape::Triangle(b, h) => b * h / 2.0,\n        }\n    }\n}\n\nfn main() {\n    let shapes = [Shape::Circle(1.0), Shape::Rectangle(2.0, 3.0), Shape::Triangle(4.0, 5.0)];\n    for s in &shapes {\n        println!(\"{:.2}\", s.area());\n    }\n}\n"
+  ]
+}

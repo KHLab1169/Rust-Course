@@ -1,22 +1,24 @@
 # Shapes
 
-Create an enum Shape with Circle(f64) for the radius, Rectangle(f64, f64) and Triangle(f64, f64) for base and height. Add an area(&self) method and print the area of one of each.
+Write the area(&self) method for a Shape enum with circles, rectangles and triangles; main prints the area of one of each.
+
+Specification:
+- Shape is defined for you: Circle(f64) holds the radius, Rectangle(f64, f64) the width and height, and Triangle(f64, f64) the base and height.
+- area returns the area as an f64.
+
+Examples:
+- Shape::Rectangle(2.0, 3.0).area() returns 6.0
+- Shape::Triangle(4.0, 5.0).area() returns 10.0
+- Shape::Circle(1.0).area() returns PI, about 3.14159
+
+Edge cases: a circle of radius 0.0 has area 0.0.
 
 ## Hints
 
-- Inside area, match self and handle each variant.
-- A circle's area is std::f64::consts::PI * r * r.
-- A triangle's area is base * height / 2.0.
+- match self with one arm per variant, binding the numbers: Shape::Circle(r) => ...
+- The starter already brings PI into scope with use std::f64::consts::PI.
+- A triangle is half its base times its height.
 
 ## Explanation
 
-If you add a new variant later, every match on Shape stops compiling until you handle it. That compiler-enforced completeness is one of the main reasons Rust programmers model their data with enums.
-
-## Checklist
-
-- Create an enum Shape with Circle(f64) for the radius, Rectangle(f64, f64) and Triangle(f64, f64) for base and height
-- Add an area(&self) method and print the area of one of each
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+match on an enum must cover every variant, so adding a Square later would make the compiler point at area until it handles it. Inside the arms, r, w, h and b are references to the numbers in the shape, and arithmetic on them works as on plain numbers.

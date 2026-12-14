@@ -1,0 +1,8 @@
+{
+  "bug": "struct Rectangle {\n    width: u32,\n    height: u32,\n}\n\nfn perimeter(r: &Rectangle) -> u32 {\n    r.width + r.height\n}\n\nfn is_square(r: &Rectangle) -> bool {\n    r.width == r.height\n}\n\nfn main() {\n    for r in [Rectangle { width: 10, height: 10 }, Rectangle { width: 3, height: 7 }] {\n        println!(\"{}x{}: perimeter {}, square {}\", r.width, r.height, perimeter(&r), is_square(&r));\n    }\n}\n",
+  "bugLine": 7,
+  "mutants": [
+    "struct Rectangle {\n    width: u32,\n    height: u32,\n}\n\nfn perimeter(r: &Rectangle) -> u32 {\n    r.width + r.height\n}\n\nfn is_square(r: &Rectangle) -> bool {\n    r.width == r.height\n}\n\nfn main() {\n    for r in [Rectangle { width: 10, height: 10 }, Rectangle { width: 3, height: 7 }] {\n        println!(\"{}x{}: perimeter {}, square {}\", r.width, r.height, perimeter(&r), is_square(&r));\n    }\n}\n",
+    "struct Rectangle {\n    width: u32,\n    height: u32,\n}\n\nfn perimeter(r: &Rectangle) -> u32 {\n    2 * (r.width + r.height)\n}\n\nfn is_square(r: &Rectangle) -> bool {\n    r.width >= r.height\n}\n\nfn main() {\n    for r in [Rectangle { width: 10, height: 10 }, Rectangle { width: 3, height: 7 }] {\n        println!(\"{}x{}: perimeter {}, square {}\", r.width, r.height, perimeter(&r), is_square(&r));\n    }\n}\n"
+  ]
+}
