@@ -1,21 +1,26 @@
 # Pig Latin
 
-Write pig_latin(word: &str) -> String: words starting with a consonant move the first letter to the end and add "ay" (first becomes irst-fay); words starting with a vowel add "-hay" (apple becomes apple-hay).
+Write pig_latin(word) that turns one word into Pig Latin.
+
+Specification:
+- word is a &str; return a String.
+- A word starting with a vowel (a, e, i, o or u, in either case) gets "-hay" added: apple becomes apple-hay.
+- Any other word moves its first letter to the end, after a dash, and adds "ay": first becomes irst-fay.
+- The first letter may take more than one byte, like é.
+
+Examples:
+- pig_latin("first") returns "irst-fay"
+- pig_latin("apple") returns "apple-hay"
+- pig_latin("Apple") returns "Apple-hay"
+
+Edge cases: pig_latin("élan") returns "lan-éay" (é isn't in the vowel list), and pig_latin("") returns "".
 
 ## Hints
 
-- Get the first char with word.chars().next().
-- Check vowels with matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u').
-- &word[c.len_utf8()..] is the rest of the word, safely, even for accented letters.
+- word.chars().next() gives the first letter as an Option<char>; let...else handles the empty word.
+- c.to_ascii_lowercase() lets one check cover upper and lower case.
+- &word[c.len_utf8()..] is the rest of the word: c.len_utf8() is how many bytes the first letter takes.
 
 ## Explanation
 
-Using c.len_utf8() instead of 1 is what keeps "élan" from panicking, because é is two bytes. This is the book's own suggested exercise for the chapter.
-
-## Checklist
-
-- Write pig_latin(word: &str) -> String: words starting with a consonant move the first letter to the end and add "ay" (first becomes irst-fay); words starting with a vowel add "-hay" (apple becomes apple-hay)
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+Slicing with &word[1..] works for "first" but panics for "élan", because é takes two bytes and index 1 is in the middle of it. chars() and len_utf8() work in letters, not bytes, which is what lesson 8.2 is about.

@@ -4,10 +4,10 @@ fn median(v: &mut [i32]) -> Option<f64> {
     }
     v.sort();
     let mid = v.len() / 2;
-    if v.len() % 2 == 0 {
-        Some((v[mid - 1] + v[mid]) as f64 / 2.0)
-    } else {
+    if v.len() % 2 == 1 {
         Some(v[mid] as f64)
+    } else {
+        Some((v[mid - 1] + v[mid]) as f64 / 2.0)
     }
 }
 

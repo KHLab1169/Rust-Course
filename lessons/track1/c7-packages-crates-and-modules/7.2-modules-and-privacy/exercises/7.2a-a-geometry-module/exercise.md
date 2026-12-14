@@ -1,21 +1,26 @@
 # A geometry module
 
-In one file, create mod geometry with pub fn circle_area(r: f64) -> f64 and a private helper square(x: f64) -> f64 that circle_area uses. Call circle_area from main and show that square cannot be called from main.
+Fill in mod geometry: a public circle_area(r) that uses a private helper square(x).
+
+Specification:
+- The module is laid out for you. square(x: f64) -> f64 returns x times x, and stays private: no pub.
+- circle_area(r: f64) -> f64 is public and returns PI times the square of r, using square.
+- main is written for you: it calls geometry::circle_area(2.0).
+
+Examples:
+- geometry::circle_area(1.0) returns PI, about 3.14159
+- geometry::circle_area(2.0) returns about 12.566
+
+Edge cases: circle_area(0.0) is 0.0.
+
+Then try calling geometry::square(3.0) from main and read the error. That part isn't graded.
 
 ## Hints
 
-- Items inside a module can use each other without pub.
-- From main, the path is geometry::circle_area(2.0).
-- Calling geometry::square from main gives error E0603, function is private.
+- Items in a module are private unless marked pub; code inside the module can still use them.
+- circle_area is one line: PI * square(r).
+- The module already brings PI into scope with use std::f64::consts::PI.
 
 ## Explanation
 
-Privacy is how a module hides its implementation details. You can change or remove square later without breaking any code outside geometry.
-
-## Checklist
-
-- In one file, create mod geometry with pub fn circle_area(r: f64) -> f64 and a private helper square(x: f64) -> f64 that circle_area uses
-- Call circle_area from main and show that square cannot be called from main
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+Privacy lets a module keep helpers to itself: square is an implementation detail, and nothing outside geometry can come to depend on it. Calling it from main gives error E0603, "function square is private".

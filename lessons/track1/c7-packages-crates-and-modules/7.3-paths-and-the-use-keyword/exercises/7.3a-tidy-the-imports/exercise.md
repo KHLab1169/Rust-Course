@@ -1,21 +1,23 @@
 # Tidy the imports
 
-Rewrite these four lines as one use statement with nested paths: use std::collections::HashMap; use std::collections::HashSet; use std::collections::BTreeMap; use std::io;. Use all four names in main so nothing is unused.
+Rewrite the four use lines at the top of the starter as one use statement with nested paths. main uses all four names, so nothing is unused.
+
+Specification:
+- The starter imports HashMap, HashSet and BTreeMap from std::collections, and io from std, on four lines.
+- Replace them with a single use std::{...}; statement that nests collections::{...} inside it.
+- Don't change main.
+
+Examples:
+- use std::{fmt, io::{self, Write}}; imports fmt, io and io::Write in one statement: the same idea with other names.
+
+Edge cases: a glob such as use std::collections::*; also compiles, but it imports everything and hides where each name comes from: list the names.
 
 ## Hints
 
-- Nested paths share a common prefix: use std::{...};
-- Inside the braces you can nest again, collections::{HashMap, HashSet, BTreeMap}.
-- io can sit in the same braces as collections.
+- Shared beginnings go outside the braces: std:: is shared by all four.
+- Inside, collections::{BTreeMap, HashMap, HashSet} groups the three collections.
+- cargo fmt sorts the names inside the braces for you.
 
 ## Explanation
 
-cargo fmt keeps imports like this neatly sorted. Glob imports (use std::collections::*) are shorter but make it harder to see where a name came from, so they are mostly used in tests and preludes.
-
-## Checklist
-
-- Rewrite these four lines as one use statement with nested paths: use std::collections::HashMap; use std::collections::HashSet; use std::collections::BTreeMap; use std::io;
-- Use all four names in main so nothing is unused
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+Nested paths say the same thing in less space, and keep related imports together, so a reader sees at a glance that everything comes from std. rustfmt spreads a long one over several lines, which is fine: it's still one statement.
