@@ -1,0 +1,8 @@
+{
+  "bug": "fn pig_latin(word: &str) -> String {\n    let Some(c) = word.chars().next() else {\n        return String::new();\n    };\n    if matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u') {\n        format!(\"{word}-hay\")\n    } else {\n        let rest = &word[1..];\n        format!(\"{rest}-{c}ay\")\n    }\n}\n\nfn main() {\n    for w in [\"first\", \"apple\", \"élan\"] {\n        println!(\"{w} -> {}\", pig_latin(w));\n    }\n}\n",
+  "bugLine": 8,
+  "mutants": [
+    "fn pig_latin(word: &str) -> String {\n    let Some(c) = word.chars().next() else {\n        return String::new();\n    };\n    if matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u') {\n        format!(\"{word}-hay\")\n    } else {\n        let rest = &word[1..];\n        format!(\"{rest}-{c}ay\")\n    }\n}\n\nfn main() {\n    for w in [\"first\", \"apple\", \"élan\"] {\n        println!(\"{w} -> {}\", pig_latin(w));\n    }\n}\n",
+    "fn pig_latin(word: &str) -> String {\n    let Some(c) = word.chars().next() else {\n        return String::new();\n    };\n    if matches!(c, 'a' | 'e' | 'i' | 'o' | 'u') {\n        format!(\"{word}-hay\")\n    } else {\n        let rest = &word[c.len_utf8()..];\n        format!(\"{rest}-{c}ay\")\n    }\n}\n\nfn main() {\n    for w in [\"first\", \"apple\", \"élan\"] {\n        println!(\"{w} -> {}\", pig_latin(w));\n    }\n}\n"
+  ]
+}
