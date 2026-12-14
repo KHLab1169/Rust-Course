@@ -481,7 +481,7 @@ class VoicePack:
     RETRY_DELAYS = (2, 5, 15)
 
     def _download_with_retries(self, url: str, path: str, sha256: str, progress: dict) -> None:
-        """_download, tried again after a network failure or a server error (5xx, 429).
+        """_download, tried again after a network failure, a cut-off transfer or a server error (5xx, 429).
 
         A file that doesn't match its fingerprint, or an address that doesn't exist (404), fails at
         once: trying again wouldn't change the answer."""
@@ -492,7 +492,7 @@ class VoicePack:
             except urllib.error.HTTPError as e:
                 if delay is None or not (e.code >= 500 or e.code == 429):
                     raise
-            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException):
+            except (OSError, http.client.HTTPException):  # URLError, timeouts, resets, TLS errors
                 if delay is None:
                     raise
             progress["done"] = done_before  # the failed attempt's bytes were thrown away
@@ -503,10 +503,18 @@ class VoicePack:
         tmp = path + ".part"
         try:
             with urllib.request.urlopen(url, timeout=60) as reply, open(tmp, "wb") as out:
+                expected = int(reply.headers.get("Content-Length") or -1)
+                received = 0
                 while chunk := reply.read(256 * 1024):
                     digest.update(chunk)
                     out.write(chunk)
+                    received += len(chunk)
                     progress["done"] += len(chunk)
+            # A server that closes the connection early just ends the reply: read() returns what came,
+            # without an error. Without this check the short file would fail as a wrong fingerprint,
+            # which isn't tried again.
+            if 0 <= received < expected:
+                raise http.client.IncompleteRead(b"", expected - received)
             if digest.hexdigest() != sha256:
                 raise ValueError(f"{os.path.basename(path)} didn't match its fingerprint, so it was not used")
             os.replace(tmp, path)
