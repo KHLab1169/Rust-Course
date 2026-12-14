@@ -1,0 +1,8 @@
+{
+  "bug": "fn find_age(name: &str) -> Option<u32> {\n    match name {\n        \"ada\" => Some(36),\n        \"grace\" => Some(85),\n        \"linus\" => Some(56),\n        _ => Some(0),\n    }\n}\n\nfn main() {\n    println!(\"{:?}\", find_age(\"grace\"));\n    println!(\"{:?}\", find_age(\"nobody\"));\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "fn find_age(name: &str) -> Option<u32> {\n    match name {\n        \"ada\" => Some(36),\n        \"grace\" => Some(85),\n        \"linus\" => Some(56),\n        _ => Some(0),\n    }\n}\n\nfn main() {\n    println!(\"{:?}\", find_age(\"grace\"));\n    println!(\"{:?}\", find_age(\"nobody\"));\n}\n",
+    "fn find_age(name: &str) -> Option<u32> {\n    match name {\n        \"ada\" => Some(36),\n        \"grace\" => Some(56),\n        \"linus\" => Some(85),\n        _ => None,\n    }\n}\n\nfn main() {\n    println!(\"{:?}\", find_age(\"grace\"));\n    println!(\"{:?}\", find_age(\"nobody\"));\n}\n"
+  ]
+}

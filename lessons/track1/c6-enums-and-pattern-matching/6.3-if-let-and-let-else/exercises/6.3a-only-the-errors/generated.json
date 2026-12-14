@@ -1,0 +1,8 @@
+{
+  "bug": "fn report(results: &[Option<&str>]) -> String {\n    let mut out = String::new();\n    let mut missing = 0;\n    for r in results {\n        if let Some(v) = r {\n            out.push_str(&format!(\"got {v}\\n\"));\n        } else {\n            missing = 1;\n        }\n    }\n    out.push_str(&format!(\"{missing} missing\"));\n    out\n}\n\nfn main() {\n    let results = [Some(\"ok\"), None, Some(\"done\"), None, None];\n    println!(\"{}\", report(&results));\n}\n",
+  "bugLine": 8,
+  "mutants": [
+    "fn report(results: &[Option<&str>]) -> String {\n    let mut out = String::new();\n    let mut missing = 0;\n    for r in results {\n        if let Some(v) = r {\n            missing += 1;\n        } else {\n            out.push_str(\"got nothing\\n\");\n        }\n    }\n    out.push_str(&format!(\"{missing} missing\"));\n    out\n}\n\nfn main() {\n    let results = [Some(\"ok\"), None, Some(\"done\"), None, None];\n    println!(\"{}\", report(&results));\n}\n",
+    "fn report(results: &[Option<&str>]) -> String {\n    let mut out = String::new();\n    let mut missing = 0;\n    for r in results {\n        if let Some(v) = r {\n            out.push_str(&format!(\"got {v}\\n\"));\n        } else {\n            missing = 1;\n        }\n    }\n    out.push_str(&format!(\"{missing} missing\"));\n    out\n}\n\nfn main() {\n    let results = [Some(\"ok\"), None, Some(\"done\"), None, None];\n    println!(\"{}\", report(&results));\n}\n"
+  ]
+}

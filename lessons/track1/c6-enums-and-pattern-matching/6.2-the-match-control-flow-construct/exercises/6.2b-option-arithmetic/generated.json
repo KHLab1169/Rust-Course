@@ -1,0 +1,8 @@
+{
+  "bug": "fn divide(a: i32, b: i32) -> Option<i32> {\n    if a == 0 { None } else { Some(a / b) }\n}\n\nfn describe(r: Option<i32>) -> String {\n    match r {\n        Some(n) => format!(\"result {n}\"),\n        None => String::from(\"cannot divide by zero\"),\n    }\n}\n\nfn main() {\n    println!(\"{}\", describe(divide(10, 2)));\n    println!(\"{}\", describe(divide(1, 0)));\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn divide(a: i32, b: i32) -> Option<i32> {\n    if a == 0 { None } else { Some(a / b) }\n}\n\nfn describe(r: Option<i32>) -> String {\n    match r {\n        Some(n) => format!(\"result {n}\"),\n        None => String::from(\"cannot divide by zero\"),\n    }\n}\n\nfn main() {\n    println!(\"{}\", describe(divide(10, 2)));\n    println!(\"{}\", describe(divide(1, 0)));\n}\n",
+    "fn divide(a: i32, b: i32) -> Option<i32> {\n    if b == 0 { None } else { Some(a / b) }\n}\n\nfn describe(r: Option<i32>) -> String {\n    match r {\n        Some(n) => format!(\"result: {n}\"),\n        None => String::from(\"cannot divide by zero\"),\n    }\n}\n\nfn main() {\n    println!(\"{}\", describe(divide(10, 2)));\n    println!(\"{}\", describe(divide(1, 0)));\n}\n"
+  ]
+}
