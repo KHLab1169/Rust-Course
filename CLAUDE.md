@@ -35,6 +35,7 @@ uv run python -m tools.check_all                  # every model answer passes, e
 uv run python -m tools.dep_audit index.html py    # rs for the Rust course: nothing used before it is taught
 uv run python -m unittest discover -s tests
 uv run ruff format . && uv run ruff check . && npx prettier --check .
+npx eslint . && uv run mypy                         # CI also type-checks the files learners run as Python 3.10
 node tools/smoke.js 8765 1.2                      # Rust: node tools/smoke.js 8766 3.2
 ```
 
