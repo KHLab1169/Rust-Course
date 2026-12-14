@@ -1,0 +1,8 @@
+{
+  "bug": "struct Words<'a> {\n    text: &'a str,\n}\n\nimpl<'a> Words<'a> {\n    fn next_word(&mut self) -> Option<&'a str> {\n        let t = self.text.trim_start();\n        if t.is_empty() {\n            return None;\n        }\n        let end = t.find(' ').unwrap_or(t.len());\n        let (word, rest) = t.split_at(end);\n        let _ = rest;\n        Some(word)\n    }\n}\n\nfn main() {\n    let mut w = Words { text: \"  borrow  checker rules \" };\n    while let Some(word) = w.next_word() {\n        println!(\"[{word}]\");\n    }\n}\n",
+  "bugLine": 13,
+  "mutants": [
+    "struct Words<'a> {\n    text: &'a str,\n}\n\nimpl<'a> Words<'a> {\n    fn next_word(&mut self) -> Option<&'a str> {\n        let t = self.text.trim_start();\n        if t.is_empty() {\n            return None;\n        }\n        let end = t.find(' ').unwrap_or(t.len());\n        let (word, rest) = t.split_at(end);\n        let _ = rest;\n        Some(word)\n    }\n}\n\nfn main() {\n    let mut w = Words { text: \"  borrow  checker rules \" };\n    while let Some(word) = w.next_word() {\n        println!(\"[{word}]\");\n    }\n}\n",
+    "struct Words<'a> {\n    text: &'a str,\n}\n\nimpl<'a> Words<'a> {\n    fn next_word(&mut self) -> Option<&'a str> {\n        let t = self.text.trim_start();\n        if t.is_empty() {\n            return None;\n        }\n        let end = t.find(' ').unwrap_or(t.len());\n        let (word, rest) = t.split_at(end);\n        self.text = rest;\n        Some(rest.trim_start())\n    }\n}\n\nfn main() {\n    let mut w = Words { text: \"  borrow  checker rules \" };\n    while let Some(word) = w.next_word() {\n        println!(\"[{word}]\");\n    }\n}\n"
+  ]
+}
