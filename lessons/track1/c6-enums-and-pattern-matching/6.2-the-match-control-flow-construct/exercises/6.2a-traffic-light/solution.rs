@@ -1,4 +1,4 @@
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Light {
     Red,
     Yellow,
@@ -13,6 +13,7 @@ impl Light {
             Light::Yellow => Light::Red,
         }
     }
+
     fn seconds(&self) -> u32 {
         match self {
             Light::Red => 30,

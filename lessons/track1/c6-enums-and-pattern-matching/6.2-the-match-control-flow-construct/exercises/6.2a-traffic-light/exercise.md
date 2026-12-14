@@ -1,21 +1,24 @@
 # Traffic light
 
-Make an enum Light { Red, Yellow, Green } with a method next(&self) -> Light and a method seconds(&self) -> u32. Print a full cycle starting from Red.
+Write two methods for a traffic Light enum: next(&self), the light that comes after this one, and seconds(&self), how long it stays on. main prints a full cycle starting from Red.
+
+Specification:
+- Light is defined for you, with Red, Yellow and Green.
+- The cycle is Red, then Green, then Yellow, then Red again.
+- Red stays on for 30 seconds, Green for 25 and Yellow for 4.
+
+Examples:
+- Light::Red.next() returns Light::Green
+- Light::Yellow.seconds() returns 4
+
+Edge cases: three calls of next from any light bring you back to the same light.
 
 ## Hints
 
-- Derive Debug and Clone, Copy so you can print and reuse lights easily.
-- next matches self and returns the following light.
-- Loop three times, printing the light and its time, then moving to next().
+- Both methods are a match self with one arm per colour.
+- next returns a new Light: Light::Red => Light::Green, and so on.
+- The enum derives Copy, so main can keep calling methods on light and replace it with light = light.next().
 
 ## Explanation
 
-Deriving Copy lets light = light.next() replace the value freely. A state machine like this, where every transition is spelled out in a match, is impossible to leave half-handled.
-
-## Checklist
-
-- Make an enum Light { Red, Yellow, Green } with a method next(&self) -> Light and a method seconds(&self) -> u32
-- Print a full cycle starting from Red
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+Putting the order in one match means the cycle is written once, and the compiler checks every colour has a next one. The enum derives PartialEq so lights can be compared with ==, which the tests use.
