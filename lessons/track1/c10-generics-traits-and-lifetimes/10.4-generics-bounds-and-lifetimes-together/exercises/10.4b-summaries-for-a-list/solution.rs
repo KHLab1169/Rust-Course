@@ -26,8 +26,8 @@ fn digest<T: Summary>(items: &[T]) -> String {
 
 fn main() {
     let inbox = vec![
-        Email { from: "Alice".into(), subject: "Invoice received".into() },
-        Email { from: "GitHub".into(), subject: "New star".into() },
+        Email { from: String::from("Alice"), subject: String::from("Invoice received") },
+        Email { from: String::from("GitHub"), subject: String::from("New star") },
     ];
     println!("{}", digest(&inbox));
 }

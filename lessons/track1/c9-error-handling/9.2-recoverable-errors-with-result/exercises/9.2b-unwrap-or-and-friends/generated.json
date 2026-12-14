@@ -1,0 +1,8 @@
+{
+  "bug": "fn three_ways(s: &str) -> String {\n    let a = s.parse::<i32>().unwrap_or(0);\n    let b: i32 = s.parse().unwrap_or_default();\n    match s.parse::<i32>() {\n        Ok(n) => format!(\"{s}: {a} {b} ok {n}\"),\n        Err(e) => format!(\"{s}: {a} {b} error: {e:?}\"),\n    }\n}\n\nfn main() {\n    for s in [\"42\", \"x\", \"-7\"] {\n        println!(\"{}\", three_ways(s));\n    }\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "fn three_ways(s: &str) -> String {\n    let a = s.parse::<i32>().unwrap_or(0);\n    let b: i32 = s.parse().unwrap_or_default();\n    match s.parse::<i32>() {\n        Ok(n) => format!(\"{s}: {a} {b} ok {n}\"),\n        Err(e) => format!(\"{s}: {a} {b} error: {e:?}\"),\n    }\n}\n\nfn main() {\n    for s in [\"42\", \"x\", \"-7\"] {\n        println!(\"{}\", three_ways(s));\n    }\n}\n",
+    "fn three_ways(s: &str) -> String {\n    let a = s.parse::<i32>().unwrap_or(0);\n    let b: i32 = s.parse().unwrap_or_default();\n    match s.parse::<i32>() {\n        Ok(n) => format!(\"{s}: {a} {b} ok {n}\"),\n        Err(e) => format!(\"{s}: {a} {b} error: {s}\"),\n    }\n}\n\nfn main() {\n    for s in [\"42\", \"x\", \"-7\"] {\n        println!(\"{}\", three_ways(s));\n    }\n}\n"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "bug": "use std::fmt;\n\nstruct Money {\n    cents: i64,\n}\n\nimpl fmt::Display for Money {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        let sign = if self.cents < 0 { \"-\" } else { \"\" };\n        let c = self.cents.abs();\n        write!(f, \"{sign}${}.{}\", c / 100, c % 100)\n    }\n}\n\nfn main() {\n    println!(\"{}\", Money { cents: 1205 });\n    println!(\"{}\", Money { cents: -310 });\n}\n",
+  "bugLine": 11,
+  "mutants": [
+    "use std::fmt;\n\nstruct Money {\n    cents: i64,\n}\n\nimpl fmt::Display for Money {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        let sign = if self.cents < 0 { \"-\" } else { \"\" };\n        let c = self.cents.abs();\n        write!(f, \"{sign}${}.{}\", c / 100, c % 100)\n    }\n}\n\nfn main() {\n    println!(\"{}\", Money { cents: 1205 });\n    println!(\"{}\", Money { cents: -310 });\n}\n",
+    "use std::fmt;\n\nstruct Money {\n    cents: i64,\n}\n\nimpl fmt::Display for Money {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        write!(f, \"${}.{:02}\", self.cents / 100, self.cents.abs() % 100)\n    }\n}\n\nfn main() {\n    println!(\"{}\", Money { cents: 1205 });\n    println!(\"{}\", Money { cents: -310 });\n}\n"
+  ]
+}

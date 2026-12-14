@@ -10,6 +10,7 @@ mod money {
                 Ok(Percentage(v))
             }
         }
+
         pub fn of(&self, amount: f64) -> f64 {
             amount * self.0 as f64 / 100.0
         }
