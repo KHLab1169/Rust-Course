@@ -1,0 +1,8 @@
+{
+  "bug": "mod user {\n    pub struct Email(String);\n\n    impl Email {\n        pub fn parse(s: &str) -> Option<Email> {\n            if !s.is_empty() {\n                Some(Email(s.to_string()))\n            } else {\n                None\n            }\n        }\n\n        pub fn as_str(&self) -> &str {\n            &self.0\n        }\n    }\n}\n\nfn main() {\n    match user::Email::parse(\"ada@example.com\") {\n        Some(e) => println!(\"valid: {}\", e.as_str()),\n        None => println!(\"invalid\"),\n    }\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "mod user {\n    pub struct Email(String);\n\n    impl Email {\n        pub fn parse(s: &str) -> Option<Email> {\n            if !s.is_empty() {\n                Some(Email(s.to_string()))\n            } else {\n                None\n            }\n        }\n\n        pub fn as_str(&self) -> &str {\n            &self.0\n        }\n    }\n}\n\nfn main() {\n    match user::Email::parse(\"ada@example.com\") {\n        Some(e) => println!(\"valid: {}\", e.as_str()),\n        None => println!(\"invalid\"),\n    }\n}\n",
+    "mod user {\n    pub struct Email(String);\n\n    impl Email {\n        pub fn parse(s: &str) -> Option<Email> {\n            if s.contains('.') {\n                Some(Email(s.to_string()))\n            } else {\n                None\n            }\n        }\n\n        pub fn as_str(&self) -> &str {\n            &self.0\n        }\n    }\n}\n\nfn main() {\n    match user::Email::parse(\"ada@example.com\") {\n        Some(e) => println!(\"valid: {}\", e.as_str()),\n        None => println!(\"invalid\"),\n    }\n}\n"
+  ]
+}
