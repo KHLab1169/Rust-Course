@@ -1,0 +1,8 @@
+{
+  "bug": "#[allow(clippy::ptr_arg)]\nfn calculate_length(s: &String) -> usize {\n    s.trim().len()\n}\n\nfn main() {\n    let s = String::from(\"borrowing\");\n    let len = calculate_length(&s);\n    println!(\"'{s}' has {len} bytes\");\n}\n",
+  "bugLine": 1,
+  "mutants": [
+    "#[allow(clippy::ptr_arg)]\nfn calculate_length(s: &String) -> usize {\n    s.trim().len()\n}\n\nfn main() {\n    let s = String::from(\"borrowing\");\n    let len = calculate_length(&s);\n    println!(\"'{s}' has {len} bytes\");\n}\n",
+    "#[allow(clippy::ptr_arg)]\nfn calculate_length(_s: &String) -> usize {\n    9 // the length of \"borrowing\"\n}\n\nfn main() {\n    let s = String::from(\"borrowing\");\n    let len = calculate_length(&s);\n    println!(\"'{s}' has {len} bytes\");\n}\n"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "bug": "const CM_PER_INCH: f64 = 2.54;\nconst METRES_PER_MILE: f64 = 1609.344;\n\nfn inches_to_cm(inches: f64) -> f64 {\n    inches / CM_PER_INCH // divides: centimetres are smaller, so there must be more of them\n}\n\nfn miles_to_metres(miles: f64) -> f64 {\n    miles * METRES_PER_MILE\n}\n\nfn main() {\n    println!(\"12 in = {:.1} cm\", inches_to_cm(12.0));\n    println!(\"26.2 mi = {:.1} m\", miles_to_metres(26.2));\n}\n",
+  "bugLine": 5,
+  "mutants": [
+    "const CM_PER_INCH: f64 = 2.54;\nconst METRES_PER_MILE: f64 = 1609.344;\n\nfn inches_to_cm(inches: f64) -> f64 {\n    inches / CM_PER_INCH // divides: centimetres are smaller, so there must be more of them\n}\n\nfn miles_to_metres(miles: f64) -> f64 {\n    miles * METRES_PER_MILE\n}\n\nfn main() {\n    println!(\"12 in = {:.1} cm\", inches_to_cm(12.0));\n    println!(\"26.2 mi = {:.1} m\", miles_to_metres(26.2));\n}\n",
+    "const CM_PER_INCH: f64 = 2.54;\nconst METRES_PER_MILE: f64 = 1609.0; // rounded: close enough?\n\nfn inches_to_cm(inches: f64) -> f64 {\n    inches * CM_PER_INCH\n}\n\nfn miles_to_metres(miles: f64) -> f64 {\n    miles * METRES_PER_MILE\n}\n\nfn main() {\n    println!(\"12 in = {:.1} cm\", inches_to_cm(12.0));\n    println!(\"26.2 mi = {:.1} m\", miles_to_metres(26.2));\n}\n"
+  ]
+}

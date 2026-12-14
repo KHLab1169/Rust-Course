@@ -1,0 +1,8 @@
+{
+  "bug": "fn summary(temps: [f64; 7]) -> (f64, f64, f64) {\n    let mut high = 0.0; // nothing is colder than zero... is it?\n    let mut low = f64::MAX;\n    let mut sum = 0.0;\n    for t in temps {\n        if t > high {\n            high = t;\n        }\n        if t < low {\n            low = t;\n        }\n        sum += t;\n    }\n    (high, low, sum / temps.len() as f64)\n}\n\nfn main() {\n    let (high, low, avg) = summary([21.5, 19.0, 23.1, 18.4, 25.0, 22.2, 20.7]);\n    println!(\"high {high}, low {low}, average {avg:.1}\");\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn summary(temps: [f64; 7]) -> (f64, f64, f64) {\n    let mut high = 0.0; // nothing is colder than zero... is it?\n    let mut low = f64::MAX;\n    let mut sum = 0.0;\n    for t in temps {\n        if t > high {\n            high = t;\n        }\n        if t < low {\n            low = t;\n        }\n        sum += t;\n    }\n    (high, low, sum / temps.len() as f64)\n}\n\nfn main() {\n    let (high, low, avg) = summary([21.5, 19.0, 23.1, 18.4, 25.0, 22.2, 20.7]);\n    println!(\"high {high}, low {low}, average {avg:.1}\");\n}\n",
+    "fn summary(temps: [f64; 7]) -> (f64, f64, f64) {\n    let mut high = f64::MIN;\n    let mut low = 0.0;\n    let mut sum = 0.0;\n    for t in temps {\n        if t > high {\n            high = t;\n        }\n        if t < low {\n            low = t;\n        }\n        sum += t;\n    }\n    (high, low, sum / temps.len() as f64)\n}\n\nfn main() {\n    let (high, low, avg) = summary([21.5, 19.0, 23.1, 18.4, 25.0, 22.2, 20.7]);\n    println!(\"high {high}, low {low}, average {avg:.1}\");\n}\n"
+  ]
+}

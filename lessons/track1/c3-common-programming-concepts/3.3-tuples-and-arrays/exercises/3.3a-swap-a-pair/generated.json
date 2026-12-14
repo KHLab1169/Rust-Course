@@ -1,0 +1,8 @@
+{
+  "bug": "fn swap(pair: (i32, String)) -> (String, i32) {\n    let (_n, _s) = pair;\n    (String::from(\"seven\"), 7)\n}\n\nfn main() {\n    println!(\"{:?}\", swap((7, String::from(\"seven\"))));\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn swap(pair: (i32, String)) -> (String, i32) {\n    let (_n, _s) = pair;\n    (String::from(\"seven\"), 7)\n}\n\nfn main() {\n    println!(\"{:?}\", swap((7, String::from(\"seven\"))));\n}\n",
+    "fn swap(pair: (i32, String)) -> (String, i32) {\n    let (n, _s) = pair;\n    (format!(\"{n}\"), n) // the number, written as text\n}\n\nfn main() {\n    println!(\"{:?}\", swap((7, String::from(\"seven\"))));\n}\n"
+  ]
+}

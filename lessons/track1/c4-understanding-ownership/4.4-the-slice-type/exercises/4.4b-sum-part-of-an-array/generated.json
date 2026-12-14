@@ -1,0 +1,8 @@
+{
+  "bug": "fn sum(values: &[i32]) -> i32 {\n    let mut total = 0;\n    for v in values {\n        total = *v;\n    }\n    total\n}\n\nfn main() {\n    let arr = [3, 1, 4, 1, 5, 9];\n    println!(\"all: {}, first three: {}\", sum(&arr), sum(&arr[..3]));\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "fn sum(values: &[i32]) -> i32 {\n    let mut total = 0;\n    for i in 0..values.len() - 1 {\n        total += values[i];\n    }\n    total\n}\n\nfn main() {\n    let arr = [3, 1, 4, 1, 5, 9];\n    println!(\"all: {}, first three: {}\", sum(&arr), sum(&arr[..3]));\n}\n",
+    "fn sum(values: &[i32]) -> i32 {\n    let mut total = 0;\n    for v in values {\n        total = *v;\n    }\n    total\n}\n\nfn main() {\n    let arr = [3, 1, 4, 1, 5, 9];\n    println!(\"all: {}, first three: {}\", sum(&arr), sum(&arr[..3]));\n}\n"
+  ]
+}
