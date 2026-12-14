@@ -1,0 +1,8 @@
+{
+  "bug": "use std::collections::HashMap;\n\nfn group_anagrams(words: &[&str]) -> Vec<Vec<String>> {\n    let mut groups: HashMap<String, Vec<String>> = HashMap::new();\n    for w in words {\n        let mut letters: Vec<char> = w.chars().collect();\n        letters.sort_unstable();\n        let key: String = letters.into_iter().collect();\n        groups.entry(key).or_default().push(w.to_string());\n    }\n    groups.into_values().collect()\n}\n\nfn main() {\n    println!(\"{:?}\", group_anagrams(&[\"listen\", \"silent\", \"enlist\", \"rust\", \"trust\"]));\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "use std::collections::HashMap;\n\nfn group_anagrams(words: &[&str]) -> Vec<Vec<String>> {\n    let mut groups: HashMap<String, Vec<String>> = HashMap::new();\n    for w in words {\n        let mut letters: Vec<char> = w.chars().collect();\n        letters.sort_unstable();\n        let key: String = letters.into_iter().collect();\n        groups.entry(key).or_default().push(w.to_string());\n    }\n    groups.into_values().collect()\n}\n\nfn main() {\n    println!(\"{:?}\", group_anagrams(&[\"listen\", \"silent\", \"enlist\", \"rust\", \"trust\"]));\n}\n",
+    "use std::collections::HashMap;\n\nfn group_anagrams(words: &[&str]) -> Vec<Vec<String>> {\n    let mut groups: HashMap<String, Vec<String>> = HashMap::new();\n    for w in words {\n        let key = w.len().to_string();\n        groups.entry(key).or_default().push(w.to_string());\n    }\n    groups.into_values().collect()\n}\n\nfn main() {\n    println!(\"{:?}\", group_anagrams(&[\"listen\", \"silent\", \"enlist\", \"rust\", \"trust\"]));\n}\n"
+  ]
+}

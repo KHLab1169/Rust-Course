@@ -1,0 +1,8 @@
+{
+  "bug": "mod geometry {\n    use std::f64::consts::PI;\n\n    fn square(x: f64) -> f64 {\n        x * x\n    }\n\n    pub fn circle_area(r: f64) -> f64 {\n        2.0 * PI * r\n    }\n}\n\nfn main() {\n    println!(\"{:.2}\", geometry::circle_area(2.0));\n}\n",
+  "bugLine": 9,
+  "mutants": [
+    "mod geometry {\n    use std::f64::consts::PI;\n\n    fn square(x: f64) -> f64 {\n        x * x\n    }\n\n    pub fn circle_area(r: f64) -> f64 {\n        2.0 * PI * r\n    }\n}\n\nfn main() {\n    println!(\"{:.2}\", geometry::circle_area(2.0));\n}\n",
+    "mod geometry {\n    use std::f64::consts::PI;\n\n    fn square(x: f64) -> f64 {\n        x * x\n    }\n\n    pub fn circle_area(r: f64) -> f64 {\n        PI * square(r * 2.0)\n    }\n}\n\nfn main() {\n    println!(\"{:.2}\", geometry::circle_area(2.0));\n}\n"
+  ]
+}

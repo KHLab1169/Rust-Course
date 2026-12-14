@@ -1,22 +1,24 @@
 # Guarded constructor
 
-In mod user, create pub struct Email(String) whose field is private and pub fn parse(s: &str) -> Option<Email> that only accepts strings containing @. Add pub fn as_str(&self) -> &str.
+Fill in an Email type whose only way in is parse, which accepts only strings containing @, and as_str, which reads it back.
+
+Specification:
+- In mod user, pub struct Email(String) is given: the type is public, but its field isn't, so code outside the module can't build an Email without parse.
+- pub fn parse(s: &str) -> Option<Email> returns Some(Email) when s contains @, and None otherwise.
+- pub fn as_str(&self) -> &str returns the address.
+
+Examples:
+- user::Email::parse("ada@example.com") returns Some, and as_str() on it gives "ada@example.com"
+- user::Email::parse("not an email") returns None
+
+Edge cases: parse("") is None.
 
 ## Hints
 
-- A tuple struct field is private unless you write pub before it.
-- parse returns Some(Email(s.to_string())) when s.contains('@').
-- Outside the module, Email("x".into()) will not compile, so parse is the only way in.
+- s.contains('@') tells you whether to accept the text.
+- Build the value inside the module with Email(s.to_string()); only code in mod user can do that.
+- as_str borrows: &self.0 is the String inside, and it turns into a &str.
 
 ## Explanation
 
-Any Email value in the program is now guaranteed to contain @, because the module is the only place one can be built. This "parse, don't validate" idea is one of Rust's most useful design habits.
-
-## Checklist
-
-- In mod user, create pub struct Email(String) whose field is private and pub fn parse(s: &str) -> Option<Email> that only accepts strings containing @
-- Add pub fn as_str(&self) -> &str
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+Because the field is private, every Email in the program went through parse, so the rest of the code can trust it contains @ without checking again. That's the point of a guarded constructor: the check lives in one place.
