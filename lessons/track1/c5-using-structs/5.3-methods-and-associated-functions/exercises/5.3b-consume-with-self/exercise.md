@@ -1,21 +1,24 @@
 # Consume with self
 
-Add a method into_report(self) -> String to Account that formats the owner and balance and consumes the account. Show that the account cannot be used after the call.
+Write into_report(self), a method that turns an Account into a short report and uses the account up.
+
+Specification:
+- Account is defined for you, with owner (String) and balance (i64).
+- into_report takes self (not &self) and returns a String in the form "OWNER: BALANCE".
+
+Examples:
+- An account for Noor with a balance of 70 gives "Noor: 70".
+
+Edge cases: a negative balance shows its sign: "Sam: -5".
+
+Then try it in main: use the account after calling into_report and read the error. That part isn't graded.
 
 ## Hints
 
-- A method that takes self (not &self) takes ownership.
-- Return format!("{}: {}", self.owner, self.balance).
-- Try calling acc.balance() afterwards and read the move error.
+- The method signature is fn into_report(self) -> String, inside impl Account.
+- format!("{}: {}", self.owner, self.balance) builds the text.
+- The into_ name is a convention: it tells readers the method consumes the value.
 
 ## Explanation
 
-Methods that take self are used when the object is transformed into something else, which is why their names often start with into_. The compiler then guarantees nobody uses the old value by mistake.
-
-## Checklist
-
-- Add a method into_report(self) -> String to Account that formats the owner and balance and consumes the account
-- Show that the account cannot be used after the call
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
+Taking self moves the account into the method, so after acc.into_report() the variable acc can't be used: the compiler reports "value used after move". That's useful when a value should only be turned into something else once, like a builder becoming the thing it builds.
