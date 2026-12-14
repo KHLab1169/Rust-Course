@@ -278,6 +278,24 @@ class FlakyFiles(QuietFiles):
             super().do_GET()
 
 
+class CutOffFiles(QuietFiles):
+    """Serves files, but the first request for each sends half of it and closes the connection."""
+
+    seen = {}
+
+    def do_GET(self):
+        count = self.seen[self.path] = self.seen.get(self.path, 0) + 1
+        if count > 1:
+            return super().do_GET()
+        with open(self.translate_path(self.path), "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data[: len(data) // 2])
+        self.close_connection = True
+
+
 def flaky_voice_pack(folder, fail_first, fail_status):
     """A voice_pack() whose server fails each file's first requests, as a dropping network would."""
     handler = type("Flaky", (FlakyFiles,), {"fail_first": fail_first, "fail_status": fail_status, "seen": {}})
@@ -301,6 +319,15 @@ class VoicePackTest(unittest.TestCase):
         self.assertFalse(pack.installed())
         self.assertIn("503", pack.status()["error"])
         self.assertEqual(max(handler.seen.values()), len(pack.RETRY_DELAYS) + 1)
+
+    def test_tries_again_after_a_cut_off_transfer(self):
+        handler = type("CutOff", (CutOffFiles,), {"seen": {}})
+        pack = voice_pack(tempfile.mkdtemp(), handler=handler)
+        pack.RETRY_DELAYS = (0, 0, 0)
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(pack.installed(), pack.status().get("error"))
+        self.assertEqual(set(handler.seen.values()), {2})  # cut off once, then the whole file
 
     def test_a_missing_file_is_not_tried_again(self):
         pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=99, fail_status=404)
