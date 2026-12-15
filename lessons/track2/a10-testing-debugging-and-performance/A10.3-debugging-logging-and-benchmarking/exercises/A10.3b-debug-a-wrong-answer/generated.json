@@ -1,0 +1,6 @@
+{
+  "mutants": [
+    "fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut s = v.to_vec();\n    s.sort();\n    s.get(s.len() - 2).copied()\n}\n\nfn main() {\n    println!(\"{:?}\", second_largest(&[5, 5, 3]));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn cases() {\n        assert_eq!(second_largest(&[5, 5, 3]), Some(3));\n        assert_eq!(second_largest(&[1, 9, 4]), Some(4));\n        assert_eq!(second_largest(&[7]), None);\n        assert_eq!(second_largest(&[]), None);\n    }\n}\n",
+    "fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut s = v.to_vec();\n    s.sort_unstable();\n    if s.len() < 2 {\n        return None;\n    }\n    s.dedup(); // [5, 5, 3] -> [3, 5]\n    s.get(s.len() - 2).copied()\n}\n\nfn main() {\n    println!(\"{:?}\", second_largest(&[5, 5, 3]));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn cases() {\n        assert_eq!(second_largest(&[5, 5, 3]), Some(3));\n        assert_eq!(second_largest(&[1, 9, 4]), Some(4));\n        assert_eq!(second_largest(&[7]), None);\n        assert_eq!(second_largest(&[]), None);\n    }\n}\n"
+  ]
+}
