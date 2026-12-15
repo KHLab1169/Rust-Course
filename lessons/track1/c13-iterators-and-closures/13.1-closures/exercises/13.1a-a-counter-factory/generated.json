@@ -1,0 +1,8 @@
+{
+  "bug": "fn make_counter() -> impl FnMut() -> u32 {\n    let mut count = 0;\n    move || {\n        let now = count;\n        count += 1;\n        now\n    }\n}\n\nfn main() {\n    let mut next = make_counter();\n    println!(\"{} {} {}\", next(), next(), next());\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn independent_counters() {\n        let mut a = make_counter();\n        let mut b = make_counter();\n        a();\n        a();\n        assert_eq!(a(), 3);\n        assert_eq!(b(), 1);\n    }\n}\n",
+  "bugLine": 4,
+  "mutants": [
+    "fn make_counter() -> impl FnMut() -> u32 {\n    let mut count = 0;\n    move || {\n        let now = count;\n        count += 1;\n        now\n    }\n}\n\nfn main() {\n    let mut next = make_counter();\n    println!(\"{} {} {}\", next(), next(), next());\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn independent_counters() {\n        let mut a = make_counter();\n        let mut b = make_counter();\n        a();\n        a();\n        assert_eq!(a(), 3);\n        assert_eq!(b(), 1);\n    }\n}\n",
+    "use std::sync::atomic::{AtomicU32, Ordering};\n\nstatic COUNT: AtomicU32 = AtomicU32::new(0);\n\nfn make_counter() -> impl FnMut() -> u32 {\n    || COUNT.fetch_add(1, Ordering::SeqCst) + 1\n}\n\nfn main() {\n    let mut next = make_counter();\n    println!(\"{} {} {}\", next(), next(), next());\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn independent_counters() {\n        let mut a = make_counter();\n        let mut b = make_counter();\n        a();\n        a();\n        assert_eq!(a(), 3);\n        assert_eq!(b(), 1);\n    }\n}\n"
+  ]
+}
