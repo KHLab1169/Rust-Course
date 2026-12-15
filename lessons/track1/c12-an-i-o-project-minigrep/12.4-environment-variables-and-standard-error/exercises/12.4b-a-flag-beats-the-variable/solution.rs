@@ -29,6 +29,7 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     fn args(v: &[&str]) -> Vec<String> {
         let mut out = Vec::new();
         for s in v {
@@ -36,17 +37,20 @@ mod tests {
         }
         out
     }
+
     #[test]
     fn flag_turns_it_on() {
         let c = Config::build(&args(&["mg", "-i", "to", "poem.txt"]), false).unwrap();
         assert!(c.ignore_case);
         assert_eq!(c.query, "to");
     }
+
     #[test]
     fn off_by_default() {
         let c = Config::build(&args(&["mg", "to", "poem.txt"]), false).unwrap();
         assert!(!c.ignore_case);
     }
+
     #[test]
     fn needs_two_positional() {
         assert!(Config::build(&args(&["mg", "-i", "to"]), false).is_err());

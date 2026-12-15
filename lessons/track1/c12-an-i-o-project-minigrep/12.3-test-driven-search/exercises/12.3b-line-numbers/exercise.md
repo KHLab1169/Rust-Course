@@ -1,21 +1,24 @@
 # Line numbers
 
-Write search_numbered(query: &str, contents: &'a str) -> Vec<(usize, &'a str)> that returns the 1-based line number with each match, test-first, and print results as "3 line text".
+Write search_numbered(query, contents) that returns each matching line with its line number, counting from 1, test-first.
+
+Specification:
+- pub fn search_numbered<'a>(query: &str, contents: &'a str) -> Vec<(usize, &'a str)>.
+- Each match is (line number, line), in order; the first line of contents is line 1.
+- main is written for you and prints the results as "3 line text".
+- Write your own test first in a #[cfg(test)] mod tests block; it isn't graded.
+
+Examples:
+- search_numbered("two", "one\ntwo\nthree two") returns vec![(2, "two"), (3, "three two")]
+
+Edge cases: no matches give an empty Vec; the numbers are line numbers, not match numbers, so they can skip.
 
 ## Hints
 
-- contents.lines().enumerate() gives (index, line) pairs starting at 0.
-- Add 1 to the index for human line numbers.
-- Keep the same 'a on contents and the returned slices.
+- contents.lines().enumerate() gives (index, line), with the index starting at 0.
+- Push (i + 1, line) for every line that contains the query.
+- The 'a says the lines borrow from contents, as in search.
 
 ## Explanation
 
-This is grep -n. Lesson 13.2 writes the same function as one iterator chain with enumerate, filter and map; compare the two then.
-
-## Checklist
-
-- Write search_numbered(query: &str, contents: &'a str) -> Vec<(usize, &'a str)> that returns the 1-based line number with each match, test-first, and print results as "3 line text"
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+enumerate counts from 0, as indexes do; people count lines from 1, so the + 1 converts between the two. Enumerating before filtering is what keeps the real line numbers: numbering the matches afterwards would give 1, 2, 3 whatever lines they came from.

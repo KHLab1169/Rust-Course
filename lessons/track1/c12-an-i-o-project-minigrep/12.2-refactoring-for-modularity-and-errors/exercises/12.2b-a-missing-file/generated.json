@@ -1,0 +1,6 @@
+{
+  "mutants": [
+    "use std::error::Error;\nuse std::fs;\n\npub struct Config {\n    pub query: String,\n    pub file_path: String,\n}\n\npub fn run(config: Config) -> Result<(), Box<dyn Error>> {\n    let contents = match fs::read_to_string(&config.file_path) {\n        Ok(text) => text,\n        Err(e) => return Err(Box::new(e)),\n    };\n    for line in contents.lines() {\n        if line.contains(&config.query) {\n            println!(\"{line}\");\n        }\n    }\n    Ok(())\n}\n",
+    "use std::error::Error;\nuse std::fs;\n\npub struct Config {\n    pub query: String,\n    pub file_path: String,\n}\n\npub fn run(config: Config) -> Result<(), Box<dyn Error>> {\n    let contents = match fs::read_to_string(&config.file_path) {\n        Ok(text) => text,\n        Err(e) => return Err(Box::from(format!(\"cannot search for {}: {e}\", config.query))),\n    };\n    for line in contents.lines() {\n        if line.contains(&config.query) {\n            println!(\"{line}\");\n        }\n    }\n    Ok(())\n}\n"
+  ]
+}

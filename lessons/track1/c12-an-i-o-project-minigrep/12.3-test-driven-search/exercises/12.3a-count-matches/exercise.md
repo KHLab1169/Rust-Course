@@ -1,21 +1,23 @@
 # Count matches
 
-Add pub fn count<'a>(query: &str, contents: &'a str) -> usize and a test for it, writing the test before the function.
+Add count(query, contents) that returns how many lines contain the query, writing its test first.
+
+Specification:
+- search(query, contents) from the lesson is written for you.
+- pub fn count(query: &str, contents: &str) -> usize returns the number of lines that contain query, case-sensitively.
+- Write your own test in a #[cfg(test)] mod tests block before the function: it isn't graded, but it's the point of the lesson.
+
+Examples:
+- For "a cat\na dog\nanother cat", count("cat", ...) returns 2 and count("bird", ...) returns 0
+
+Edge cases: a line with the query twice counts once; count("Cat", ...) on "a cat" is 0.
 
 ## Hints
 
-- Write the test first and watch it fail to compile, then add the function.
-- You can reuse search and call .len() on the result.
-- Or count directly: loop over contents.lines() and add 1 for each line that contains query.
+- Write the test, watch it fail (todo!() panics), then write count.
+- count is one line on top of search: search(query, contents).len().
+- count doesn't return anything borrowed, so it needs no lifetime.
 
 ## Explanation
 
-count returns a number, not a reference, so it needs no lifetime at all. Test-driven development makes you decide what the function should return before you think about how.
-
-## Checklist
-
-- Add pub fn count<'a>(query: &str, contents: &'a str) -> usize and a test for it, writing the test before the function
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
+Building count on search means one place decides what a match is: if search changes, count follows. The test written first describes the behaviour before the code exists, and passes once the code is right.

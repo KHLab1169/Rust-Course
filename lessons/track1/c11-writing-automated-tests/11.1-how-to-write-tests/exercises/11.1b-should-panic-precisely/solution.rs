@@ -1,20 +1,3 @@
-pub struct Grade(u8);
-
-impl Grade {
-    pub fn new(score: u8) -> Grade {
-        if score > 100 {
-            panic!("score above 100: {score}");
-        }
-        if score == 0 {
-            panic!("score is zero");
-        }
-        Grade(score)
-    }
-    pub fn value(&self) -> u8 {
-        self.0
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -32,7 +15,7 @@ mod tests {
     }
 
     #[test]
-    fn valid() {
-        assert_eq!(Grade::new(80).value(), 80);
+    fn top_score() {
+        assert_eq!(Grade::new(100).value(), 100, "100 is the highest valid score");
     }
 }

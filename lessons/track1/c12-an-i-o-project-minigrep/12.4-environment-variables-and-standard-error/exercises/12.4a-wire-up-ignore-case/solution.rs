@@ -43,14 +43,17 @@ pub fn search_case_insensitive<'a>(query: &str, contents: &'a str) -> Vec<&'a st
     results
 }
 
+pub fn matching_lines<'a>(config: &Config, contents: &'a str) -> Vec<&'a str> {
+    if config.ignore_case {
+        search_case_insensitive(&config.query, contents)
+    } else {
+        search(&config.query, contents)
+    }
+}
+
 pub fn run(config: Config) -> Result<(), Box<dyn Error>> {
     let contents = fs::read_to_string(&config.file_path)?;
-    let results = if config.ignore_case {
-        search_case_insensitive(&config.query, &contents)
-    } else {
-        search(&config.query, &contents)
-    };
-    for line in results {
+    for line in matching_lines(&config, &contents) {
         println!("{line}");
     }
     Ok(())
