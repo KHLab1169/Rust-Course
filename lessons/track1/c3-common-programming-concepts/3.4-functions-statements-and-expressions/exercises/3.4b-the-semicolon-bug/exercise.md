@@ -15,7 +15,7 @@ The semicolon turns the expression into a statement, so the body produces the un
 ## Checklist
 
 - Write fn double(n: i32) -> i32 { n * 2; } and read the error
+- double(4) gives 8, with no semicolon after n * 2
 - Fix it, and in your notes explain what the compiler's help message suggested
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

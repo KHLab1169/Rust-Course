@@ -15,7 +15,5 @@ rustc turns the .rs file into a native program that runs without Rust installed.
 ## Checklist
 
 - Write a program that prints three lines, your name, your city and one reason you are learning Rust
+- The three lines appear in the terminal, each on its own line
 - Compile it with rustc and run it
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

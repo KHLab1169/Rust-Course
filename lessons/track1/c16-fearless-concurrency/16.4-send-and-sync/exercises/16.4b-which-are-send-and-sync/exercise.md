@@ -15,8 +15,6 @@ This trick of compile-time assertions with empty generic functions is common in 
 ## Checklist
 
 - Write a function fn assert_send<T: Send>() {} and fn assert_sync<T: Sync>() {}
+- Rc<i32> fails both checks, and Cell<i32> fails only assert_sync
 - Call them for i32, String, Vec<u8>, Arc<Mutex<i32>>, Rc<i32> and Cell<i32>
 - Note which calls fail and why
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

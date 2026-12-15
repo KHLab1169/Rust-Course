@@ -15,6 +15,6 @@ The two times should be close, and either can win from run to run. For serious m
 ## Checklist
 
 - Time search on a large text (repeat a paragraph 100,000 times) in a release build, once with the loop version and once with the iterator version, using std::time::Instant
-- cargo build shows no warnings
+- Both versions return the same matches
+- The times come from cargo run --release, and you ran each more than once
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

@@ -15,7 +15,8 @@ The whole check takes about 150 ms no matter how many services there are, becaus
 ## Checklist
 
 - Check five fake services concurrently with join_all; each check sleeps for a different time and returns Ok or Err
+- A healthy service, a failing one and a timed-out one each get a different line
+- The whole run takes about 150 ms
 - Wrap each check in a 150 ms timeout and print a status line per service
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

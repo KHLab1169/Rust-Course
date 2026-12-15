@@ -15,6 +15,7 @@ Keeping one rng in a variable is tidier than calling rand::rng() twice. The rang
 ## Checklist
 
 - Create a project, add rand, and print the results of rolling two six-sided dice and their total
+- Each die can show 1 and 6: the range is 1..=6
+- The total matches the two rolls printed
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

@@ -15,7 +15,5 @@ Backtraces list every function that was running, innermost first. Skip the stand
 ## Checklist
 
 - Write a program where main calls a(), a calls b(), and b indexes past the end of a vector
+- You can point to the line in b that caused the panic, and to the calls from a and main
 - Run it with RUST_BACKTRACE=1 and find your own functions in the output
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

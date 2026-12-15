@@ -15,7 +15,7 @@ This is the RAII guard pattern, also used by MutexGuard and file handles. Watch 
 ## Checklist
 
 - Write struct Timer { label: &'static str, start: Instant } whose Drop prints how long it lived
+- The timer is bound to _t, not to _, and its message comes at the end of the block
 - Use it to time a block of work by just creating it at the top of the block
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

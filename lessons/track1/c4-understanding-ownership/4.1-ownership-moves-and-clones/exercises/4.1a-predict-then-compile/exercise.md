@@ -15,7 +15,5 @@ Predicting before compiling is the fastest way to build a mental model of owners
 ## Checklist
 
 - Write down whether each line compiles before you try it: (1) let a = String::from("x"); let b = a; println!("{a}"); (2) the same with let b = a.clone(); (3) let n = 3; let m = n; println!("{n}");
+- Your predictions were written down before you compiled anything
 - Then fix any that fail
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

@@ -15,7 +15,8 @@ Returning early instead of unwrapping the request line keeps the server alive wh
 ## Checklist
 
 - Create the hello project with hello.html and 404.html, run it, and open http://127.0.0.1:7878 and http://127.0.0.1:7878/nope in a browser
+- / shows hello.html, and /nope shows 404.html with a 404 status
+- The terminal shows a line for each request, including the browser's own for /favicon.ico
 - Then print each request line to the terminal
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

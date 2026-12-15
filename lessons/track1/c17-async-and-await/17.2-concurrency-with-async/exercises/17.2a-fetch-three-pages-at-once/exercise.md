@@ -15,6 +15,6 @@ All three waits overlap on a single thread. This is where async shines, I/O-boun
 ## Checklist
 
 - Simulate fetching three URLs with different delays using an async fn, run them together with tokio::join!, and show the total time is the longest delay rather than the sum
+- The elapsed time is close to the longest delay, not to the sum
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
