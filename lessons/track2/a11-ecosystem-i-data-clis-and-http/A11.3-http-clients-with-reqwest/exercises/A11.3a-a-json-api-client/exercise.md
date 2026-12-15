@@ -15,6 +15,8 @@ Using .query instead of formatting the URL yourself handles escaping correctly. 
 ## Checklist
 
 - Write an async function that fetches https://httpbin.org/get?course=rust with a custom header X-Student, parses the JSON echo into a struct, and returns the header value the server saw
+- The query is added with .query, not by building the URL by hand
+- A timeout gives its own message, different from other failures
 - Handle a timeout of 5 seconds
 - cargo build shows no warnings
 - cargo clippy has nothing to report

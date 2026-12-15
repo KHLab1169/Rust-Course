@@ -18,7 +18,6 @@ The Semaphore is acquired inside each task, so all tasks are spawned at once and
 - Each check is limited by opts.timeout and a slow one becomes Status::TimedOut
 - Tests use a fake Checker and #[tokio::test(start_paused = true)], with no real network
 - A test proves the peak in flight equals the limit
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

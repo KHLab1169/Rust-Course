@@ -15,7 +15,7 @@ The ? inside update returns the 404 straight from the handler, because Result<Js
 ## Checklist
 
 - Extend the notes API with PUT /notes/{id} (replace the text, 404 if missing) and DELETE /notes/{id} (204 on success, 404 if missing), with tests for both
+- Tests cover the 404 for both routes, and a GET after DELETE also gives 404
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

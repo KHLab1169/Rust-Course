@@ -18,7 +18,6 @@ The watch channel holds only the latest value, which is exactly what a stop flag
 - In-flight checks finish; unstarted URLs are reported as skipped
 - Exit code 0, 1 or 2 as specified
 - The stop logic is tested with paused time
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

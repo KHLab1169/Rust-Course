@@ -15,7 +15,7 @@ acquire_owned returns a permit that is not tied to a borrow of the semaphore, so
 ## Checklist
 
 - Simulate fetching 20 URLs where the remote server allows at most 3 concurrent requests, using a Semaphore and JoinSet, and record the maximum concurrency observed with an AtomicUsize
+- All 20 fetches finish, and the recorded maximum is at most 3
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

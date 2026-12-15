@@ -15,8 +15,9 @@ try_parse_from makes the command-line interface itself testable, a step many too
 ## Checklist
 
 - Build a clap CLI fstat with a list of file paths, a --format option accepting text or json, and a --top N option showing the N longest lines
+- Running it with no paths, or with an unknown format, gives clap's usage error
+- --top 3 prints the three longest lines, and leaving it out prints none
 - Test the argument parsing with Cli::try_parse_from
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

@@ -15,7 +15,7 @@ Thirty lines of boilerplate become attributes, and the behaviour is identical. t
 ## Checklist
 
 - Rewrite the TransferError from A4.1 with thiserror attributes, keeping the same messages and tests
+- The manual Display and Error impls are gone, and the A4.1 tests pass unchanged
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
