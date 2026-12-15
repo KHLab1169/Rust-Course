@@ -1,22 +1,24 @@
 # A max! macro
 
-Write a macro max! that takes one or more expressions and returns the largest, so max!(3), max!(3, 9, 2) all work. Use recursion in the macro.
+Write a recursive macro max! that takes one or more expressions and returns the largest, so max!(3) and max!(3, 9, 2) both work.
+
+Specification:
+- max!(x) returns x.
+- max!(x, rest...) returns the larger of x and max!(rest...): the macro calls itself.
+- Each expression is evaluated exactly once, even if it has side effects.
+- It works for any type that can be compared with >, such as numbers and &str.
+
+Examples:
+- max!(3) is 3, max!(3, 9, 2) is 9 and max!("pear", "apple") is "pear".
+
+Edge cases: max!(-1) is -1. With equal values, either one may be returned.
 
 ## Hints
 
-- One rule for a single expression returns it as is.
-- A second rule ($x:expr, $($rest:expr),+) compares $x with max!($($rest),+).
-- Use a let binding inside so each expression is evaluated once.
+- One rule for a single expression returns it as it is: ($x:expr) => { $x };
+- A second rule, ($x:expr, $($rest:expr),+), compares $x with max!($($rest),+).
+- Bind each side with let inside a {{ ... }} block, so an expression with side effects runs once.
 
 ## Explanation
 
 The let bindings stop an expression with side effects from being evaluated twice, a classic macro bug. Recursive rules are how many standard macros handle any number of arguments.
-
-## Checklist
-
-- Write a macro max! that takes one or more expressions and returns the largest, so max!(3), max!(3, 9, 2) all work
-- Use recursion in the macro
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

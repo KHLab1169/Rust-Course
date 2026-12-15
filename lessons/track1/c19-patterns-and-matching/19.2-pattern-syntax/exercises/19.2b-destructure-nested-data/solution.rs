@@ -4,11 +4,10 @@ enum Shape {
 }
 
 fn touches_origin(s: &Shape) -> bool {
-    match s {
-        Shape::Circle { center: (0, 0), .. } => true,
-        Shape::Line((0, 0), _) | Shape::Line(_, (0, 0)) => true,
-        _ => false,
-    }
+    matches!(
+        s,
+        Shape::Circle { center: (0, 0), .. } | Shape::Line((0, 0), _) | Shape::Line(_, (0, 0))
+    )
 }
 
 fn main() {

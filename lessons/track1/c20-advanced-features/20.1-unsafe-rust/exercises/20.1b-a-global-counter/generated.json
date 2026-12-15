@@ -1,0 +1,8 @@
+{
+  "bug": "use std::sync::atomic::{AtomicUsize, Ordering};\n\nstatic CALLS: AtomicUsize = AtomicUsize::new(0);\n\nfn tracked() {\n    CALLS.fetch_add(2, Ordering::Relaxed);\n}\n\nfn calls() -> usize {\n    CALLS.load(Ordering::Relaxed)\n}\n\nfn main() {\n    for _ in 0..5 {\n        tracked();\n    }\n    println!(\"tracked() was called {} times\", calls());\n    // static mut COUNT: usize would need `unsafe` on every read and\n    // write, and two threads updating it at once is undefined\n    // behaviour. Atomics make the same thing safe and thread-safe.\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "use std::cell::Cell;\n\nthread_local! {\n    static CALLS: Cell<usize> = const { Cell::new(0) };\n}\n\nfn tracked() {\n    CALLS.with(|c| c.set(c.get() + 1));\n}\n\nfn calls() -> usize {\n    CALLS.with(|c| c.get())\n}\nfn main() {\n    for _ in 0..5 {\n        tracked();\n    }\n    println!(\"tracked() was called {} times\", calls());\n    // static mut COUNT: usize would need `unsafe` on every read and\n    // write, and two threads updating it at once is undefined\n    // behaviour. Atomics make the same thing safe and thread-safe.\n}\n",
+    "use std::sync::atomic::{AtomicUsize, Ordering};\n\nstatic CALLS: AtomicUsize = AtomicUsize::new(0);\n\nfn tracked() {\n    CALLS.fetch_add(2, Ordering::Relaxed);\n}\n\nfn calls() -> usize {\n    CALLS.load(Ordering::Relaxed)\n}\n\nfn main() {\n    for _ in 0..5 {\n        tracked();\n    }\n    println!(\"tracked() was called {} times\", calls());\n    // static mut COUNT: usize would need `unsafe` on every read and\n    // write, and two threads updating it at once is undefined\n    // behaviour. Atomics make the same thing safe and thread-safe.\n}\n"
+  ]
+}
