@@ -1,6 +1,15 @@
 # Find duplicates in a log
 
-Given a list of request ids, return the ids that appear more than once, sorted, using a HashSet for seen ids and another for duplicates.
+Given a list of request ids, return the ids that appear more than once, sorted, using one HashSet for the ids seen and another for the duplicates.
+
+Specification:
+- fn duplicates(ids: &[&str]) -> Vec<String> returns each id that appears more than once, once, sorted.
+- Ids are compared exactly: "R1" and "r1" are different ids.
+
+Examples:
+- duplicates(&["r1", "r2", "r1", "r3", "r2", "r1"]) is vec!["r1", "r2"].
+
+Edge cases: an id that appears three times is still listed once. With no repeats, or no ids, the result is empty.
 
 ## Hints
 
@@ -11,11 +20,3 @@ Given a list of request ids, return the ids that appear more than once, sorted, 
 ## Explanation
 
 Duplicate request ids in logs often reveal retries or double submissions, a classic QA finding. Two sets keep the logic linear time.
-
-## Checklist
-
-- Given a list of request ids, return the ids that appear more than once, sorted, using a HashSet for seen ids and another for duplicates
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
