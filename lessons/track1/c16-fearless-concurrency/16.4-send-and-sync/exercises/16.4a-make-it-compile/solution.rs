@@ -13,8 +13,7 @@ fn add_in_threads(start: i32) -> i32 {
     for h in handles {
         h.join().unwrap();
     }
-    let total = *shared.lock().unwrap();
-    total
+    *shared.lock().unwrap()
 }
 
 fn main() {
