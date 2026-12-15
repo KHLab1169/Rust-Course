@@ -1,6 +1,16 @@
 # Owned or borrowed for threads
 
-Write fn spawn_all(names: &[&str]) -> Vec<JoinHandle<usize>> that starts a thread per name returning its length. Explain why passing the &str straight into thread::spawn fails, and fix it by moving owned Strings into the threads.
+The starter's spawn_all doesn't compile: it moves a &str borrowed from the caller into thread::spawn. Fix it by moving an owned String into each thread, and explain the error in a comment.
+
+Specification:
+- fn spawn_all(names: &[&str]) -> Vec<JoinHandle<usize>> starts one thread per name, in order. Each thread returns the length of its name in bytes.
+- Each thread owns a String copy of its name.
+- Add a comment saying why the &str couldn't go into the thread: it isn't graded.
+
+Examples:
+- Joining spawn_all(&["ada", "grace"]) gives [3, 5].
+
+Edge cases: spawn_all(&[]) returns no handles. Lengths are in bytes: "é" has length 2.
 
 ## Hints
 
@@ -11,12 +21,3 @@ Write fn spawn_all(names: &[&str]) -> Vec<JoinHandle<usize>> that starts a threa
 ## Explanation
 
 The borrowed &str might be gone by the time the thread runs, so the 'static bound rejects it. Owning the data (or using thread::scope, which waits) are the two standard fixes.
-
-## Checklist
-
-- Write fn spawn_all(names: &[&str]) -> Vec<JoinHandle<usize>> that starts a thread per name returning its length
-- Explain why passing the &str straight into thread::spawn fails, and fix it by moving owned Strings into the threads
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

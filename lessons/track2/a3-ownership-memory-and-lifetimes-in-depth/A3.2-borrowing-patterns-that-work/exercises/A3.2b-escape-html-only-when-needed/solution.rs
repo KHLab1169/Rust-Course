@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 fn escape_html(s: &str) -> Cow<'_, str> {
-    if !s.contains(|c| matches!(c, '<' | '>' | '&' | '"')) {
+    if !s.contains(['<', '>', '&', '"']) {
         return Cow::Borrowed(s);
     }
     let mut out = String::with_capacity(s.len() + 8);

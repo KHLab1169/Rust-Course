@@ -1,0 +1,22 @@
+struct Config<'a> {
+    raw: &'a str,
+}
+
+impl<'a> Config<'a> {
+    fn get(&self, key: &str) -> Option<&str> {
+        self.raw.lines().find_map(|line| {
+            let (k, v) = line.split_once('=')?;
+            (k.trim() == key).then(|| v.trim())
+        })
+    }
+}
+
+fn main() {
+    let text = String::from("host = localhost\nport = 8080");
+    let port;
+    {
+        let cfg = Config { raw: &text };
+        port = cfg.get("port");
+    }
+    println!("{port:?}");
+}
