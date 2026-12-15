@@ -15,6 +15,8 @@ break leaves the loop as soon as the guess is right. Checking guess < 1 || guess
 ## Checklist
 
 - Give the player seven guesses
+- The seventh guess still counts, and there is no eighth
+- A correct guess ends the game without showing the out-of-guesses message
 - If they run out, print the secret number and end the game
 - Reject numbers outside 1 to 100 with a message
 - cargo build shows no warnings

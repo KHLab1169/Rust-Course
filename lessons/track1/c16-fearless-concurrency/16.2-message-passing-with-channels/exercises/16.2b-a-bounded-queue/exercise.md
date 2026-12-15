@@ -15,7 +15,8 @@ Back-pressure stops a fast producer from filling memory when the consumer cannot
 ## Checklist
 
 - Use mpsc::sync_channel(2) so a fast producer has to wait for a slow consumer
+- The producer gets ahead by only a few items, then waits for the consumer
+- The program ends on its own once the last item is received
 - Print when each item is sent and received to see the back-pressure
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

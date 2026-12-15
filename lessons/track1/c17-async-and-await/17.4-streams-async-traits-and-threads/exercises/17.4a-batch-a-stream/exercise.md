@@ -15,6 +15,6 @@ Batching is how real pipelines cut down on database or network round trips. The 
 ## Checklist
 
 - Turn the numbers 1 to 20 into a stream, keep only multiples of 3, and use chunks_timeout or a manual buffer to print them in batches of 2
+- The batches are [3, 6], [9, 12] and [15, 18], and nothing is lost at the end
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

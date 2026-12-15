@@ -15,7 +15,6 @@ Both print 5. Prefer shadowing when you are transforming a value once (especiall
 ## Checklist
 
 - This code does not compile: let total = 0; total = total + 5; println!("{total}");
+- Both versions print 5
 - Fix it in two different ways: once with mut and once with shadowing
 - cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

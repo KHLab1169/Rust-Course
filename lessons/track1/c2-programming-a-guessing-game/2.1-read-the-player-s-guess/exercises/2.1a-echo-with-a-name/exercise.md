@@ -15,6 +15,6 @@ Without trim, the newline from Enter is printed too, so the ! ends up on the nex
 ## Checklist
 
 - Ask for the player's name, read it with read_line, and print "Welcome, NAME!" without the trailing newline
+- The ! is on the same line as the name
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

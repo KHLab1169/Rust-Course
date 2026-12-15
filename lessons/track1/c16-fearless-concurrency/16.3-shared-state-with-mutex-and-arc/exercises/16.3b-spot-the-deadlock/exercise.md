@@ -14,10 +14,9 @@ Rust prevents data races, but not deadlocks, which are a logic problem. A consis
 
 ## Checklist
 
-- Write two threads that lock Mutex A
-- B, and B
-- A, with a short sleep in between, and see the program hang
+- Write two threads that lock Mutex A then B, and B then A, with a short sleep in between, and see the program hang
+- Before the fix it hangs, and you stopped it with Ctrl+C
+- After the fix it finishes on every one of several runs
 - Fix it by making both threads lock in the same order
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

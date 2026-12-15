@@ -15,9 +15,7 @@ Ignoring slow tests keeps the normal test run fast enough to use all the time, w
 ## Checklist
 
 - Add a test that sleeps for three seconds and mark it #[ignore = "slow"]
-- Run cargo test
-- Cargo test -- --ignored, and note the counts in the summary line
+- The normal run counts the test as ignored, and the --ignored run counts it as passed
+- Run cargo test, then cargo test -- --ignored, and note the counts in the summary line
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

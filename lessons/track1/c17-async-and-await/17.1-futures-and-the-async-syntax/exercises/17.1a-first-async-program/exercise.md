@@ -15,6 +15,7 @@ std::thread::sleep would block the whole runtime thread, freezing every other ta
 ## Checklist
 
 - Create a Cargo project with Tokio, write async fn slow_add(a: u32, b: u32) -> u32 that sleeps 100 ms and returns the sum, and await it twice in main, printing the elapsed time
+- The elapsed time is about 200 ms, because the calls are awaited one after the other
+- It sleeps with tokio::time::sleep, not std::thread::sleep
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

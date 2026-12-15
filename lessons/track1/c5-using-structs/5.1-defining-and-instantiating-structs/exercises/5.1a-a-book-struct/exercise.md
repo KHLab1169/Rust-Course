@@ -15,7 +15,6 @@ Debug is a trait; derive writes the implementation for you. {:#?} is the pretty-
 ## Checklist
 
 - Define a Book struct with title, author (both String) and pages (u32)
+- You can see how the {:#?} output differs from the {:?} output
 - Derive Debug, create two books, and print one with {:?} and the other with {:#?}
-- cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
