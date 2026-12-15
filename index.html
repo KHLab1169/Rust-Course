@@ -17977,8 +17977,10 @@ function editorBlock(i, e) {
   if (!isRs && !taAvailable()) return "";
   var r = RUNOUT[e.id] || {},
     val = CODE[e.id] != null ? CODE[e.id] : g && g.starter ? g.starter : "";
+  var canGrade = g && RSG.ok;
   var ph = isRs
-    ? "Paste your finished code from your IDE here, or write it here and test it in the Playground. Submit it to the TA for a grade."
+    ? "Paste your finished code from your IDE here, or write it here and test it in the Playground." +
+      (taAvailable() ? " Submit it to the TA for a grade." : canGrade ? " Run tests to grade it." : "")
     : "Paste your work here (commands, Cargo.toml, a written answer) for TA feedback.";
   var out =
     '<div class="ed" data-ed="' +
@@ -18006,7 +18008,6 @@ function editorBlock(i, e) {
     '">' +
     esc(val) +
     "</textarea>";
-  var canGrade = g && RSG.ok;
   out +=
     '<div class="ed-act">' +
     (isRs
