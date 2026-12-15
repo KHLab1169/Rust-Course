@@ -1,0 +1,8 @@
+{
+  "bug": "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[allow(unused_macros)] // only the tests use it\nmacro_rules! test_cases {\n    ($($name:ident: ($a:expr, $b:expr) => $expected:expr),* $(,)?) => {\n        $(\n            #[test]\n            fn $name() {\n                let _ = ($a, $b, $expected);\n            }\n        )*\n    };\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    test_cases! {\n        add_small: (1, 2) => 3,\n        add_negative: (-5, 2) => -3,\n        add_zero: (0, 0) => 0,\n    }\n}\n",
+  "bugLine": 11,
+  "mutants": [
+    "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[allow(unused_macros)] // only the tests use it\nmacro_rules! test_cases {\n    ($($name:ident: ($a:expr, $b:expr) => $expected:expr),* $(,)?) => {\n        $(\n            #[test]\n            fn $name() {\n                let _ = ($a, $b, $expected);\n            }\n        )*\n    };\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    test_cases! {\n        add_small: (1, 2) => 3,\n        add_negative: (-5, 2) => -3,\n        add_zero: (0, 0) => 0,\n    }\n}\n",
+    "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[allow(unused_macros)] // only the tests use it\nmacro_rules! test_cases {\n    ($($name:ident: ($a:expr, $b:expr) => $expected:expr),* $(,)?) => {\n        $(\n            #[test]\n            fn $name() {\n                assert_ne!(add($a, $b), $expected, \"add({}, {})\", $a, $b);\n            }\n        )*\n    };\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    test_cases! {\n        add_small: (1, 2) => 3,\n        add_negative: (-5, 2) => -3,\n        add_zero: (0, 0) => 0,\n    }\n}\n"
+  ]
+}
