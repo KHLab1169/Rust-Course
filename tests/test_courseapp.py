@@ -5,6 +5,7 @@
 Each test starts a real server on a free port in a temporary folder, and talks to it over HTTP.
 """
 
+import email.utils
 import functools
 import hashlib
 import http.client
@@ -264,18 +265,25 @@ class QuietFiles(http.server.SimpleHTTPRequestHandler):
 
 
 class FlakyFiles(QuietFiles):
-    """Serves files, but answers the first `fail_first` requests for each with `fail_status`."""
+    """Serves files, but answers the first `fail_first` requests for each with `fail_status`, and a
+    Retry-After header if `retry_after` is set."""
 
     fail_first = 1
     fail_status = 503
+    retry_after = None
     seen = {}
 
     def do_GET(self):
         count = self.seen[self.path] = self.seen.get(self.path, 0) + 1
-        if count <= self.fail_first:
+        if count > self.fail_first:
+            super().do_GET()
+        elif self.retry_after is None:
             self.send_error(self.fail_status)
         else:
-            super().do_GET()
+            self.send_response(self.fail_status)
+            self.send_header("Retry-After", self.retry_after)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
 
 class CutOffFiles(QuietFiles):
@@ -296,9 +304,13 @@ class CutOffFiles(QuietFiles):
         self.close_connection = True
 
 
-def flaky_voice_pack(folder, fail_first, fail_status):
+def flaky_voice_pack(folder, fail_first, fail_status, retry_after=None):
     """A voice_pack() whose server fails each file's first requests, as a dropping network would."""
-    handler = type("Flaky", (FlakyFiles,), {"fail_first": fail_first, "fail_status": fail_status, "seen": {}})
+    handler = type(
+        "Flaky",
+        (FlakyFiles,),
+        {"fail_first": fail_first, "fail_status": fail_status, "retry_after": retry_after, "seen": {}},
+    )
     pack = voice_pack(folder, handler=handler)
     pack.RETRY_DELAYS = (0, 0, 0)  # no waiting in tests
     return pack, handler
@@ -311,6 +323,49 @@ class VoicePackTest(unittest.TestCase):
         wait_for(lambda: not pack.status()["downloading"])
         self.assertTrue(pack.installed(), pack.status().get("error"))
         self.assertEqual(set(handler.seen.values()), {3})  # two failures, then the file, for each
+
+    def test_tries_again_after_a_request_timeout(self):
+        pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=1, fail_status=408)
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(pack.installed(), pack.status().get("error"))
+        self.assertEqual(set(handler.seen.values()), {2})
+
+    def test_waits_as_long_as_retry_after_asks(self):
+        pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=1, fail_status=429, retry_after="3")
+        waits, main = [], threading.current_thread()
+
+        def sleep(seconds):  # record the download thread's waits; wait_for's own still happen
+            if threading.current_thread() is main:
+                time_sleep(seconds)
+            else:
+                waits.append(seconds)
+
+        time_sleep = time.sleep
+        with unittest.mock.patch.object(courseapp.time, "sleep", sleep):
+            pack.start_download()
+            wait_for(lambda: not pack.status()["downloading"])
+        self.assertTrue(pack.installed(), pack.status().get("error"))
+        self.assertEqual(waits, [3.0] * len(pack.files))  # not the (0, 0, 0) of RETRY_DELAYS
+
+    def test_gives_up_when_retry_after_is_too_long(self):
+        pack, handler = flaky_voice_pack(
+            tempfile.mkdtemp(), fail_first=1, fail_status=503, retry_after="3600"
+        )
+        pack.start_download()
+        wait_for(lambda: not pack.status()["downloading"])
+        self.assertFalse(pack.installed())
+        self.assertIn("503", pack.status()["error"])
+        self.assertEqual(max(handler.seen.values()), 1)
+
+    def test_reads_retry_after_as_seconds_or_a_date(self):
+        read = courseapp.VoicePack._retry_after
+        self.assertEqual(read("7"), 7.0)
+        self.assertIsNone(read(None))
+        self.assertIsNone(read("soon"))
+        self.assertEqual(read("Wed, 21 Oct 2015 07:28:00 GMT"), 0.0)  # a date in the past: no wait
+        later = email.utils.formatdate(time.time() + 30, usegmt=True)
+        self.assertAlmostEqual(read(later), 30, delta=2)
 
     def test_gives_up_after_the_last_attempt(self):
         pack, handler = flaky_voice_pack(tempfile.mkdtemp(), fail_first=99, fail_status=503)
