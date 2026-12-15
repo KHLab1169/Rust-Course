@@ -15,8 +15,9 @@ A seeded generator makes demos shareable ("try seed 42") and tests deterministic
 ## Checklist
 
 - Add #[wasm_bindgen] to Universe with a constructor that seeds a pseudo-random grid from a seed (no external RNG crate), plus tick, toggle, width, height and cells_ptr
+- The same seed always gives the same grid
+- The exported methods take and return only simple types
 - Keep the native tests passing
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

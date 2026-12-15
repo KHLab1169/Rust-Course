@@ -15,8 +15,9 @@ A separate JsonReport keeps the machine-readable format stable even if the inter
 ## Checklist
 
 - Write fn render(s: &Summary, elapsed: Duration) -> String producing the human report from the README, and fn render_json(...) using serde
+- An elapsed time of zero doesn't print inf or NaN
+- The JSON comes from its own struct, so changing Summary doesn't change the format
 - Test the human output for a known summary
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

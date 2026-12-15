@@ -15,8 +15,9 @@ The (?1 IS NULL OR done = ?1) trick keeps one fixed, parameterised query for bot
 ## Checklist
 
 - Implement TaskRepo with create, get, list(done: Option<bool>, page: u32, per_page: u32) returning (Vec<Task>, total), update_done and delete, over an in-memory SQLite connection
+- The total counts every matching task, not only those on the page
+- A page past the end gives an empty list and the right total
 - Test pagination and filtering
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
