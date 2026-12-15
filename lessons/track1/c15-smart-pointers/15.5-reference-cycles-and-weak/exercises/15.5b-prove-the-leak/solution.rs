@@ -17,6 +17,11 @@ fn pal(name: &'static str) -> Rc<Pal> {
     Rc::new(Pal { name, strong: RefCell::new(None), weak: RefCell::new(None) })
 }
 
+fn link(a: &Rc<Pal>, b: &Rc<Pal>) {
+    *a.strong.borrow_mut() = Some(Rc::clone(b));
+    *b.weak.borrow_mut() = Some(Rc::downgrade(a)); // the back link is weak
+}
+
 fn main() {
     {
         let a = pal("leaky a");
@@ -27,8 +32,7 @@ fn main() {
     {
         let a = pal("fine a");
         let b = pal("fine b");
-        *a.strong.borrow_mut() = Some(Rc::clone(&b));
-        *b.weak.borrow_mut() = Some(Rc::downgrade(&a)); // back link is weak
+        link(&a, &b);
     }
     println!("end of main");
 }

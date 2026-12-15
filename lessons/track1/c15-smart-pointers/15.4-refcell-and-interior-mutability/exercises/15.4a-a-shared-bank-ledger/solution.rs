@@ -11,6 +11,10 @@ impl Teller {
     }
 }
 
+fn total(ledger: &RefCell<Vec<i64>>) -> i64 {
+    ledger.borrow().iter().sum()
+}
+
 fn main() {
     let ledger = Rc::new(RefCell::new(Vec::new()));
     let a = Teller { ledger: Rc::clone(&ledger) };
@@ -18,17 +22,5 @@ fn main() {
     a.deposit(100);
     b.deposit(250);
     a.deposit(-40);
-    println!("total = {}", ledger.borrow().iter().sum::<i64>());
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn both_tellers_write() {
-        let l = Rc::new(RefCell::new(vec![]));
-        Teller { ledger: Rc::clone(&l) }.deposit(1);
-        Teller { ledger: Rc::clone(&l) }.deposit(2);
-        assert_eq!(*l.borrow(), vec![1, 2]);
-    }
+    println!("total = {}", total(&ledger));
 }

@@ -5,18 +5,24 @@ struct Node {
     children: Vec<Rc<Node>>,
 }
 
-fn walk(n: &Node, depth: usize) {
-    println!("{}{}", "  ".repeat(depth), n.name);
-    for c in &n.children {
-        walk(c, depth + 1);
-    }
-}
-
-fn main() {
+fn build() -> (Node, Rc<Node>) {
     let d = Rc::new(Node { name: "D", children: vec![] });
     let b = Rc::new(Node { name: "B", children: vec![Rc::clone(&d)] });
     let c = Rc::new(Node { name: "C", children: vec![Rc::clone(&d)] });
     let a = Node { name: "A", children: vec![b, c] };
+    (a, d)
+}
+
+fn names(n: &Node) -> Vec<&'static str> {
+    let mut out = vec![n.name];
+    for c in &n.children {
+        out.extend(names(c));
+    }
+    out
+}
+
+fn main() {
+    let (a, d) = build();
     println!("D is shared by {} owners", Rc::strong_count(&d));
-    walk(&a, 0);
+    println!("{:?}", names(&a));
 }
