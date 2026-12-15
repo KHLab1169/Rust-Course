@@ -15,7 +15,7 @@ A smaller API is easier to document, test and keep stable. You can always make s
 ## Checklist
 
 - Take the billing example and decide, for each item, whether it should be pub, pub(crate) or private if billing were a published library
+- Fields that must stay consistent with each other are private, with methods to change them
 - Write the reasoning as comments and adjust the code
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

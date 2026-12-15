@@ -15,7 +15,8 @@ Comparing against a trusted implementation (the oracle) is one of the strongest 
 ## Checklist
 
 - Write my_sort(v: &mut Vec<i32>) using insertion sort and test three properties with proptest: the output is ordered, it has the same length, and it matches the standard sort (an oracle)
+- my_sort doesn't call the standard sort; only the test does
+- Breaking my_sort on purpose makes proptest fail with a small input
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

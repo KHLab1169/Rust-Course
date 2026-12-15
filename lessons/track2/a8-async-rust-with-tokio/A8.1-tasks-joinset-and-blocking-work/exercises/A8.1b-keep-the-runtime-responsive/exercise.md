@@ -15,6 +15,6 @@ On the current-thread runtime there is only one worker, so inline slow work stop
 ## Checklist
 
 - Show the difference between computing a slow hash inside an async task and inside spawn_blocking by running a ticker task that prints every 10 ms on a current-thread runtime
+- The ticks stop during the inline hash, and carry on during the spawn_blocking one
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

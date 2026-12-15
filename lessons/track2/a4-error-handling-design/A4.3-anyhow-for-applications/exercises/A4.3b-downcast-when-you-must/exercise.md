@@ -15,8 +15,7 @@ Downcasting recovers the concrete type when an application genuinely needs to re
 ## Checklist
 
 - Return an anyhow::Error from a function that can fail with either an io::Error or your own ValidationError
-- In main use downcast_ref to print a special message for ValidationError only
+- An io::Error gets the ordinary message, and a ValidationError gets the special one
+- In main, use downcast_ref to print a special message for ValidationError only
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

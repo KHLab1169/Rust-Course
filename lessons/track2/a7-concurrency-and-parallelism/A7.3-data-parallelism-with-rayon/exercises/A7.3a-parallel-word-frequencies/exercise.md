@@ -15,7 +15,7 @@ Each thread fills its own map with no locking, and the maps are merged at the en
 ## Checklist
 
 - Count word frequencies across many documents in parallel with rayon, using fold to build one HashMap per thread and reduce to merge them
+- A test checks that the parallel counts equal the sequential ones
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

@@ -15,7 +15,8 @@ One error type that knows how to become a response keeps every handler consisten
 ## Checklist
 
 - Make create reject empty or longer-than-280-character text with 422 Unprocessable Entity and a JSON body {"error":"..."}, by introducing an ApiError enum that implements IntoResponse
+- Text of exactly 280 characters is accepted and 281 is refused, counting characters and not bytes
+- A refused note gets a 422 status and a JSON body with an error field
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

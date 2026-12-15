@@ -15,6 +15,7 @@ buffer_unordered is the stream equivalent of a semaphore-limited JoinSet, and a 
 ## Checklist
 
 - Fetch the status codes of 10 URLs concurrently with at most 3 requests in flight, using futures::stream::iter(...).buffer_unordered(3), and print a status line per URL
+- A URL that fails still gets its own line, and the others carry on
 - cargo build shows no warnings
 - cargo clippy has nothing to report
 - Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
