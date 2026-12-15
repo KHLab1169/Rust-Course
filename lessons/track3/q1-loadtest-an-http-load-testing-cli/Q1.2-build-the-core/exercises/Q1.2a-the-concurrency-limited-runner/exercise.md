@@ -15,8 +15,8 @@ buffer_unordered is exactly the closed-loop model many load testers use, a fixed
 ## Checklist
 
 - Write async fn run<T: Target + Sync>(target: &T, requests: usize, concurrency: usize) -> Vec<Outcome> that keeps at most concurrency requests in flight, using futures::stream with buffer_unordered
+- The test checks that there is one outcome per request, and that the peak is no higher than concurrency
 - Test it with a fake target that sleeps 10 ms and tracks peak in-flight requests
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
