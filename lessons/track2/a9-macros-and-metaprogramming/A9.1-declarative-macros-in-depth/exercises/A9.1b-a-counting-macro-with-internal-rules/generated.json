@@ -1,0 +1,8 @@
+{
+  "bug": "macro_rules! count {\n    (@one $x:tt) => (1usize);\n    ($($x:tt),* $(,)?) => (1usize $(+ count!(@one $x))*);\n}\n\nmacro_rules! fixed_list {\n    ($($x:expr),* $(,)?) => {{\n        let arr: [i32; count!($($x),*)] = [$($x),*];\n        arr\n    }};\n}\n\nfn main() {\n    const N: usize = count!(a, b, c, d);\n    let list = fixed_list![10, 20, 30];\n    println!(\"{N} {} {:?}\", list.len(), list);\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn counts() {\n        assert_eq!(count!(), 0);\n        assert_eq!(count!(x, y), 2);\n    }\n}\n",
+  "bugLine": 3,
+  "mutants": [
+    "macro_rules! count {\n    (@one $x:tt) => (1usize);\n    ($($x:tt),* $(,)?) => (1usize $(+ count!(@one $x))*);\n}\n\nmacro_rules! fixed_list {\n    ($($x:expr),* $(,)?) => {{\n        let arr: [i32; count!($($x),*)] = [$($x),*];\n        arr\n    }};\n}\n\nfn main() {\n    const N: usize = count!(a, b, c, d);\n    let list = fixed_list![10, 20, 30];\n    println!(\"{N} {} {:?}\", list.len(), list);\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn counts() {\n        assert_eq!(count!(), 0);\n        assert_eq!(count!(x, y), 2);\n    }\n}\n",
+    "macro_rules! count {\n    (@one $x:tt) => (2usize);\n    ($($x:tt),* $(,)?) => (0usize $(+ count!(@one $x))*);\n}\n\nmacro_rules! fixed_list {\n    ($($x:expr),* $(,)?) => {{\n        let arr: [i32; count!($($x),*)] = [$($x),*];\n        arr\n    }};\n}\n\nfn main() {\n    const N: usize = count!(a, b, c, d);\n    let list = fixed_list![10, 20, 30];\n    println!(\"{N} {} {:?}\", list.len(), list);\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn counts() {\n        assert_eq!(count!(), 0);\n        assert_eq!(count!(x, y), 2);\n    }\n}\n"
+  ]
+}
