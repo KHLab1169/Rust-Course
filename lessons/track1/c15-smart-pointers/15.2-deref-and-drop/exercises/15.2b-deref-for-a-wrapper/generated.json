@@ -1,0 +1,6 @@
+{
+  "mutants": [
+    "use std::ops::Deref;\n\nstruct Name(String);\n\nimpl Deref for Name {\n    type Target = str;\n    fn deref(&self) -> &str {\n        &self.0[1..]\n    }\n}\n\nfn shout(s: &str) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let n = Name(String::from(\"noor\"));\n    println!(\"{} has {} letters\", shout(&n), n.len());\n}\n",
+    "use std::ops::Deref;\n\nstruct Name(String);\n\nimpl Deref for Name {\n    type Target = str;\n    fn deref(&self) -> &str {\n        self.0.split(' ').next().unwrap()\n    }\n}\n\nfn shout(s: &str) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let n = Name(String::from(\"noor\"));\n    println!(\"{} has {} letters\", shout(&n), n.len());\n}\n"
+  ]
+}
