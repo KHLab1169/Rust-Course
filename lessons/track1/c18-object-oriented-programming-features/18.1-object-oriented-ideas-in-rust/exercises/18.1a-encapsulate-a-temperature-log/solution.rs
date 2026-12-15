@@ -1,3 +1,4 @@
+#[derive(Default)]
 pub struct TempLog {
     readings: Vec<f64>,
     min: Option<f64>,
@@ -16,6 +17,7 @@ impl TempLog {
     pub fn min(&self) -> Option<f64> { self.min }
     pub fn max(&self) -> Option<f64> { self.max }
     pub fn len(&self) -> usize { self.readings.len() }
+    pub fn is_empty(&self) -> bool { self.readings.is_empty() }
 }
 
 fn main() {
