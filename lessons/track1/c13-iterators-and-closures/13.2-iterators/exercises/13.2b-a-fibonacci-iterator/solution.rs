@@ -19,17 +19,22 @@ impl Iterator for Fib {
     }
 }
 
+fn first_over(limit: u64) -> Option<u64> {
+    Fib::new().find(|&n| n > limit)
+}
+
 fn main() {
     println!("{:?}", Fib::new().take(10).collect::<Vec<_>>());
-    println!("{:?}", Fib::new().find(|&n| n > 1_000_000));
+    println!("{:?}", first_over(1_000_000));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn first_ten() {
         assert_eq!(Fib::new().take(10).collect::<Vec<_>>(), vec![0, 1, 1, 2, 3, 5, 8, 13, 21, 34]);
-        assert_eq!(Fib::new().find(|&n| n > 1_000_000), Some(1346269));
+        assert_eq!(first_over(1_000_000), Some(1346269));
     }
 }
