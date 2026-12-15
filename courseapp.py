@@ -16,6 +16,7 @@ course's start.py adds its compile endpoints by subclassing CourseHandler.
 
 from __future__ import annotations
 
+import email.utils
 import hashlib
 import http.client
 import http.server
@@ -480,8 +481,12 @@ class VoicePack:
     # CI runner can drop for a moment; one blip shouldn't cost the learner a 100 MB download.
     RETRY_DELAYS = (2, 5, 15)
 
+    # The longest wait a server's Retry-After can ask for. A longer one fails the attempt as usual.
+    MAX_RETRY_AFTER = 60
+
     def _download_with_retries(self, url: str, path: str, sha256: str, progress: dict) -> None:
-        """_download, tried again after a network failure, a cut-off transfer or a server error (5xx, 429).
+        """_download, tried again after a network failure, a cut-off transfer, a timeout (408), too
+        many requests (429) or a server error (5xx). A Retry-After header on the reply sets the wait.
 
         A file that doesn't match its fingerprint, or an address that doesn't exist (404), fails at
         once: trying again wouldn't change the answer."""
@@ -490,13 +495,35 @@ class VoicePack:
             try:
                 return self._download(url, path, sha256, progress)
             except urllib.error.HTTPError as e:
-                if delay is None or not (e.code >= 500 or e.code == 429):
+                if delay is None or not (e.code >= 500 or e.code in (408, 429)):
                     raise
+                asked = self._retry_after(e.headers.get("Retry-After") if e.headers else None)
+                if asked is not None:
+                    if asked > self.MAX_RETRY_AFTER:
+                        raise
+                    delay = asked
             except (OSError, http.client.HTTPException):  # URLError, timeouts, resets, TLS errors
                 if delay is None:
                     raise
             progress["done"] = done_before  # the failed attempt's bytes were thrown away
             time.sleep(delay)
+
+    @staticmethod
+    def _retry_after(value: str | None) -> float | None:
+        """Seconds to wait from a Retry-After header: a number of seconds or an HTTP date. None if
+        there is no header or it can't be read."""
+        if not value:
+            return None
+        value = value.strip()
+        if value.isdigit():
+            return float(value)
+        try:
+            when = email.utils.parsedate_to_datetime(value)
+        except (TypeError, ValueError):
+            return None
+        if when is None or when.tzinfo is None:
+            return None
+        return max(0.0, when.timestamp() - time.time())
 
     def _download(self, url: str, path: str, sha256: str, progress: dict) -> None:
         digest = hashlib.sha256()
