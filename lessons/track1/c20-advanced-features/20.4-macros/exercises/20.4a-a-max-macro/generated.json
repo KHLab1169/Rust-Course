@@ -1,0 +1,8 @@
+{
+  "bug": "macro_rules! max {\n    ($x:expr) => { $x };\n    ($x:expr, $($rest:expr),+) => {{\n        let a = $x;\n        let b = max!($($rest),+);\n        if a < b { a } else { b }\n    }};\n}\n\nfn main() {\n    println!(\"{} {}\", max!(3), max!(3, 9, 2));\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn picks_largest() {\n        assert_eq!(max!(1, 5, 3, 4), 5);\n        assert_eq!(max!(-1), -1);\n        assert_eq!(max!(\"pear\", \"apple\"), \"pear\");\n    }\n}\n",
+  "bugLine": 6,
+  "mutants": [
+    "macro_rules! max {\n    ($x:expr) => { $x };\n    ($x:expr, $($rest:expr),+) => {{\n        if $x > max!($($rest),+) { $x } else { max!($($rest),+) }\n    }};\n}\n\nfn main() {\n    println!(\"{} {}\", max!(3), max!(3, 9, 2));\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn picks_largest() {\n        assert_eq!(max!(1, 5, 3, 4), 5);\n        assert_eq!(max!(-1), -1);\n        assert_eq!(max!(\"pear\", \"apple\"), \"pear\");\n    }\n}\n",
+    "macro_rules! max {\n    ($x:expr) => { $x };\n    ($x:expr, $($rest:expr),+) => {{\n        let a = $x;\n        let b = max!($($rest),+);\n        if a < b { a } else { b }\n    }};\n}\n\nfn main() {\n    println!(\"{} {}\", max!(3), max!(3, 9, 2));\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn picks_largest() {\n        assert_eq!(max!(1, 5, 3, 4), 5);\n        assert_eq!(max!(-1), -1);\n        assert_eq!(max!(\"pear\", \"apple\"), \"pear\");\n    }\n}\n"
+  ]
+}

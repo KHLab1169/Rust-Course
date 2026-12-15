@@ -1,0 +1,8 @@
+{
+  "bug": "fn distance(&(x1, y1): &(f64, f64), &(x2, y2): &(f64, f64)) -> f64 {\n    (x2 - x1).abs() + (y2 - y1).abs()\n}\n\nfn route_length(points: &[(f64, f64)]) -> f64 {\n    let mut total = 0.0;\n    for w in points.windows(2) {\n        total += distance(&w[0], &w[1]);\n    }\n    total\n}\n\nfn main() {\n    let route = [(0.0, 0.0), (3.0, 4.0), (6.0, 8.0)];\n    println!(\"route length {}\", route_length(&route));\n}\n",
+  "bugLine": 2,
+  "mutants": [
+    "fn distance(&(x1, y1): &(f64, f64), &(x2, y2): &(f64, f64)) -> f64 {\n    (x2 - x1).abs() + (y2 - y1).abs()\n}\n\nfn route_length(points: &[(f64, f64)]) -> f64 {\n    let mut total = 0.0;\n    for w in points.windows(2) {\n        total += distance(&w[0], &w[1]);\n    }\n    total\n}\n\nfn main() {\n    let route = [(0.0, 0.0), (3.0, 4.0), (6.0, 8.0)];\n    println!(\"route length {}\", route_length(&route));\n}\n",
+    "fn distance(&(x1, y1): &(f64, f64), &(x2, y2): &(f64, f64)) -> f64 {\n    ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt()\n}\n\nfn route_length(points: &[(f64, f64)]) -> f64 {\n    let mut total = 0.0;\n    for w in points.windows(2) {\n        total += distance(&points[0], &w[1]);\n    }\n    total\n}\n\nfn main() {\n    let route = [(0.0, 0.0), (3.0, 4.0), (6.0, 8.0)];\n    println!(\"route length {}\", route_length(&route));\n}\n"
+  ]
+}

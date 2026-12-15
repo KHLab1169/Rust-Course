@@ -1,0 +1,8 @@
+{
+  "bug": "fn compose<A, B, C>(f: impl Fn(A) -> B, g: impl Fn(B) -> C) -> impl Fn(A) -> C {\n    move |x| g(f(x))\n}\n\nfn slugify(s: &str) -> String {\n    let trim = |s: String| s.trim().to_string();\n    let lower = |s: String| s.to_lowercase();\n    let dashes = |s: String| s.replace(' ', \"-\");\n    let steps = compose(compose(trim, lower), dashes);\n    steps(s.to_string())\n}\n\nfn main() {\n    println!(\"{}\", slugify(\"  Hello Rust World  \"));\n}\n",
+  "bugLine": 8,
+  "mutants": [
+    "fn compose<A, B, C>(f: impl Fn(A) -> B, g: impl Fn(B) -> C) -> impl Fn(A) -> C {\n    move |x| g(f(x))\n}\n\nfn slugify(s: &str) -> String {\n    let trim = |s: String| s.trim().to_string();\n    let dashes = |s: String| s.split_whitespace().collect::<Vec<_>>().join(\"-\");\n    let steps = compose(trim, dashes);\n    steps(s.to_string())\n}\n\nfn main() {\n    println!(\"{}\", slugify(\"  Hello Rust World  \"));\n}\n",
+    "fn compose<A, B, C>(f: impl Fn(A) -> B, g: impl Fn(B) -> C) -> impl Fn(A) -> C {\n    move |x| g(f(x))\n}\n\nfn slugify(s: &str) -> String {\n    let trim = |s: String| s.trim().to_string();\n    let lower = |s: String| s.to_lowercase();\n    let dashes = |s: String| s.replace(' ', \"-\");\n    let steps = compose(compose(trim, lower), dashes);\n    steps(s.to_string())\n}\n\nfn main() {\n    println!(\"{}\", slugify(\"  Hello Rust World  \"));\n}\n"
+  ]
+}
