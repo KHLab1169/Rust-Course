@@ -1,6 +1,15 @@
 # Balanced brackets
 
-Write is_balanced(s: &str) -> bool that checks (), [] and {} are properly nested, ignoring other characters.
+Write is_balanced(s), which checks that (), [] and {} are properly nested, ignoring every other character.
+
+Specification:
+- fn is_balanced(s: &str) -> bool returns true when every opening bracket has a matching closing bracket of the same kind, closed in the right order.
+- Characters other than ( ) [ ] { } are ignored.
+
+Examples:
+- is_balanced("([]{})") is true; is_balanced("(]") and is_balanced("((") are false.
+
+Edge cases: a string with no brackets, including "", is balanced. "([)]" is not: the brackets overlap instead of nesting. ")(" is not either.
 
 ## Hints
 
@@ -11,11 +20,3 @@ Write is_balanced(s: &str) -> bool that checks (), [] and {} are properly nested
 ## Explanation
 
 A Vec is Rust's stack, push and pop at the end are O(1). Comparing stack.pop() with Some(expected) handles both the mismatch and the empty-stack cases in one test.
-
-## Checklist
-
-- Write is_balanced(s: &str) -> bool that checks (), [] and {} are properly nested, ignoring other characters
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes
