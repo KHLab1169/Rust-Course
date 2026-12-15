@@ -11,7 +11,7 @@
 import json
 import subprocess
 
-from . import coursepage, dep_audit
+from . import build, coursepage, dep_audit
 
 ROOT = coursepage.ROOT
 PAGE = ROOT / "page"
@@ -38,7 +38,11 @@ def lesson_key(lesson_id: str):
 
 def main() -> None:
     lang = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))["language"]
+    # Render the page from the lessons as they are now. build/ isn't in git, so on a fresh checkout
+    # there is no page yet, and after a lesson change the last build's page is out of date.
     page = ROOT / "build" / "page.html"
+    page.parent.mkdir(exist_ok=True)
+    page.write_text(build.render(), encoding="utf-8")
     intro = dep_audit.introduction_lessons(dep_audit.Course.load(page, lang))
     _, content, _ = coursepage.read(page)
     want = "python" if lang == "py" else "rust"
