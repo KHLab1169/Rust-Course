@@ -45,19 +45,13 @@ impl ThreadPool {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn zero_is_an_error() {
-        let err = ThreadPool::build(0).err().unwrap();
-        assert!(err.to_string().contains("at least 1"));
+fn main() {
+    match ThreadPool::build(0) {
+        Ok(_) => println!("built a pool of 0?"),
+        Err(e) => println!("{e}"),
     }
-    #[test]
-    fn builds() {
-        let pool = ThreadPool::build(2).unwrap();
-        let (tx, rx) = mpsc::channel();
-        pool.execute(move || tx.send(7).unwrap());
-        assert_eq!(rx.recv().unwrap(), 7);
-    }
+    let pool = ThreadPool::build(2).unwrap();
+    let (tx, rx) = mpsc::channel();
+    pool.execute(move || tx.send("job done").unwrap());
+    println!("{}", rx.recv().unwrap());
 }

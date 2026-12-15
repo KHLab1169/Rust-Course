@@ -15,7 +15,6 @@ Cargo is how almost every Rust project is built, even tiny ones, because it hand
 ## Checklist
 
 - Create a project called greeter with cargo new, change main.rs so it prints a greeting of your choice, and run it with cargo run
+- cargo run prints your own greeting, not Hello, world!
 - Then run cargo check and note how much faster it is
 - cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

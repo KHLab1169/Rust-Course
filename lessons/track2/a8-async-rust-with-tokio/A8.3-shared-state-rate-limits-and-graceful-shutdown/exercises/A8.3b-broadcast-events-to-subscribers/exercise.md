@@ -15,6 +15,7 @@ Every subscriber gets its own copy of each message. The channel keeps only the l
 ## Checklist
 
 - Use tokio::sync::broadcast to send "deploy started", "deploy finished" events to three subscriber tasks that each print what they receive, and explain what happens to a subscriber that falls behind
+- Every subscriber prints both events
+- Your explanation covers RecvError::Lagged and which messages are lost
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

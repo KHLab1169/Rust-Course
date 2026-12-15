@@ -15,6 +15,6 @@ The clone copies 80 MB of heap data, while the move copies three machine words. 
 ## Checklist
 
 - Time moving a Vec of ten million u64 into a function versus cloning it, in a release build, and explain the difference
-- cargo build shows no warnings
+- It runs with --release, and black_box keeps the work from being optimised away
+- The move takes almost no time, and the clone takes far longer
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

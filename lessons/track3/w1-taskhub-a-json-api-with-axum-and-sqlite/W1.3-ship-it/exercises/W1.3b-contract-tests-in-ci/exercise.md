@@ -15,9 +15,9 @@ This end-to-end test exercises real HTTP, JSON and SQLite together, catching wir
 ## Checklist
 
 - Add tests/api.rs that starts the real app on a random port and drives a full create, list, patch and delete flow with reqwest
+- Each test starts its own app on port 0 with its own database, so tests can run together
 - Add it to the CI workflow
 - Write the two CV bullets
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

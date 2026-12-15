@@ -15,10 +15,11 @@ One shared Client reuses connections, which matters when many links point at the
 ## Checklist
 
 - Http implements Checker with HEAD and a GET fallback on 405
+- A 405 reply to HEAD is tried again with GET
 - One shared reqwest::Client with a user agent
 - No host gets more than 2 requests per second (a token bucket per host)
 - The binary prints a summary of broken links
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
 - Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

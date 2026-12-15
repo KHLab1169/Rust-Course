@@ -15,7 +15,7 @@ Boxing big values keeps moves cheap and avoids stack overflows, since the stack 
 ## Checklist
 
 - Create a struct holding a [u8; 1_000_000] buffer, and show with std::mem::size_of that a Box of it is only pointer-sized
+- It prints 1000000 for the struct and 8 for the Box on a 64-bit computer
 - Move the Box into a function and back
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

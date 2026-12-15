@@ -15,7 +15,7 @@ Both types hold an f64, but the compiler treats them as different, so you cannot
 ## Checklist
 
 - Create tuple structs Meters(f64) and Feet(f64), and a function to_feet(m: Meters) -> Feet
+- Meters(1.0) converts to about 3.28 feet
+- The line that doesn't compile is commented out, with the error noted beside it
 - Show that passing a Feet where Meters is expected does not compile
-- cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

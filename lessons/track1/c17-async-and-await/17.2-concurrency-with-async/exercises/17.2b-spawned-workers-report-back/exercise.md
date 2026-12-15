@@ -15,6 +15,7 @@ Task 5 waits least, so it arrives first. Spawned tasks run independently and may
 ## Checklist
 
 - Spawn five tasks with tokio::spawn that each send a message with their id after a random-ish delay (for example 50 ms times (5 - id)), and collect all five messages in the order they arrive
+- The task with the shortest delay arrives first
+- The original sender is dropped, so the loop ends by itself
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

@@ -77,6 +77,8 @@ impl KvStore {
     }
 
     pub fn len(&self) -> usize { self.index.len() }
+
+    pub fn is_empty(&self) -> bool { self.index.is_empty() }
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@ pub fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
+#[allow(unused_macros)] // only the tests use it
 macro_rules! test_cases {
     ($($name:ident: ($a:expr, $b:expr) => $expected:expr),* $(,)?) => {
         $(

@@ -15,7 +15,7 @@ Re-exports let a library keep its internal file layout private while offering a 
 ## Checklist
 
 - Create mod shapes with an inner mod circle containing pub fn area(r: f64) -> f64
+- circle stays private: main can't call shapes::circle::area
 - Use pub use so main can call shapes::circle_area(1.0)
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

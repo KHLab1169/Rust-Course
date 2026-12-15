@@ -15,8 +15,8 @@ Holding a std Mutex guard in this handler is fine because nothing awaits while i
 ## Checklist
 
 - Write the create handler that validates a NewTask (title trimmed, 1 to 200 characters) and returns 201 with the task, using the ApiError type, plus an HTTP test with oneshot for the 201 and 422 cases
+- Titles of 1 and 200 characters are accepted, and blank or 201-character ones get 422
 - Share the repository as State<Arc<Mutex<TaskRepo>>>
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

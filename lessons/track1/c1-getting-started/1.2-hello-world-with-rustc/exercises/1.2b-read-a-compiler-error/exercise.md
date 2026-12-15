@@ -15,9 +15,6 @@ Rust's compiler messages are unusually helpful, with arrows under the problem an
 ## Checklist
 
 - Break your program on purpose by removing the closing quote of one string
-- Compile it, read the error
-- Fix it
+- The fixed program compiles and prints what it did before
+- Compile it and read the error, then fix it
 - Write in your notes which line and column the compiler reported
-- cargo build shows no warnings
-- cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

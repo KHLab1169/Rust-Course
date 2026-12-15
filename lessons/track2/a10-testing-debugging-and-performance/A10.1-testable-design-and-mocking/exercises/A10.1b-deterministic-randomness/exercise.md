@@ -15,7 +15,8 @@ Passing the random number generator in, instead of calling thread_rng inside, is
 ## Checklist
 
 - Write a shuffle-based function pick_winners(names: &[&str], n: usize, rng: &mut impl rand::Rng) -> Vec<String>, and test it with a seeded StdRng so the result is repeatable
+- The same seed gives the same winners
+- Tests also check that there are no duplicates, and the right number of winners
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

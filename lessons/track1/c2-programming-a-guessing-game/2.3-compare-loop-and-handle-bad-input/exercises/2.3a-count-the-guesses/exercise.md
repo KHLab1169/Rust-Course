@@ -15,6 +15,7 @@ Counting after the parse means typing "abc" does not use up a guess. attempts mu
 ## Checklist
 
 - Change the game so it counts how many guesses the player needed and prints the count when they win
+- A guess that isn't a number doesn't add to the count
 - cargo build shows no warnings
 - cargo clippy has nothing to report
 - Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

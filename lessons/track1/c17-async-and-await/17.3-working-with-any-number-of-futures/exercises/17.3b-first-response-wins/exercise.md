@@ -15,6 +15,6 @@ Cancellation by dropping is powerful but means a future can stop at any await po
 ## Checklist
 
 - Query two mirror servers (simulated with sleeps) using tokio::select!, print which mirror answered first, and check that the slower one was cancelled by giving it a print statement after its sleep
+- The slower mirror's print never appears
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

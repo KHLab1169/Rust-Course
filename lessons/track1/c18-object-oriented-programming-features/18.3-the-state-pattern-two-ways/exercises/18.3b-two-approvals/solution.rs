@@ -4,6 +4,7 @@ pub struct PendingReviewPost { content: String }
 pub struct HalfApprovedPost { content: String }
 
 impl Post {
+    #[allow(clippy::new_ret_no_self)] // the lesson's design: a new post starts as a DraftPost
     pub fn new() -> DraftPost { DraftPost { content: String::new() } }
     pub fn content(&self) -> &str { &self.content }
 }

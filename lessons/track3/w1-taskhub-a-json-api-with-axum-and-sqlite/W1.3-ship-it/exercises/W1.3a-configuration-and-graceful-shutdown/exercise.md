@@ -15,6 +15,8 @@ Graceful shutdown lets in-flight requests finish before the process exits, which
 ## Checklist
 
 - Read the bind address and database path from TASKHUB_ADDR and TASKHUB_DB with defaults, add TraceLayer for request logs, and make axum::serve stop gracefully on Ctrl+C
+- With neither variable set it starts on the defaults, and setting TASKHUB_ADDR moves it
+- A request in progress when you press Ctrl+C still gets its reply
 - cargo build shows no warnings
 - cargo clippy has nothing to report
 - Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

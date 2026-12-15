@@ -14,8 +14,7 @@ read_line appends to the string you give it, which is why each answer needs its 
 
 ## Checklist
 
-- Ask for a first name and
-- A last name, read each into its own String, and print the full name on one line
+- Ask for a first name and then a last name, read each into its own String, and print the full name on one line
+- Both names are on one line, with no line break between them
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

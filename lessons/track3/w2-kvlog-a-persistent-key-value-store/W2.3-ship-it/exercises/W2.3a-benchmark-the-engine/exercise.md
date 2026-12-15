@@ -15,7 +15,7 @@ Reporting both numbers honestly (fast but not crash-proof versus durable but slo
 ## Checklist
 
 - Write criterion benchmarks for set and get with 10,000 keys of 16 bytes and values of 100 bytes, once with and once without sync_data after every write
+- Opening the store isn't part of the measured time
+- The README says which number is crash-safe and which isn't
 - Put the numbers in the README
-- cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

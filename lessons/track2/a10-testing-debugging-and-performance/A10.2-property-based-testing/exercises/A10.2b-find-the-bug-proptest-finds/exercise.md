@@ -14,9 +14,7 @@ Proptest shrinks the failure to something tiny like a single comma, which immedi
 
 ## Checklist
 
-- This parser has a bug: fn parse_csv_line(s: &str) -> Vec<String> { s.split(',').map(|x| x.trim().to_string()).collect() } paired with fn join(fields: &[String]) -> String { fields.join(",") }
-- Write a round-trip property, let proptest find a failing input, and explain the bug
+- Write a round-trip property for parse_csv_line and join, let proptest find a failing input, and explain the bug
+- You can name the smallest failing input and say which function is wrong
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

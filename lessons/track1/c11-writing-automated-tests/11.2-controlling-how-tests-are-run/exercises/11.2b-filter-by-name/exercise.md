@@ -15,9 +15,8 @@ Good test names make filtering useful, so name tests after the behaviour they ch
 ## Checklist
 
 - Write five tiny tests named add_one, add_two, sub_one, mul_two and div_by_zero_panics
-- Run only the add tests
-- Only div_by_zero_panics by its full name
+- The add run reports two tests, and the --exact run reports one
+- div_by_zero_panics uses should_panic
+- Run only the add tests, then only div_by_zero_panics by its full name
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

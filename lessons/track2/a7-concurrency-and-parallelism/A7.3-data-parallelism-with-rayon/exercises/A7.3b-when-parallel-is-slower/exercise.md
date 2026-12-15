@@ -14,9 +14,8 @@ For 1,000 numbers, splitting work across threads costs more than the addition it
 
 ## Checklist
 
-- Time summing 1,000 small numbers with iter().sum() and par_iter().sum() in a release build
-- 100 million
+- Time summing 1,000 small numbers with iter().sum() and par_iter().sum() in a release build, then 100 million
+- Both ways of summing give the same total
+- The times come from a release build, with each measurement run a few times
 - Explain the result using the idea of overhead and Amdahl's law
-- cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

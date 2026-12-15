@@ -15,8 +15,8 @@ rusqlite's Transaction rolls back in its Drop unless commit is called, so every 
 ## Checklist
 
 - Write transfer(conn: &mut Connection, from: i64, to: i64, amount: i64) -> Result<()> over an accounts table that debits and credits inside one transaction and rolls back if the balance would go negative
+- The balance is read inside the transaction, before either UPDATE
 - Test that a failed transfer changes nothing
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

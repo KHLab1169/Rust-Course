@@ -15,6 +15,7 @@ The response body is not read here, which keeps memory flat; add an option to re
 ## Checklist
 
 - Implement Target for an HttpTarget holding a reqwest::Client and a URL, mapping responses to Outcome::Response and failures to Outcome::Error with a kind of "timeout", "connect" or "other"
+- One client with a timeout is built once and reused for every request
+- A closed port gives the kind "connect", and a slow server gives "timeout"
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

@@ -394,9 +394,19 @@ progress {
   .tabs a {
     padding: 6px 9px !important;
     font-size: 0.86rem;
+    text-align: center;
   }
   .tabs {
     padding: 3px;
+  }
+  /* Six tabs don't fit in one row on a phone, and a sideways-scrolling row hid Grades: show two
+     rows of three instead. */
+  .navbar .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    border-radius: 18px;
+    overflow: visible;
   }
 }
 .course {

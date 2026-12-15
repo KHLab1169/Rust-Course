@@ -15,8 +15,9 @@ Bounding concurrency protects the services you call and your own memory. #[tokio
 ## Checklist
 
 - Process 50 jobs with a JoinSet, but never run more than 5 at once
+- All 50 results are collected, including those still running when the loop ends
+- The recorded peak is never above 5
 - Each job sleeps a little and returns its id squared; collect all results
+- cargo test passes
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic
-- cargo test passes

@@ -15,7 +15,7 @@ Swap the stand-in for your real parse and observe calls. A pre-filter with conta
 ## Checklist
 
 - Generate a synthetic 1,000,000-line auth log (mostly benign lines, some attacks) and measure how many lines per second your parser and detector process in a release build
+- Only the parse and observe loop is timed, not building the log
+- The log is the same on every run, so two measurements can be compared
 - Record the number for your README and CV
-- cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

@@ -9,14 +9,14 @@ fn respond(request_line: &str) -> (&'static str, &'static str, String) {
     }
 }
 
+fn response(request_line: &str) -> String {
+    let (status, ctype, body) = respond(request_line);
+    format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n\r\n{body}", body.len())
+}
+
 fn handle_connection(mut stream: TcpStream) {
     let Some(Ok(line)) = BufReader::new(&stream).lines().next() else { return };
-    let (status, ctype, body) = respond(&line);
-    let response = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n\r\n{body}",
-        body.len()
-    );
-    let _ = stream.write_all(response.as_bytes());
+    let _ = stream.write_all(response(&line).as_bytes());
 }
 
 fn main() {

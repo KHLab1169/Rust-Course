@@ -15,8 +15,8 @@ The guard is a temporary that ends with the statement, so the lock is released b
 ## Checklist
 
 - Store a Config in Arc<RwLock<Config>>
+- The readers print the old value first and the new one after the write
 - Spawn three reader threads that read it in a loop and one writer that updates a field once
 - Make sure no reader holds the lock while printing
 - cargo build shows no warnings
 - cargo clippy has nothing to report
-- Bad input is handled with Result and ? (or a clear message), not unwrap or a panic

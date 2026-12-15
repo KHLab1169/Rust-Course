@@ -15,6 +15,8 @@ With one worker busy on /sleep, every request waits about five seconds; with fou
 ## Checklist
 
 - Write a separate Rust program that opens 20 TCP connections at once to your server (one thread each), requests /, and reports the slowest response time
+- All 20 requests get a reply, and the slowest time is printed
+- With one worker the slowest time is about the length of the /sleep request, and with four it is far shorter
 - Compare a pool of 1 thread with a pool of 4 while one /sleep request is running
 - cargo build shows no warnings
 - cargo clippy has nothing to report

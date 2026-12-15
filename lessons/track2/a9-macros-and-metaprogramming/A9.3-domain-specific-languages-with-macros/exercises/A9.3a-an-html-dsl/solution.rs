@@ -5,10 +5,10 @@ macro_rules! html {
     };
     (@items) => { String::new() };
     (@items $text:literal $($rest:tt)*) => {
-        String::from($text) + &html!(@items $($rest)*)
+        format!("{}{}", $text, html!(@items $($rest)*))
     };
     (@items $tag:ident { $($inner:tt)* } $($rest:tt)*) => {
-        html!($tag { $($inner)* }) + &html!(@items $($rest)*)
+        format!("{}{}", html!($tag { $($inner)* }), html!(@items $($rest)*))
     };
 }
 
