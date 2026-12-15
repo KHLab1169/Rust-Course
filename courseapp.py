@@ -490,7 +490,8 @@ class VoicePack:
 
         A file that doesn't match its fingerprint, or an address that doesn't exist (404), fails at
         once: trying again wouldn't change the answer."""
-        for delay in (*self.RETRY_DELAYS, None):
+        delays: tuple[float | None, ...] = (*self.RETRY_DELAYS, None)
+        for delay in delays:
             done_before = progress["done"]
             try:
                 return self._download(url, path, sha256, progress)
