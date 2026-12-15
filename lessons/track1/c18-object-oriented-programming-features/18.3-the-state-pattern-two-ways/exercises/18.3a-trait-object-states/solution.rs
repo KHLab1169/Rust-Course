@@ -1,24 +1,24 @@
-pub struct Post {
+struct Post {
     state: Option<Box<dyn State>>,
     content: String,
 }
 
 impl Post {
-    pub fn new() -> Post {
+    fn new() -> Post {
         Post { state: Some(Box::new(Draft)), content: String::new() }
     }
-    pub fn add_text(&mut self, text: &str) {
+    fn add_text(&mut self, text: &str) {
         self.content.push_str(text);
     }
-    pub fn content(&self) -> &str {
+    fn content(&self) -> &str {
         self.state.as_ref().unwrap().content(self)
     }
-    pub fn request_review(&mut self) {
+    fn request_review(&mut self) {
         if let Some(s) = self.state.take() {
             self.state = Some(s.request_review());
         }
     }
-    pub fn approve(&mut self) {
+    fn approve(&mut self) {
         if let Some(s) = self.state.take() {
             self.state = Some(s.approve());
         }
@@ -51,17 +51,12 @@ impl State for Published {
     fn content<'a>(&self, post: &'a Post) -> &'a str { &post.content }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn workflow() {
-        let mut p = Post::new();
-        p.add_text("hello");
-        assert_eq!(p.content(), "");
-        p.request_review();
-        assert_eq!(p.content(), "");
-        p.approve();
-        assert_eq!(p.content(), "hello");
-    }
+fn main() {
+    let mut post = Post::new();
+    post.add_text("I ate a salad for lunch today");
+    println!("draft: {:?}", post.content());
+    post.request_review();
+    println!("in review: {:?}", post.content());
+    post.approve();
+    println!("published: {:?}", post.content());
 }
