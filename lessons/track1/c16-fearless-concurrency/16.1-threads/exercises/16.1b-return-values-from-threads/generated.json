@@ -1,0 +1,8 @@
+{
+  "bug": "use std::thread;\nuse std::time::Duration;\n\nfn squares(n: u64) -> Vec<u64> {\n    let handles: Vec<thread::JoinHandle<u64>> = (0..n)\n        .map(|i| {\n            thread::spawn(move || {\n                thread::sleep(Duration::from_millis((n - i) * 10));\n                i + i\n            })\n        })\n        .collect();\n    handles.into_iter().map(|h| h.join().unwrap()).collect()\n}\n\nfn main() {\n    println!(\"{:?}\", squares(5));\n}\n",
+  "bugLine": 9,
+  "mutants": [
+    "use std::thread;\nuse std::time::Duration;\n\nfn squares(n: u64) -> Vec<u64> {\n    let handles: Vec<thread::JoinHandle<u64>> = (1..=n)\n        .map(|i| {\n            thread::spawn(move || {\n                thread::sleep(Duration::from_millis((n + 1 - i) * 10));\n                i * i\n            })\n        })\n        .collect();\n    handles.into_iter().map(|h| h.join().unwrap()).collect()\n}\n\nfn main() {\n    println!(\"{:?}\", squares(5));\n}\n",
+    "use std::thread;\nuse std::time::Duration;\n\nfn squares(n: u64) -> Vec<u64> {\n    let handles: Vec<thread::JoinHandle<u64>> = (0..n)\n        .map(|i| {\n            thread::spawn(move || {\n                thread::sleep(Duration::from_millis((n - i) * 10));\n                i + i\n            })\n        })\n        .collect();\n    handles.into_iter().map(|h| h.join().unwrap()).collect()\n}\n\nfn main() {\n    println!(\"{:?}\", squares(5));\n}\n"
+  ]
+}
