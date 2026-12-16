@@ -20,7 +20,7 @@ fn main() {
                 continue;
             }
         };
-        if guess < 1 || guess > 100 {
+        if !(1..=100).contains(&guess) {
             println!("Type a number from 1 to 100. That turn is lost.");
             continue;
         }

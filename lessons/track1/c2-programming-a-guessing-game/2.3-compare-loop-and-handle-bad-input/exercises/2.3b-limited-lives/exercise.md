@@ -6,11 +6,11 @@ Give the player seven guesses. If they run out, print the secret number and end 
 
 - Count turns in a mut variable that starts at 0 and goes up by one at the top of the loop.
 - When the count passes 7, print the secret and break out of the loop.
-- Use if guess < 1 || guess > 100 to reject out-of-range numbers, then continue to the next turn.
+- Use if !(1..=100).contains(&guess) (the same test as guess < 1 || guess > 100) to reject out-of-range numbers, then continue to the next turn.
 
 ## Explanation
 
-break leaves the loop as soon as the guess is right. Checking guess < 1 || guess > 100 after parsing keeps the number check separate from the parse, so each problem gets its own message; continue goes straight back to asking.
+break leaves the loop as soon as the guess is right. Checking the range after parsing keeps the number check separate from the parse, so each problem gets its own message; continue goes straight back to asking.
 
 ## Checklist
 

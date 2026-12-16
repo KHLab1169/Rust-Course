@@ -1,5 +1,7 @@
 use clap::{Parser, ValueEnum};
-use std::path::PathBuf;
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 
 #[derive(ValueEnum, Clone, Debug, PartialEq)]
 enum Format { Text, Json }
@@ -19,20 +21,46 @@ struct Cli {
     top: usize,
 }
 
-fn main() {
+#[derive(Serialize)]
+struct Stats<'a> {
+    path: String,
+    lines: usize,
+    longest: Vec<&'a str>,
+}
+
+fn stats<'a>(path: &Path, text: &'a str, top: usize) -> Stats<'a> {
+    let mut longest: Vec<&str> = text.lines().collect();
+    let lines = longest.len();
+    longest.sort_by_key(|l| std::cmp::Reverse(l.chars().count()));
+    longest.truncate(top);
+    Stats { path: path.display().to_string(), lines, longest }
+}
+
+fn main() -> ExitCode {
     let cli = Cli::parse();
+    let mut code = ExitCode::SUCCESS;
     for p in &cli.paths {
-        let text = std::fs::read_to_string(p).unwrap_or_default();
-        let mut lines: Vec<&str> = text.lines().collect();
-        lines.sort_by_key(|l| std::cmp::Reverse(l.len()));
+        let text = match std::fs::read_to_string(p) {
+            Ok(text) => text,
+            Err(e) => {
+                eprintln!("fstat: {}: {e}", p.display());
+                code = ExitCode::FAILURE;
+                continue; // still report the other files
+            }
+        };
+        let s = stats(p, &text, cli.top);
         match cli.format {
-            Format::Text => println!("{}: {} lines", p.display(), text.lines().count()),
-            Format::Json => println!("{{\"path\":{:?},\"lines\":{}}}", p.display().to_string(), text.lines().count()),
-        }
-        for l in lines.iter().take(cli.top) {
-            println!("  {l}");
+            Format::Text => {
+                println!("{}: {} lines", s.path, s.lines);
+                for l in &s.longest {
+                    println!("  {l}");
+                }
+            }
+            // One JSON object per line, so the output stays valid with several files
+            Format::Json => println!("{}", serde_json::to_string(&s).expect("plain data serialises")),
         }
     }
+    code
 }
 
 #[cfg(test)]
@@ -52,5 +80,15 @@ mod tests {
     #[test]
     fn rejects_bad_format() {
         assert!(Cli::try_parse_from(["fstat", "a", "--format", "xml"]).is_err());
+    }
+    #[test]
+    fn top_keeps_the_longest_lines() {
+        let s = stats(Path::new("a.txt"), "bb\na\ncccc\n", 2);
+        assert_eq!((s.lines, s.longest), (3, vec!["cccc", "bb"]));
+    }
+    #[test]
+    fn json_includes_the_longest_lines() {
+        let s = stats(Path::new("a.txt"), "say \"hi\"\n", 1);
+        assert_eq!(serde_json::to_string(&s).unwrap(), r#"{"path":"a.txt","lines":1,"longest":["say \"hi\""]}"#);
     }
 }

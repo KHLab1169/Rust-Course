@@ -7,6 +7,7 @@ Write transfer(conn: &mut Connection, from: i64, to: i64, amount: i64) -> Result
 - let tx = conn.transaction()?; then run both UPDATEs on tx and tx.commit()?
 - Read the balance inside the transaction first and return an error if it is too low.
 - Returning early drops tx, which rolls back automatically.
+- execute returns the number of rows it changed: 0 for the credit means there is no such account.
 
 ## Explanation
 

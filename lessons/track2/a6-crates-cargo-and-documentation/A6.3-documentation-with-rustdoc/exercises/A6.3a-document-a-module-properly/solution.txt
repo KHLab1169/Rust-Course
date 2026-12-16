@@ -6,6 +6,8 @@
 ///
 /// For characters instead of words, see [`char_count`].
 ///
+/// # Examples
+///
 /// ```
 /// assert_eq!(textstats::word_count("one two"), 2);
 /// ```
@@ -13,7 +15,30 @@ pub fn word_count(s: &str) -> usize { s.split_whitespace().count() }
 
 /// Counts Unicode scalar values (what Rust calls `char`s).
 ///
+/// # Examples
+///
 /// ```
 /// assert_eq!(textstats::char_count("naïve"), 5);
 /// ```
 pub fn char_count(s: &str) -> usize { s.chars().count() }
+
+/// The average word length in characters, not counting the spaces.
+///
+/// # Errors
+///
+/// Returns a message if `s` has no words, because there is nothing to average.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(textstats::average_word_length("to be it"), Ok(2.0));
+/// assert!(textstats::average_word_length("  ").is_err());
+/// ```
+pub fn average_word_length(s: &str) -> Result<f64, String> {
+    let words = word_count(s);
+    if words == 0 {
+        return Err("the text has no words".to_string());
+    }
+    let letters: usize = s.split_whitespace().map(char_count).sum();
+    Ok(letters as f64 / words as f64)
+}
