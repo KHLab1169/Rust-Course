@@ -75,6 +75,33 @@ class TestsFileTest(unittest.TestCase):
             lessons.write_tests_rs(path, "9.9a", "Example", grade)
             self.assertEqual(lessons.parse_tests_rs(path), (grade["prelude"], grade["cases"]))
 
+    def test_rust_exercise_keeps_partial(self):
+        content = {
+            "lessons": {
+                "9.9": {
+                    "exercises": {"9.9a": {"lang": "rust", "hints": ["h"], "explain": "e", "solution": "s"}}
+                }
+            },
+            "grade": {
+                "9.9a": {
+                    "rust": True,
+                    "starter": "fn f() {}",
+                    "partial": True,
+                    "cases": [{"name": "A case", "body": "    f();\n"}],
+                    "tests": "the test module",
+                }
+            },
+            "chk": {"9.9a": ["Finish it"]},
+        }
+        row = {"id": "9.9a", "t": "Example", "p": "Do it."}
+        # Only the Rust course has rsgrade.py, and this file is the same in both.
+        grader = mock.Mock(test_module=lambda grade: "the test module")
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(lessons, "rust_grader", lambda: grader):
+            folder = pathlib.Path(temp) / "9.9a-example"
+            lessons.write_exercise(folder, row, content, {}, {})
+            self.assertIs(lessons.read_json(folder / "exercise.json")["partial"], True)
+            self.assertIs(lessons.read_exercise(folder)[2]["partial"], True)
+
     def test_case_needs_a_name(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "tests.py"

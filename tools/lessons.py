@@ -380,8 +380,6 @@ def read_exercise(folder: pathlib.Path):
     if (folder / "tests.py").exists():
         starter = code_file(folder, "starter")
         grade = {"main": bool(meta.get("main")), "starter": starter[1] if starter else "", "cases": []}
-        if meta.get("partial"):
-            grade["partial"] = True
         grade["cases"] = parse_tests(folder / "tests.py")
     elif (folder / "tests.rs").exists():  # the Rust course
         starter = code_file(folder, "starter")
@@ -394,6 +392,8 @@ def read_exercise(folder: pathlib.Path):
             grade["play"] = grade["mutation"]["impl"] + "\n"
         else:
             grade["tests"] = rust_grader().test_module(grade)
+    if grade is not None and meta.get("partial"):
+        grade["partial"] = True
     if grade is not None and (folder / "generated.json").exists():
         generated = read_json(folder / "generated.json")
         grade |= {k: generated[k] for k in GENERATED if k in generated}
@@ -806,11 +806,11 @@ def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict, 
             raise SystemExit(
                 f"{where}: its grader spec has fields the format doesn't cover yet: {set(grade)}"
             )
-        if grade.get("partial") not in (None, True):
-            raise SystemExit(f"{where}: its grader spec's 'partial' should be true")
         meta["main"] = grade["main"]
-        if grade.get("partial"):
-            meta["partial"] = True
+    if grade is not None and "partial" in grade:
+        if grade["partial"] is not True:
+            raise SystemExit(f"{where}: its grader spec's 'partial' should be true")
+        meta["partial"] = True
     write_json(folder / "exercise.json", meta)
     text = f"# {one_line(row['t'], where)}\n\n{md_write_verbatim(row['p'], where)}\n\n## Hints\n\n"
     text += f"{md_write_items(entry['hints'], True, where)}\n\n## Explanation\n\n{one_line(entry['explain'], where)}\n"
@@ -836,7 +836,7 @@ def write_exercise(folder: pathlib.Path, row: dict, content: dict, wrong: dict, 
 
 def check_rust_grade(grade: dict, where: str) -> None:
     """Refuse a Rust grader spec whose derived fields wouldn't come back from tests.rs as they are."""
-    known = {"rust", "starter", "cases", "prelude", "tests", "mutation", "play", *GENERATED}
+    known = {"rust", "starter", "partial", "cases", "prelude", "tests", "mutation", "play", *GENERATED}
     if set(grade) - known or grade["rust"] is not True:
         raise SystemExit(f"{where}: its grader spec has fields the format doesn't cover yet: {set(grade)}")
     if "mutation" in grade:
