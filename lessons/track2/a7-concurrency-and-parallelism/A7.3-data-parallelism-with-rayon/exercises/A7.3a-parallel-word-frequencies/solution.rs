@@ -1,35 +1,38 @@
-use rayon::prelude::*;
 use std::collections::HashMap;
 
-fn word_freq(docs: &[String]) -> HashMap<String, usize> {
-    docs.par_iter()
-        .fold(HashMap::new, |mut m: HashMap<String, usize>, doc| {
-            for w in doc.split_whitespace() {
-                *m.entry(w.to_lowercase()).or_insert(0) += 1;
-            }
-            m
-        })
-        .reduce(HashMap::new, |mut a, b| {
-            for (k, v) in b {
-                *a.entry(k).or_insert(0) += v;
-            }
-            a
-        })
+type Counts = HashMap<String, usize>;
+
+fn add_doc(mut counts: Counts, doc: &str) -> Counts {
+    for word in doc.split_whitespace() {
+        *counts.entry(word.to_lowercase()).or_insert(0) += 1;
+    }
+    counts
 }
+
+fn merge(mut a: Counts, b: Counts) -> Counts {
+    for (word, n) in b {
+        *a.entry(word).or_insert(0) += n;
+    }
+    a
+}
+
+// In your project, with rayon (cargo add rayon) and use rayon::prelude::*; at the top:
+//
+// fn word_freq(docs: &[String]) -> Counts {
+//     docs.par_iter().fold(Counts::new, |counts, doc| add_doc(counts, doc)).reduce(Counts::new, merge)
+// }
+//
+// #[test]
+// fn matches_sequential() {
+//     let docs: Vec<String> = (0..1000).map(|i| format!("Rust is fast and rust is safe {}", i % 7)).collect();
+//     let sequential = docs.iter().fold(Counts::new(), |counts, doc| add_doc(counts, doc));
+//     assert_eq!(word_freq(&docs), sequential);
+// }
 
 fn main() {
-    let docs: Vec<String> = (0..10_000).map(|i| format!("Rust is fast and rust is safe {}", i % 7)).collect();
-    let f = word_freq(&docs);
-    println!("rust: {}, safe: {}", f["rust"], f["safe"]);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn matches_sequential() {
-        let docs = vec!["a b a".to_string(), "b c".to_string()];
-        let f = word_freq(&docs);
-        assert_eq!((f["a"], f["b"], f["c"]), (2, 2, 1));
-    }
+    // One thread's work at a time. In your project, rayon's fold and reduce call the same two functions.
+    let first = ["Rust is fast", "and fun"].into_iter().fold(Counts::new(), add_doc);
+    let second = ["rust is safe"].into_iter().fold(Counts::new(), add_doc);
+    let total = merge(first, second);
+    println!("rust: {}, fast: {}", total["rust"], total["fast"]);
 }

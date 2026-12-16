@@ -1,37 +1,58 @@
 use std::collections::VecDeque;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Condvar, Mutex};
 use std::thread;
 
-fn main() {
-    let board = Arc::new((Mutex::new(VecDeque::<String>::new()), Condvar::new()));
-    let workers: Vec<_> = (0..2)
-        .map(|id| {
-            let board = Arc::clone(&board);
-            thread::spawn(move || {
-                let (lock, cvar) = &*board;
+struct Board {
+    jobs: Mutex<VecDeque<String>>,
+    posted: Condvar,
+}
+
+impl Board {
+    fn new() -> Board {
+        Board { jobs: Mutex::new(VecDeque::new()), posted: Condvar::new() }
+    }
+
+    fn post(&self, job: &str) {
+        self.jobs.lock().unwrap().push_back(job.to_string());
+        self.posted.notify_one();
+    }
+
+    fn take(&self) -> String {
+        let mut jobs = self.jobs.lock().unwrap();
+        while jobs.is_empty() {
+            jobs = self.posted.wait(jobs).unwrap(); // releases the lock while waiting
+        }
+        jobs.pop_front().unwrap()
+    }
+}
+
+fn run(workers: usize, jobs: &[&str]) -> Vec<String> {
+    let board = Board::new();
+    let done = Mutex::new(Vec::new());
+    thread::scope(|s| {
+        for _ in 0..workers {
+            s.spawn(|| {
                 loop {
-                    let job = {
-                        let mut q = lock.lock().unwrap();
-                        while q.is_empty() {
-                            q = cvar.wait(q).unwrap(); // releases the lock while waiting
-                        }
-                        q.pop_front().unwrap()
-                    };
+                    let job = board.take();
                     if job == "stop" {
                         break;
                     }
-                    println!("worker {id} did {job}");
+                    done.lock().unwrap().push(job);
                 }
-            })
-        })
-        .collect();
+            });
+        }
+        for job in jobs {
+            board.post(job);
+        }
+        for _ in 0..workers {
+            board.post("stop");
+        }
+    });
+    done.into_inner().unwrap()
+}
 
-    let (lock, cvar) = &*board;
-    for j in (1..=5).map(|n| format!("job {n}")).chain(["stop".into(), "stop".into()]) {
-        lock.lock().unwrap().push_back(j);
-        cvar.notify_one();
-    }
-    for w in workers {
-        w.join().unwrap();
-    }
+fn main() {
+    let mut done = run(2, &["job 1", "job 2", "job 3", "job 4", "job 5"]);
+    done.sort();
+    println!("{done:?}");
 }
