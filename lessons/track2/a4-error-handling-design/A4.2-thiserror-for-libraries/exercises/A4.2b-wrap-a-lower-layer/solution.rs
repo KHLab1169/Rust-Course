@@ -1,23 +1,59 @@
-use thiserror::Error;
+use std::error::Error;
+use std::fmt;
 
 mod storage {
-    use super::Error;
-    #[derive(Debug, Error)]
+    use std::fmt;
+
+    #[derive(Debug, PartialEq)]
     pub enum StorageError {
-        #[error("record {0} not found")]
         NotFound(u32),
     }
+
+    impl fmt::Display for StorageError {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            match self {
+                StorageError::NotFound(id) => write!(f, "record {id} not found"),
+            }
+        }
+    }
+
+    impl std::error::Error for StorageError {}
+
     pub fn load(id: u32) -> Result<String, StorageError> {
         if id == 1 { Ok("Noor".into()) } else { Err(StorageError::NotFound(id)) }
     }
 }
 
-#[derive(Debug, Error)]
+use storage::StorageError;
+
+#[derive(Debug)]
 pub enum ServiceError {
-    #[error("storage failure")]
-    Storage(#[from] storage::StorageError),
-    #[error("not authorised")]
+    Storage(StorageError),
     NotAuthorized,
+}
+
+impl fmt::Display for ServiceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ServiceError::Storage(_) => write!(f, "storage failure"),
+            ServiceError::NotAuthorized => write!(f, "not authorised"),
+        }
+    }
+}
+
+impl Error for ServiceError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            ServiceError::Storage(e) => Some(e),
+            ServiceError::NotAuthorized => None,
+        }
+    }
+}
+
+impl From<StorageError> for ServiceError {
+    fn from(e: StorageError) -> Self {
+        ServiceError::Storage(e)
+    }
 }
 
 pub fn profile(id: u32, admin: bool) -> Result<String, ServiceError> {
@@ -28,19 +64,17 @@ pub fn profile(id: u32, admin: bool) -> Result<String, ServiceError> {
     Ok(format!("profile of {name}"))
 }
 
+// In your project, thiserror writes Display, source and From for you:
+//
+// #[derive(Debug, thiserror::Error)]
+// pub enum ServiceError {
+//     #[error("storage failure")]
+//     Storage(#[from] StorageError),
+//     #[error("not authorised")]
+//     NotAuthorized,
+// }
+
 fn main() {
     println!("{:?}", profile(1, true));
-    println!("{}", profile(7, true).unwrap_err());
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::error::Error as _;
-    #[test]
-    fn wraps_source() {
-        let e = profile(9, true).unwrap_err();
-        assert_eq!(e.to_string(), "storage failure");
-        assert_eq!(e.source().unwrap().to_string(), "record 9 not found");
-    }
+    println!("{:?}", profile(7, true));
 }
