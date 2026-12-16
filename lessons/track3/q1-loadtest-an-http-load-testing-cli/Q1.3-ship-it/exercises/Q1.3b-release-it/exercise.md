@@ -5,6 +5,7 @@ Tag a v0.1.0 release, add a release workflow that builds binaries for Linux, mac
 ## Hints
 
 - Trigger the workflow on push of tags matching v*.
+- The workflow needs permissions: contents: write, and the release has to exist before anything is attached to it.
 - Build with cargo build --release --target for each platform, or use a ready-made action such as taiki-e/upload-rust-binary-action.
 - Measure your tool against a local axum server (Track 2, A12) to get honest numbers for the CV.
 

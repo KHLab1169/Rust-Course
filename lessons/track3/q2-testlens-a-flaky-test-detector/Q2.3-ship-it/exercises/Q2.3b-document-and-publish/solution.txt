@@ -7,9 +7,16 @@ Find flaky and broken tests across many CI runs from JUnit XML reports.
 ## Usage
     testlens reports/ --min-runs 5 [--json] [--fail-on-flaky] [--allow-list FILE]
 
+## In CI
+    - run: testlens reports/ --min-runs 5 --fail-on-flaky
+
 ## Definitions
 Flaky: passed at least once and failed at least once across the runs.
 Broken: failed in every run where it ran. Skipped results are ignored.
 
 ## Exit codes
 0 OK, 1 new flaky tests (with --fail-on-flaky), 2 broken tests.
+
+# CV bullets (replace [..] with what you measured)
+- Built testlens, a Rust CLI that reads JUnit XML from many CI runs and separates flaky tests from broken ones; found [N] flaky tests in [M] runs of a real project.
+- Made it usable as a CI gate with distinct exit codes and an allow list, so known flaky tests don't block a merge while new ones do.

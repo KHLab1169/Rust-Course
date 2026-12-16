@@ -17,3 +17,7 @@ data is copied across the boundary.
 ## Tests
 Blinker and glider patterns are checked natively against their
 known periods.
+
+# CV bullets (replace [..] with what you measured)
+- Built Conway's Game of Life in Rust compiled to WebAssembly, drawing from shared memory without copying; [N] KB of WebAssembly at [F] frames per second on a [W] x [H] grid.
+- Tested the simulation natively against patterns with known periods, and deployed the demo to GitHub Pages from CI.

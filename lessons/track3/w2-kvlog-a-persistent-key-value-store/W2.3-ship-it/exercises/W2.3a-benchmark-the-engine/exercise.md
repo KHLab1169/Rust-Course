@@ -4,6 +4,7 @@ Write criterion benchmarks for set and get with 10,000 keys of 16 bytes and valu
 
 ## Hints
 
+- The engine needs a way to sync: add pub fn sync(&self) to KvStore that calls self.file.sync_data().
 - Use a fresh temporary file per benchmark iteration group.
 - iter_batched lets you set up a store without timing the setup.
 - Expect syncing writes to be dramatically slower; that is the durability trade-off.

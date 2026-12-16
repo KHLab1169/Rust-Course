@@ -18,3 +18,21 @@ async fn full_flow() {
     assert_eq!(c.delete(format!("{base}/tasks/{id}")).send().await.unwrap().status(), 204);
     assert_eq!(c.get(format!("{base}/tasks/{id}")).send().await.unwrap().status(), 404);
 }
+
+// .github/workflows/ci.yml: cargo test also runs the files in tests/, so this covers it
+//   jobs:
+//     check:
+//       runs-on: ubuntu-latest
+//       steps:
+//         - uses: actions/checkout@v4
+//         - uses: dtolnay/rust-toolchain@stable
+//           with: { components: 'rustfmt, clippy' }
+//         - uses: Swatinem/rust-cache@v2
+//         - run: cargo fmt --check
+//         - run: cargo clippy --all-targets -- -D warnings
+//         - run: cargo test
+//
+// CV bullets (replace [..] with what you measured)
+// - Built taskhub, a JSON API in Rust (axum, SQLite) with validation, pagination and graceful shutdown.
+// - Tested it at three levels, with [N] tests running in [T] s in CI, including a full create, list,
+//   update and delete flow over real HTTP.

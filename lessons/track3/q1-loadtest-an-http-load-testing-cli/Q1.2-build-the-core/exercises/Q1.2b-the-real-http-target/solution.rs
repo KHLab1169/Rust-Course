@@ -24,15 +24,13 @@ impl HttpTarget {
 }
 
 impl Target for HttpTarget {
-    fn hit(&self) -> impl Future<Output = Outcome> + Send {
-        async move {
-            let start = Instant::now();
-            match self.client.get(&self.url).send().await {
-                Ok(resp) => Outcome::Response { status: resp.status().as_u16(), latency: start.elapsed() },
-                Err(e) => {
-                    let kind = if e.is_timeout() { "timeout" } else if e.is_connect() { "connect" } else { "other" };
-                    Outcome::Error { kind: kind.into(), latency: start.elapsed() }
-                }
+    async fn hit(&self) -> Outcome {
+        let start = Instant::now();
+        match self.client.get(&self.url).send().await {
+            Ok(resp) => Outcome::Response { status: resp.status().as_u16(), latency: start.elapsed() },
+            Err(e) => {
+                let kind = if e.is_timeout() { "timeout" } else if e.is_connect() { "connect" } else { "other" };
+                Outcome::Error { kind: kind.into(), latency: start.elapsed() }
             }
         }
     }

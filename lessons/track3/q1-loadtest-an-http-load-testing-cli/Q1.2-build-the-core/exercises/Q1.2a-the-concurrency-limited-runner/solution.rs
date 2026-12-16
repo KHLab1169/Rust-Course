@@ -24,15 +24,13 @@ pub async fn run<T: Target + Sync>(target: &T, requests: usize, concurrency: usi
 struct FakeTarget { current: AtomicUsize, peak: AtomicUsize }
 
 impl Target for FakeTarget {
-    fn hit(&self) -> impl Future<Output = Outcome> + Send {
-        async move {
-            let start = Instant::now();
-            let now = self.current.fetch_add(1, Ordering::SeqCst) + 1;
-            self.peak.fetch_max(now, Ordering::SeqCst);
-            tokio::time::sleep(Duration::from_millis(10)).await;
-            self.current.fetch_sub(1, Ordering::SeqCst);
-            Outcome::Response { status: 200, latency: start.elapsed() }
-        }
+    async fn hit(&self) -> Outcome {
+        let start = Instant::now();
+        let now = self.current.fetch_add(1, Ordering::SeqCst) + 1;
+        self.peak.fetch_max(now, Ordering::SeqCst);
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        self.current.fetch_sub(1, Ordering::SeqCst);
+        Outcome::Response { status: 200, latency: start.elapsed() }
     }
 }
 
