@@ -2,11 +2,22 @@
 
 Build a clap CLI fstat with a list of file paths, a --format option accepting text or json, and a --top N option showing the N longest lines. Test the argument parsing with Cli::try_parse_from.
 
+Write the function that does the counting here first. Then build the command line around it in your own project.
+
+Specification:
+- struct Stats, with lines and longest, is written for you.
+- fn stats(text: &str, top: usize) -> Stats returns the number of lines, and the top longest lines, longest first. Length is counted in characters, and lines of the same length stay in the order of the file.
+
+Examples:
+- stats("bb\na\ncccc\n", 2) has 3 lines, and the longest are "cccc" and "bb".
+
+Edge cases: with top 0 there are no longest lines. When top is larger than the number of lines, all of them are listed. An empty text has 0 lines.
+
 ## Hints
 
-- #[arg(required = true)] paths: Vec<PathBuf> collects one or more paths.
-- A ValueEnum enum gives the allowed formats.
-- Derive Serialize on a small struct for the JSON output, and put the longest lines in it too.
+- sort_by_key with std::cmp::Reverse puts the longest first, and keeps lines of the same length in order.
+- In your project, #[arg(required = true)] paths: Vec<PathBuf> collects one or more paths, and a ValueEnum enum gives the allowed formats.
+- Let serde_json write the JSON, with the longest lines in it too.
 - try_parse_from(["fstat", "a.txt", "--top", "3"]) lets tests parse without a real command line.
 
 ## Explanation

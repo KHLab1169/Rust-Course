@@ -1,15 +1,37 @@
+#[derive(Debug, PartialEq)]
+pub enum ApiError {
+    Validation(String),
+}
+
+impl ApiError {
+    pub fn status(&self) -> u16 {
+        match self {
+            ApiError::Validation(_) => 422,
+        }
+    }
+}
+
+pub fn validate(text: &str) -> Result<(), ApiError> {
+    if text.trim().is_empty() {
+        return Err(ApiError::Validation("text must not be empty".into()));
+    }
+    if text.chars().count() > 280 {
+        return Err(ApiError::Validation("text must be at most 280 characters".into()));
+    }
+    Ok(())
+}
+
+/* The rest of your project, with axum, serde, serde_json and tokio:
+
 use axum::{http::StatusCode, response::{IntoResponse, Response}, Json};
 use serde::Deserialize;
 use serde_json::json;
 
-enum ApiError {
-    Validation(String),
-}
-
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        let status = StatusCode::from_u16(self.status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         match self {
-            ApiError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": msg }))).into_response(),
+            ApiError::Validation(msg) => (status, Json(json!({ "error": msg }))).into_response(),
         }
     }
 }
@@ -17,18 +39,8 @@ impl IntoResponse for ApiError {
 #[derive(Deserialize)]
 struct NewNote { text: String }
 
-fn validate(n: &NewNote) -> Result<(), ApiError> {
-    if n.text.trim().is_empty() {
-        return Err(ApiError::Validation("text must not be empty".into()));
-    }
-    if n.text.chars().count() > 280 {
-        return Err(ApiError::Validation("text must be at most 280 characters".into()));
-    }
-    Ok(())
-}
-
 async fn create(Json(input): Json<NewNote>) -> Result<(StatusCode, String), ApiError> {
-    validate(&input)?;
+    validate(&input.text)?;
     Ok((StatusCode::CREATED, input.text))
 }
 
@@ -42,15 +54,22 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn rules() {
-        assert!(validate(&NewNote { text: "  ".into() }).is_err());
-        assert!(validate(&NewNote { text: "x".repeat(281) }).is_err());
-        assert!(validate(&NewNote { text: "ok".into() }).is_ok());
+    #[tokio::test]
+    async fn a_refused_note_gets_422_and_a_json_error() {
+        let response = create(Json(NewNote { text: "  ".into() })).await.into_response();
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let body = axum::body::to_bytes(response.into_body(), 1024).await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(body["error"], "text must not be empty");
     }
-    #[test]
-    fn status_code() {
-        let r = ApiError::Validation("bad".into()).into_response();
-        assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY);
+}
+*/
+
+fn main() {
+    for text in ["buy milk", "  "] {
+        match validate(text) {
+            Ok(()) => println!("{text:?} is fine"),
+            Err(e) => println!("{text:?} gets {}: {e:?}", e.status()),
+        }
     }
 }

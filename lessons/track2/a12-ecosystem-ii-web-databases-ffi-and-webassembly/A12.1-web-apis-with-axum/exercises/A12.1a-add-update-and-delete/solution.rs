@@ -1,33 +1,51 @@
+/// In your project, also derive Serialize, so axum can send it as JSON.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    pub id: u32,
+    pub text: String,
+}
+
+pub fn update(notes: &mut [Note], id: u32, text: String) -> Option<Note> {
+    let note = notes.iter_mut().find(|n| n.id == id)?;
+    note.text = text;
+    Some(note.clone())
+}
+
+pub fn remove(notes: &mut Vec<Note>, id: u32) -> bool {
+    match notes.iter().position(|n| n.id == id) {
+        Some(i) => {
+            notes.remove(i);
+            true
+        }
+        None => false,
+    }
+}
+
+/* The rest of your project, with axum, serde and tokio (Note also derives Serialize):
+
 use axum::{extract::{Path, State}, http::StatusCode, routing::get, Json, Router};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
 
-#[derive(Clone, Serialize, Deserialize)]
-struct Note { id: u32, text: String }
 #[derive(Deserialize)]
 struct NewNote { text: String }
 type Db = Arc<Mutex<Vec<Note>>>;
 
-async fn update(State(db): State<Db>, Path(id): Path<u32>, Json(input): Json<NewNote>) -> Result<Json<Note>, StatusCode> {
-    let mut notes = db.lock().unwrap();
-    let note = notes.iter_mut().find(|n| n.id == id).ok_or(StatusCode::NOT_FOUND)?;
-    note.text = input.text;
-    Ok(Json(note.clone()))
+async fn get_one(State(db): State<Db>, Path(id): Path<u32>) -> Result<Json<Note>, StatusCode> {
+    let notes = db.lock().unwrap();
+    notes.iter().find(|n| n.id == id).cloned().map(Json).ok_or(StatusCode::NOT_FOUND)
 }
 
-async fn remove(State(db): State<Db>, Path(id): Path<u32>) -> StatusCode {
-    let mut notes = db.lock().unwrap();
-    match notes.iter().position(|n| n.id == id) {
-        Some(i) => {
-            notes.remove(i);
-            StatusCode::NO_CONTENT
-        }
-        None => StatusCode::NOT_FOUND,
-    }
+async fn put_note(State(db): State<Db>, Path(id): Path<u32>, Json(input): Json<NewNote>) -> Result<Json<Note>, StatusCode> {
+    update(&mut db.lock().unwrap(), id, input.text).map(Json).ok_or(StatusCode::NOT_FOUND)
+}
+
+async fn delete_note(State(db): State<Db>, Path(id): Path<u32>) -> StatusCode {
+    if remove(&mut db.lock().unwrap(), id) { StatusCode::NO_CONTENT } else { StatusCode::NOT_FOUND }
 }
 
 fn app(db: Db) -> Router {
-    Router::new().route("/notes/{id}", get(|| async { "use the full API" }).put(update).delete(remove)).with_state(db)
+    Router::new().route("/notes/{id}", get(get_one).put(put_note).delete(delete_note)).with_state(db)
 }
 
 #[tokio::main]
@@ -47,20 +65,32 @@ mod tests {
         Arc::new(Mutex::new(vec![Note { id: 1, text: "a".into() }]))
     }
 
+    async fn status(db: &Db, req: Request<Body>) -> StatusCode {
+        app(db.clone()).oneshot(req).await.unwrap().status()
+    }
+
     #[tokio::test]
     async fn put_updates_and_404s() {
         let db = seeded();
         let req = |id: u32| Request::put(format!("/notes/{id}")).header("content-type", "application/json").body(Body::from(r#"{"text":"b"}"#)).unwrap();
-        assert_eq!(app(db.clone()).oneshot(req(1)).await.unwrap().status(), StatusCode::OK);
+        assert_eq!(status(&db, req(1)).await, StatusCode::OK);
         assert_eq!(db.lock().unwrap()[0].text, "b");
-        assert_eq!(app(db).oneshot(req(9)).await.unwrap().status(), StatusCode::NOT_FOUND);
+        assert_eq!(status(&db, req(9)).await, StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
-    async fn delete_twice() {
+    async fn delete_twice_then_get() {
         let db = seeded();
-        let req = || Request::delete("/notes/1").body(Body::empty()).unwrap();
-        assert_eq!(app(db.clone()).oneshot(req()).await.unwrap().status(), StatusCode::NO_CONTENT);
-        assert_eq!(app(db).oneshot(req()).await.unwrap().status(), StatusCode::NOT_FOUND);
+        let delete = || Request::delete("/notes/1").body(Body::empty()).unwrap();
+        assert_eq!(status(&db, delete()).await, StatusCode::NO_CONTENT);
+        assert_eq!(status(&db, delete()).await, StatusCode::NOT_FOUND);
+        assert_eq!(status(&db, Request::get("/notes/1").body(Body::empty()).unwrap()).await, StatusCode::NOT_FOUND);
     }
+}
+*/
+
+fn main() {
+    let mut notes = vec![Note { id: 1, text: "first".into() }];
+    println!("{:?}", update(&mut notes, 1, "changed".into()));
+    println!("{} {}", remove(&mut notes, 1), remove(&mut notes, 1));
 }
