@@ -1,6 +1,21 @@
+#[derive(Debug, PartialEq)]
+pub struct Stats<'a> {
+    pub lines: usize,
+    pub longest: Vec<&'a str>,
+}
+
+pub fn stats(text: &str, top: usize) -> Stats<'_> {
+    let mut longest: Vec<&str> = text.lines().collect();
+    let lines = longest.len();
+    longest.sort_by_key(|l| std::cmp::Reverse(l.chars().count()));
+    longest.truncate(top);
+    Stats { lines, longest }
+}
+
+/* The rest of your project, with clap (derive) and serde_json:
+
 use clap::{Parser, ValueEnum};
-use serde::Serialize;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(ValueEnum, Clone, Debug, PartialEq)]
@@ -21,19 +36,8 @@ struct Cli {
     top: usize,
 }
 
-#[derive(Serialize)]
-struct Stats<'a> {
-    path: String,
-    lines: usize,
-    longest: Vec<&'a str>,
-}
-
-fn stats<'a>(path: &Path, text: &'a str, top: usize) -> Stats<'a> {
-    let mut longest: Vec<&str> = text.lines().collect();
-    let lines = longest.len();
-    longest.sort_by_key(|l| std::cmp::Reverse(l.chars().count()));
-    longest.truncate(top);
-    Stats { path: path.display().to_string(), lines, longest }
+fn json_line(path: &str, s: &Stats) -> String {
+    serde_json::json!({ "path": path, "lines": s.lines, "longest": s.longest }).to_string()
 }
 
 fn main() -> ExitCode {
@@ -48,16 +52,17 @@ fn main() -> ExitCode {
                 continue; // still report the other files
             }
         };
-        let s = stats(p, &text, cli.top);
+        let s = stats(&text, cli.top);
+        let path = p.display().to_string();
         match cli.format {
             Format::Text => {
-                println!("{}: {} lines", s.path, s.lines);
+                println!("{path}: {} lines", s.lines);
                 for l in &s.longest {
                     println!("  {l}");
                 }
             }
             // One JSON object per line, so the output stays valid with several files
-            Format::Json => println!("{}", serde_json::to_string(&s).expect("plain data serialises")),
+            Format::Json => println!("{}", json_line(&path, &s)),
         }
     }
     code
@@ -83,12 +88,17 @@ mod tests {
     }
     #[test]
     fn top_keeps_the_longest_lines() {
-        let s = stats(Path::new("a.txt"), "bb\na\ncccc\n", 2);
+        let s = stats("bb\na\ncccc\n", 2);
         assert_eq!((s.lines, s.longest), (3, vec!["cccc", "bb"]));
     }
     #[test]
     fn json_includes_the_longest_lines() {
-        let s = stats(Path::new("a.txt"), "say \"hi\"\n", 1);
-        assert_eq!(serde_json::to_string(&s).unwrap(), r#"{"path":"a.txt","lines":1,"longest":["say \"hi\""]}"#);
+        let s = stats("say \"hi\"\n", 1);
+        assert_eq!(json_line("a.txt", &s), r#"{"lines":1,"longest":["say \"hi\""],"path":"a.txt"}"#);
     }
+}
+*/
+
+fn main() {
+    println!("{:?}", stats("one\nthree\nsix or so\n", 2));
 }

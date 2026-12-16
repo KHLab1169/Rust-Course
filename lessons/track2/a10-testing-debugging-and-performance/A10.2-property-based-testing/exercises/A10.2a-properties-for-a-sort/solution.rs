@@ -1,4 +1,4 @@
-pub fn my_sort(v: &mut Vec<i32>) {
+pub fn my_sort(v: &mut [i32]) {
     for i in 1..v.len() {
         let mut j = i;
         while j > 0 && v[j - 1] > v[j] {
@@ -7,6 +7,8 @@ pub fn my_sort(v: &mut Vec<i32>) {
         }
     }
 }
+
+/* The rest of your project, with proptest (cargo add --dev proptest):
 
 #[cfg(test)]
 mod tests {
@@ -25,4 +27,11 @@ mod tests {
             prop_assert_eq!(mine, expected);
         }
     }
+}
+*/
+
+fn main() {
+    let mut v = vec![5, -2, 9, 5, 0];
+    my_sort(&mut v);
+    println!("{v:?}");
 }
