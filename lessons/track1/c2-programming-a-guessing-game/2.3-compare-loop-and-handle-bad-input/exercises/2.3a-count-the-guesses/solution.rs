@@ -1,9 +1,8 @@
-use rand::Rng;
 use std::cmp::Ordering;
 use std::io;
 
 fn main() {
-    let secret = rand::thread_rng().gen_range(1..=100);
+    let secret = rand::random_range(1..=100);
     let mut attempts = 0;
     loop {
         println!("Your guess?");

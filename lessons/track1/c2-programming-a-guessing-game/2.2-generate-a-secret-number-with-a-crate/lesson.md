@@ -4,7 +4,7 @@ Add the rand crate to Cargo.toml, understand what Cargo.lock does, and generate 
 
 ## Idea
 
-The standard library has no random-number generator, so the game uses a **crate**: a package of Rust code published on crates.io. Adding one is a single line in the `[dependencies]` section of `Cargo.toml` (`rand = "0.9"`), or `cargo add rand`. The next build downloads it and everything it depends on, compiles them, and links them in.
+The standard library has no random-number generator, so the game uses a **crate**: a package of Rust code published on crates.io. Adding one is a single line in the `[dependencies]` section of `Cargo.toml` (`rand = "0.9"`), or `cargo add rand@0.9`. The next build downloads it and everything it depends on, compiles them, and links them in.
 
 The version requirement `"0.9"` is a **semantic versioning** range: any version compatible with 0.9 (0.9.0 up to, but not including, 0.10.0). On the first build, Cargo picks the newest matching versions and writes them to **`Cargo.lock`**. Later builds, on any machine, use exactly those versions until you run `cargo update`, which is what makes builds reproducible: a new release of a crate never changes your program by surprise.
 
@@ -12,7 +12,7 @@ To use the crate, bring what you need into scope and call it: `rand::random_rang
 
 ## How
 
-- `cargo add rand` or add `rand = "0.9"` under `[dependencies]`.
+- `cargo add rand@0.9` or add `rand = "0.9"` under `[dependencies]`. Without `@0.9` you get the newest version, whose method names differ from this course.
 - Build once: Cargo downloads, compiles and records versions in `Cargo.lock`.
 - `cargo update` moves to the newest compatible versions on purpose.
 - `1..=100` includes 100; `1..100` excludes it.

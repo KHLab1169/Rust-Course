@@ -2,7 +2,7 @@
 
 ## Worked example: Adding and using rand
 
-cargo add rand (or editing Cargo.toml by hand) adds the dependency, and the next build downloads it. Cargo.lock then records the exact version so every build uses the same one. 1..=100 is a range that includes 100. Values can go straight inside the braces, as in {secret_number}.
+cargo add rand@0.9 (or editing Cargo.toml by hand) adds the dependency, and the next build downloads it. Cargo.lock then records the exact version so every build uses the same one. 1..=100 is a range that includes 100. Values can go straight inside the braces, as in {secret_number}.
 
 ## Example 1: A secret number from the rand crate
 

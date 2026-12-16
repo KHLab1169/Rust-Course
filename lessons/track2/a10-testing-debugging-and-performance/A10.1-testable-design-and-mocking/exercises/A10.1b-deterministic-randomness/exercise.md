@@ -4,13 +4,13 @@ Write a shuffle-based function pick_winners(names: &[&str], n: usize, rng: &mut 
 
 ## Hints
 
-- use rand::seq::SliceRandom; names.choose_multiple(rng, n)
+- With rand 0.9 (cargo add rand@0.9): use rand::seq::IndexedRandom; names.choose_multiple(rng, n)
 - In tests, StdRng::seed_from_u64(42) gives the same sequence every run.
 - Check properties too, such as no duplicates and the right count.
 
 ## Explanation
 
-Passing the random number generator in, instead of calling thread_rng inside, is dependency injection again. Seeded tests stay reproducible, so a failure in CI can be replayed locally.
+Passing the random number generator in, instead of calling rand::rng inside, is dependency injection again. Seeded tests stay reproducible, so a failure in CI can be replayed locally.
 
 ## Checklist
 
