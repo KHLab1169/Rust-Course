@@ -3,9 +3,18 @@ name: Release
 on:
   push:
     tags: ["v*"]
+permissions:
+  contents: write   # the default token can only read; releases need write
 jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/create-gh-release-action@v1
   build:
+    needs: create-release   # the upload fails if the release doesn't exist yet
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
@@ -21,3 +30,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
 $ git tag v0.1.0 && git push origin v0.1.0
+
+# CV bullets (replace [..] with what you measured)
+- Built loadtest, a concurrent HTTP load-testing CLI in Rust (Tokio, reqwest, clap) reporting p50, p95 and p99 latency; sustained [N] requests/s against a local axum server.
+- Released binaries for Linux, macOS and Windows from a tag with GitHub Actions; a fake HTTP target in the tests proves the concurrency limit without a network.

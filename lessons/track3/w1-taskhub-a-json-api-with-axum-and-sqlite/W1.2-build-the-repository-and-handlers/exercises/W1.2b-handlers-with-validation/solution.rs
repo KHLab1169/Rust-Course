@@ -16,7 +16,10 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (s, m) = match self {
             ApiError::Validation(m) => (StatusCode::UNPROCESSABLE_ENTITY, m),
-            ApiError::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal error".into()),
+            ApiError::Internal(m) => {
+                eprintln!("internal error: {m}"); // the details are for the log, not the client
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal error".into())
+            }
         };
         (s, Json(json!({ "error": m }))).into_response()
     }
@@ -31,13 +34,30 @@ fn validate_title(raw: &str) -> Result<String, ApiError> {
     }
 }
 
-type Db = Arc<Mutex<Connection>>;
+// Only what this handler needs; W1.2a has the full repository.
+struct TaskRepo { conn: Connection }
+
+impl TaskRepo {
+    fn in_memory() -> rusqlite::Result<Self> {
+        let conn = Connection::open_in_memory()?;
+        conn.execute_batch("CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);")?;
+        Ok(TaskRepo { conn })
+    }
+    fn create(&self, title: &str) -> rusqlite::Result<Task> {
+        self.conn.execute("INSERT INTO tasks (title) VALUES (?1)", [title])?;
+        Ok(Task { id: self.conn.last_insert_rowid(), title: title.into(), done: false })
+    }
+}
+
+impl From<rusqlite::Error> for ApiError {
+    fn from(e: rusqlite::Error) -> Self { ApiError::Internal(e.to_string()) }
+}
+
+type Db = Arc<Mutex<TaskRepo>>;
 
 async fn create(State(db): State<Db>, Json(input): Json<NewTask>) -> Result<(StatusCode, Json<Task>), ApiError> {
     let title = validate_title(&input.title)?;
-    let conn = db.lock().unwrap();
-    conn.execute("INSERT INTO tasks (title) VALUES (?1)", [&title]).map_err(|e| ApiError::Internal(e.to_string()))?;
-    let task = Task { id: conn.last_insert_rowid(), title, done: false };
+    let task = db.lock().unwrap().create(&title)?; // the guard is dropped at the end of this line
     Ok((StatusCode::CREATED, Json(task)))
 }
 
@@ -46,9 +66,7 @@ fn app(db: Db) -> Router {
 }
 
 fn memory_db() -> Db {
-    let c = Connection::open_in_memory().unwrap();
-    c.execute_batch("CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);").unwrap();
-    Arc::new(Mutex::new(c))
+    Arc::new(Mutex::new(TaskRepo::in_memory().unwrap()))
 }
 
 #[tokio::main]

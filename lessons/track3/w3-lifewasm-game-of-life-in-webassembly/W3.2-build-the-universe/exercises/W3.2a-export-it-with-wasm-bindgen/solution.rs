@@ -15,7 +15,7 @@ impl Universe {
     #[wasm_bindgen(constructor)]
     pub fn new(width: u32, height: u32, seed: u32) -> Universe {
         let mut s = seed.max(1);
-        let cells = (0..width * height).map(|_| (xorshift(&mut s) % 4 == 0) as u8).collect();
+        let cells = (0..width * height).map(|_| xorshift(&mut s).is_multiple_of(4) as u8).collect();
         Universe { width, height, cells }
     }
     pub fn width(&self) -> u32 { self.width }
