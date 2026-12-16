@@ -1,7 +1,7 @@
 use std::mem::size_of;
 
 struct Big {
-    data: Box<[u8]>,
+    data: [u8; 100_000],
 }
 
 fn touch(mut b: Box<Big>) -> Box<Big> {
@@ -10,9 +10,9 @@ fn touch(mut b: Box<Big>) -> Box<Big> {
 }
 
 fn main() {
-    println!("array: {} bytes", size_of::<[u8; 1_000_000]>());
-    println!("Box<[u8; 1_000_000]>: {} bytes", size_of::<Box<[u8; 1_000_000]>>());
-    let b = Box::new(Big { data: vec![0u8; 1_000_000].into_boxed_slice() });
+    println!("Big: {} bytes", size_of::<Big>());
+    println!("Box<Big>: {} bytes", size_of::<Box<Big>>());
+    let b = Box::new(Big { data: [0; 100_000] });
     let b = touch(b);
     println!("first byte {}, len {}", b.data[0], b.data.len());
 }

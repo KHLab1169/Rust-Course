@@ -4,8 +4,14 @@ use tokio::task::JoinSet;
 
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
-    Checked(String),
+    Checked { url: String, ok: bool },
     Skipped(String),
+}
+
+/// Stands in for part b's Checker: takes 100 ms, and URLs containing "broken" fail.
+async fn check(url: &str) -> bool {
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    !url.contains("broken")
 }
 
 /// Work through the URLs with `workers` tasks until done or until `stop` turns true.
@@ -24,8 +30,8 @@ pub async fn run_until_stopped(urls: Vec<String>, workers: usize, stop: watch::R
                     out.push(Outcome::Skipped(url));
                     continue;
                 }
-                tokio::time::sleep(Duration::from_millis(100)).await; // the real check goes here
-                out.push(Outcome::Checked(url));
+                let ok = check(&url).await;
+                out.push(Outcome::Checked { url, ok });
             }
             out
         });
@@ -48,6 +54,35 @@ pub fn exit_code(broken: usize, skipped: usize) -> i32 {
     }
 }
 
+#[tokio::main]
+async fn main() {
+    let (tx, rx) = watch::channel(false);
+    tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            eprintln!("stopping: finishing the checks already running");
+            let _ = tx.send(true);
+        }
+    });
+    let urls = std::env::args().skip(1).collect(); // linkcheck URL URL ...
+    let results = run_until_stopped(urls, 2, rx).await;
+    let (mut broken, mut skipped) = (0, 0);
+    for outcome in &results {
+        match outcome {
+            Outcome::Checked { url, ok: true } => println!("ok       {url}"),
+            Outcome::Checked { url, ok: false } => {
+                broken += 1;
+                println!("broken   {url}");
+            }
+            Outcome::Skipped(url) => {
+                skipped += 1;
+                println!("skipped  {url}");
+            }
+        }
+    }
+    println!("{} links: {broken} broken, {skipped} skipped", results.len());
+    std::process::exit(exit_code(broken, skipped));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -61,7 +96,7 @@ mod tests {
         tx.send(true).unwrap();
         let out = run.await.unwrap();
         assert_eq!(out.len(), 10, "every URL is reported");
-        let checked = out.iter().filter(|o| matches!(o, Outcome::Checked(_))).count();
+        let checked = out.iter().filter(|o| matches!(o, Outcome::Checked { .. })).count();
         assert_eq!(checked, 6, "the 4 finished and the 2 in flight are checked");
     }
 
@@ -69,7 +104,7 @@ mod tests {
     async fn without_a_stop_everything_is_checked() {
         let (_tx, rx) = watch::channel(false);
         let out = run_until_stopped(vec!["a".into(), "b".into(), "c".into()], 8, rx).await;
-        assert!(out.iter().all(|o| matches!(o, Outcome::Checked(_))));
+        assert!(out.iter().all(|o| matches!(o, Outcome::Checked { .. })));
     }
 
     #[test]

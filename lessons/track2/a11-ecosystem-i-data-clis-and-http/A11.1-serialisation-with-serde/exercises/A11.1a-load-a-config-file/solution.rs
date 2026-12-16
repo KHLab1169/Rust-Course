@@ -27,6 +27,16 @@ fn main() {
 mod tests {
     use super::*;
     #[test]
+    fn full_file_sets_every_field() {
+        let text = "log_level = \"debug\"\nupstreams = [\"http://a\", \"http://b\"]\n[server]\nhost = \"0.0.0.0\"\nport = 8080\n";
+        let expected = Config {
+            server: Server { host: "0.0.0.0".into(), port: 8080 },
+            upstreams: vec!["http://a".into(), "http://b".into()],
+            log_level: "debug".into(),
+        };
+        assert_eq!(load(text).unwrap(), expected);
+    }
+    #[test]
     fn minimal_uses_defaults() {
         let c = load("[server]\nhost = \"h\"\nport = 1\n").unwrap();
         assert_eq!(c.log_level, "info");

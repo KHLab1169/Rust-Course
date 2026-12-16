@@ -37,3 +37,22 @@ def test_closest():
 def test_closest_needs_candidates():
     with pytest.raises(ValueError, match="must not be empty"):
         testnames.closest("x", [])
+
+# bench.py  (build first with: maturin develop --release)
+import time
+import testnames
+
+def py_distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        row = [i]
+        for j, cb in enumerate(b, 1):
+            row.append(min(prev[j - 1] + (ca != cb), prev[j] + 1, row[j - 1] + 1))
+        prev = row
+    return prev[-1]
+
+names = [f"test_case_{i}_returns_{i * 7 % 500}" for i in range(2000)]
+for label, distance in [("Python", py_distance), ("Rust", testnames.edit_distance)]:
+    start = time.perf_counter()
+    total = sum(distance("test_case_42_returns_200", name) for name in names)
+    print(f"{label}: {time.perf_counter() - start:.4f} s (total distance {total})")

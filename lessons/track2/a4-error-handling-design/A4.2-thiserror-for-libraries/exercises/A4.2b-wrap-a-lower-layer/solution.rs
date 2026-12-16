@@ -1,4 +1,3 @@
-use std::error::Error as _;
 use thiserror::Error;
 
 mod storage {
@@ -37,6 +36,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::error::Error as _;
     #[test]
     fn wraps_source() {
         let e = profile(9, true).unwrap_err();
