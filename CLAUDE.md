@@ -15,7 +15,8 @@ These apply to every session in this repository and in its twin
   internet).
 - Commit as `git -c user.name="Kevon Romain" -c user.email=kevon.romain@gmail.com commit`. That email
   is only for git authorship: never put it anywhere else.
-- Don't merge pull requests yourself; the owner merges.
+- Merge your own pull requests once every check passes, with a merge commit (not squash), and fix any
+  conflicts yourself. Leave everyone else's, Dependabot's included, unless the owner asks.
 - Keep both repositories in step. When a shared change lands in one, make the matching pull request
   in the other.
 
