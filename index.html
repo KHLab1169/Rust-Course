@@ -17895,19 +17895,28 @@ async function rsCheck(eid) {
         return x.ok;
       }).length;
       logAttempt(eid, r.tests);
-      PROGRESS.auto = PROGRESS.auto || {};
-      var prev = PROGRESS.auto[eid];
-      PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
-      if (pass === r.tests.length) {
-        if (!PROGRESS.ex[eid]) {
-          PROGRESS.ex[eid] = today();
-          countActivity(1);
+      if (spec.partial) {
+        // Only basic checks: the checklist decides when the exercise is done.
+        toast(
+          pass === r.tests.length
+            ? "Basic checks passed. Finish with the checklist."
+            : pass + " of " + r.tests.length + " basic checks passed.",
+        );
+      } else {
+        PROGRESS.auto = PROGRESS.auto || {};
+        var prev = PROGRESS.auto[eid];
+        PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
+        if (pass === r.tests.length) {
+          if (!PROGRESS.ex[eid]) {
+            PROGRESS.ex[eid] = today();
+            countActivity(1);
+          }
+          toast("All tests passed. Exercise ticked off.");
+          if (REVIEW[eid])
+            setTimeout(function () {
+              finishReview(eid);
+            }, 50);
         }
-        toast("All tests passed. Exercise ticked off.");
-        if (REVIEW[eid])
-          setTimeout(function () {
-            finishReview(eid);
-          }, 50);
       }
       save();
     }
@@ -17937,7 +17946,8 @@ function rsTestsBlock(e, r) {
   var pass = r.tests.filter(function (x) {
       return x.ok;
     }).length,
-    allok = pass === r.tests.length;
+    partial = !!(GRADE[e.id] && GRADE[e.id].partial),
+    allok = pass === r.tests.length && !partial;
   return (
     '<div class="tests' +
     (allok ? " allok" : "") +
@@ -17950,7 +17960,14 @@ function rsTestsBlock(e, r) {
         '">' +
         (nextExId(e.id) ? "Next exercise" : "Finish the lesson") +
         "</button></div>"
-      : "<p><b>" + pass + " of " + r.tests.length + " tests passed</b></p>") +
+      : "<p><b>" +
+        pass +
+        " of " +
+        r.tests.length +
+        (partial ? " basic checks passed" : " tests passed") +
+        "</b>" +
+        (partial && pass === r.tests.length ? ". Now finish the checklist." : "") +
+        "</p>") +
     "<ul>" +
     r.tests
       .map(function (x) {
@@ -18000,7 +18017,11 @@ function editorBlock(i, e) {
     "</span>" +
     (g
       ? '<span class="note">' +
-        (g.mutation ? "You write the tests" : "Autograded: " + g.cases.length + " tests") +
+        (g.mutation
+          ? "You write the tests"
+          : g.partial
+            ? "Basic checks: " + g.cases.length
+            : "Autograded: " + g.cases.length + " tests") +
         "</span>"
       : "") +
     (PROGRESS.ta && PROGRESS.ta[e.id]
@@ -18042,9 +18063,15 @@ function editorBlock(i, e) {
     (canGrade
       ? '<button class="btn small primary" data-act="check" data-id="' +
         e.id +
-        '" title="Compile with your Rust and run the tests (Ctrl+Shift+Enter)"' +
+        '" title="' +
+        (g.partial
+          ? "Check the basics. This does not grade the whole task. (Ctrl+Shift+Enter)"
+          : "Compile with your Rust and run the tests (Ctrl+Shift+Enter)") +
+        '"' +
         (r.busy ? " disabled" : "") +
-        ">Run tests</button>"
+        ">" +
+        (g.partial ? "Run basic checks" : "Run tests") +
+        "</button>"
       : "") +
     (taAvailable()
       ? '<button class="btn small' +
@@ -18060,12 +18087,16 @@ function editorBlock(i, e) {
     out +=
       '<p class="note" style="margin:0">' +
       (canGrade
-        ? "Run tests compiles your code with " +
+        ? (g.partial ? "Run basic checks" : "Run tests") +
+          " compiles your code with " +
           esc(RSG.version || "your Rust") +
           " on this computer and runs " +
           (g.mutation ? "your tests against the real code and each planted bug" : "the hidden tests") +
-          "; Clippy adds style notes."
-        : "Tests run automatically in the app on your computer when Rust is installed. Here, Test in Playground opens your code with the tests attached: choose <b>Test</b> next to Run, then tick the exercise when they pass. In your IDE, paste the tests under your code and run cargo test.") +
+          "; Clippy adds style notes." +
+          (g.partial ? " The checks cover part of the task; the checklist covers the rest." : "")
+        : "Tests run automatically in the app on your computer when Rust is installed. Here, Test in Playground opens your code with the tests attached: choose <b>Test</b> next to Run, then " +
+          (g.partial ? "finish the checklist" : "tick the exercise") +
+          " when they pass. In your IDE, paste the tests under your code and run cargo test.") +
       "</p>";
   else if (isRs)
     out +=
