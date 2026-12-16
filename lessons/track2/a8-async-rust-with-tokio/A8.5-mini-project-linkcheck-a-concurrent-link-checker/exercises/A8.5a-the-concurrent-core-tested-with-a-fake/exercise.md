@@ -1,12 +1,24 @@
 # The concurrent core, tested with a fake
 
-Create a library crate linkcheck. Define enum Status { Ok(u16), Broken(u16), Failed(String), TimedOut }, a trait Checker with fn check(&self, url: &str) -> impl Future<Output = Status> + Send, and async fn check_all(checker, urls, opts) that keeps at most opts.concurrency checks in flight, gives each one opts.timeout, and returns results in input order. Test it with a fake checker under #[tokio::test(start_paused = true)]: the peak in flight equals the limit, order is kept, and a slow URL times out.
+Create a library crate linkcheck. Its core, check_all(checker, urls, opts), keeps at most opts.concurrency checks in flight, gives each one opts.timeout, and returns results in input order. A trait Checker with fn check(&self, url: &str) -> impl Future<Output = Status> + Send lets you test it with a fake.
+
+Write the part that keeps the limit and the order here first, against a small trait that the tests can fake without Tokio. Then, in your own project, build check_all on it with a JoinSet, a timeout for each check, and a fake Checker under #[tokio::test(start_paused = true)].
+
+Specification:
+- enum Status and trait Running, with start(index, url), in_flight() and next_done(), are written for you.
+- async fn check_limited<R: Running>(running: &mut R, urls: Vec<String>, concurrency: usize) -> Vec<(String, Status)> starts a check for every URL, with at most concurrency in flight at once, and returns each URL with its status, in the order of urls.
+
+Examples:
+- For ["a", "b"], where b finishes first, the result still lists a before b.
+
+Edge cases: a concurrency of 0 counts as 1. The same URL may be in the list twice, and then it is checked twice. An empty list gives an empty result.
 
 ## Hints
 
-- cargo new linkcheck --lib; add tokio with the macros, rt-multi-thread, time, sync and test-util features.
-- Spawn one task per URL into a JoinSet; inside the task, acquire_owned() a permit from an Arc<Semaphore> and wrap the check in tokio::time::timeout.
-- Keep the index with each result and sort by it at the end. In the fake, AtomicUsize current and peak with fetch_max.
+- Before each start, wait with next_done().await while in_flight() has reached the limit. After the loop, drain the rest.
+- Keep the index with each result and sort by it at the end.
+- In your project: cargo new linkcheck --lib; add tokio with the macros, rt-multi-thread, time, sync and test-util features.
+- Wrap each check in tokio::time::timeout. In the fake Checker, count with AtomicUsize current and peak, and fetch_max.
 
 ## Explanation
 
@@ -14,7 +26,7 @@ The Semaphore is acquired inside each task, so all tasks are spawned at once and
 
 ## Checklist
 
-- check_all keeps at most opts.concurrency checks in flight and returns results in input order
+- In your project, check_all keeps at most opts.concurrency checks in flight and returns results in input order
 - Each check is limited by opts.timeout and a slow one becomes Status::TimedOut
 - Tests use a fake Checker and #[tokio::test(start_paused = true)], with no real network
 - A test proves the peak in flight equals the limit

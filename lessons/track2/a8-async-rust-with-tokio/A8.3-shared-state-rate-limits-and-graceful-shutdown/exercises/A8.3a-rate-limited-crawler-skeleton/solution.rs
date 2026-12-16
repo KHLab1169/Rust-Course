@@ -1,4 +1,29 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Counts the fetches running now, and remembers the most there have been at once.
+#[derive(Default)]
+pub struct Gauge {
+    current: AtomicUsize,
+    max: AtomicUsize,
+}
+
+impl Gauge {
+    pub fn start(&self) {
+        let running = self.current.fetch_add(1, Ordering::SeqCst) + 1;
+        self.max.fetch_max(running, Ordering::SeqCst);
+    }
+
+    pub fn finish(&self) {
+        self.current.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    pub fn max(&self) -> usize {
+        self.max.load(Ordering::SeqCst)
+    }
+}
+
+/* The rest of your project, with tokio (this main replaces the one below):
+
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Semaphore;
@@ -6,22 +31,20 @@ use tokio::task::JoinSet;
 
 async fn crawl(urls: usize, limit: usize) -> usize {
     let permits = Arc::new(Semaphore::new(limit));
-    let current = Arc::new(AtomicUsize::new(0));
-    let max = Arc::new(AtomicUsize::new(0));
+    let gauge = Arc::new(Gauge::default());
     let mut set = JoinSet::new();
     for _ in 0..urls {
         let permit = permits.clone().acquire_owned().await.unwrap();
-        let (current, max) = (Arc::clone(&current), Arc::clone(&max));
+        let gauge = Arc::clone(&gauge);
         set.spawn(async move {
-            let now = current.fetch_add(1, Ordering::SeqCst) + 1;
-            max.fetch_max(now, Ordering::SeqCst);
+            gauge.start();
             tokio::time::sleep(Duration::from_millis(5)).await;
-            current.fetch_sub(1, Ordering::SeqCst);
+            gauge.finish();
             drop(permit);
         });
     }
     while set.join_next().await.is_some() {}
-    max.load(Ordering::SeqCst)
+    gauge.max()
 }
 
 #[tokio::main]
@@ -36,4 +59,13 @@ mod tests {
     async fn never_exceeds() {
         assert!(crawl(30, 3).await <= 3);
     }
+}
+*/
+
+fn main() {
+    let gauge = Gauge::default();
+    gauge.start();
+    gauge.start();
+    gauge.finish();
+    println!("peak concurrency {}", gauge.max());
 }
