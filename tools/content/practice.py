@@ -181,8 +181,7 @@ def write_bugs(content, language):
     wrong_answers = lessons.wrong_answers()
     for eid, wrong in wrong_answers.items():
         spec = specs.get(eid)
-        usable = is_graded(spec) if language == "py" else bool(spec)
-        if usable and not is_refactor(spec):
+        if is_graded(spec) and not is_refactor(spec):
             small = small_wrong_answers(answers.get(eid) or "", wrong)
             if small:
                 bugs[eid] = {"code": small[0][2], "line": small[0][1]}
@@ -257,7 +256,7 @@ def write_mutants(content, language):
     else:
         for eid, wrong in wrong_answers.items():
             spec = specs.get(eid)
-            if spec and eid in answers and not spec.get("mutation") and not is_refactor(spec):
+            if is_graded(spec) and eid in answers and not spec.get("mutation") and not is_refactor(spec):
                 for code in wrong or []:
                     if isinstance(code, str):
                         add(eid, code)
