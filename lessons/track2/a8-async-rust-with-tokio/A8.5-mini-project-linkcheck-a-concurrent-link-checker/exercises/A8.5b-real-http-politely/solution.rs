@@ -1,7 +1,34 @@
-// src/main.rs. The library holds part a (check_all, Checker, Options, Status) and A8.3's TokenBucket.
+/// In your project this is the Status of your linkcheck library.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Status {
+    Ok(u16),
+    Broken(u16),
+    Failed(String),
+    TimedOut,
+}
+
+/// The status for the code of an HTTP reply.
+pub fn status_for(code: u16) -> Status {
+    if (200..300).contains(&code) { Status::Ok(code) } else { Status::Broken(code) }
+}
+
+/// The links of an HTML page (href="http..."), or one URL per line for any other file.
+/// Good enough for tidy pages; a real HTML parser such as the scraper crate handles the rest.
+pub fn find_urls(text: &str) -> Vec<String> {
+    let is_web = |s: &&str| s.starts_with("http://") || s.starts_with("https://");
+    if text.contains("href=\"") {
+        let links = text.split("href=\"").skip(1).filter_map(|rest| rest.split('"').next());
+        links.filter(is_web).map(String::from).collect()
+    } else {
+        text.lines().map(str::trim).filter(is_web).map(String::from).collect()
+    }
+}
+
+/* The rest of your project, src/main.rs (this main replaces the one below).
+The library holds part a (check_all, Checker, Options, Status) and A8.3's TokenBucket.
+
 use linkcheck::{check_all, Checker, Options, Status, TokenBucket};
 use std::collections::HashMap;
-use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::Instant;
@@ -53,23 +80,10 @@ impl Checker for Http {
                 reply = self.client.get(&url).send().await;
             }
             match reply {
-                Ok(r) if r.status().is_success() => Status::Ok(r.status().as_u16()),
-                Ok(r) => Status::Broken(r.status().as_u16()),
+                Ok(r) => status_for(r.status().as_u16()),
                 Err(e) => Status::Failed(e.to_string()),
             }
         }
-    }
-}
-
-/// The links of an HTML page (href="http..."), or one URL per line for any other file.
-/// Good enough for tidy pages; a real HTML parser such as the scraper crate handles the rest.
-fn find_urls(text: &str) -> Vec<String> {
-    let is_web = |s: &&str| s.starts_with("http://") || s.starts_with("https://");
-    if text.contains("href=\"") {
-        let links = text.split("href=\"").skip(1).filter_map(|rest| rest.split('"').next());
-        links.filter(is_web).map(String::from).collect()
-    } else {
-        text.lines().map(str::trim).filter(is_web).map(String::from).collect()
     }
 }
 
@@ -119,4 +133,11 @@ mod tests {
         http.wait_for_turn("b.test").await;
         assert_eq!(before.elapsed(), Duration::ZERO, "another host has its own bucket");
     }
+}
+*/
+
+fn main() {
+    let page = r##"<a href="https://a.test/x">a</a> <a href="#top">top</a>"##;
+    println!("{:?}", find_urls(page));
+    println!("{:?} {:?}", status_for(200), status_for(404));
 }

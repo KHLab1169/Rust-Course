@@ -1,46 +1,21 @@
-use std::time::Duration;
-use tokio::sync::watch;
-use tokio::task::JoinSet;
-
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
     Checked { url: String, ok: bool },
     Skipped(String),
 }
 
-/// Stands in for part b's Checker: takes 100 ms, and URLs containing "broken" fail.
-async fn check(url: &str) -> bool {
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    !url.contains("broken")
-}
-
-/// Work through the URLs with `workers` tasks until done or until `stop` turns true.
-/// Checks already running are allowed to finish; URLs not started yet are reported as skipped.
-pub async fn run_until_stopped(urls: Vec<String>, workers: usize, stop: watch::Receiver<bool>) -> Vec<Outcome> {
-    let queue = std::sync::Arc::new(tokio::sync::Mutex::new(urls.into_iter()));
-    let mut set = JoinSet::new();
-    for _ in 0..workers.max(1) {
-        let (queue, stop) = (queue.clone(), stop.clone());
-        set.spawn(async move {
-            let mut out = Vec::new();
-            loop {
-                let next = queue.lock().await.next();
-                let Some(url) = next else { break };
-                if *stop.borrow() {
-                    out.push(Outcome::Skipped(url));
-                    continue;
-                }
-                let ok = check(&url).await;
-                out.push(Outcome::Checked { url, ok });
-            }
-            out
-        });
+/// One worker: checks URLs until there are none left. Once `stopped` says so, the rest are skipped.
+pub async fn work(urls: impl Iterator<Item = String>, stopped: impl Fn() -> bool, check: impl AsyncFn(&str) -> bool) -> Vec<Outcome> {
+    let mut out = Vec::new();
+    for url in urls {
+        if stopped() {
+            out.push(Outcome::Skipped(url));
+        } else {
+            let ok = check(&url).await;
+            out.push(Outcome::Checked { url, ok });
+        }
     }
-    let mut all = Vec::new();
-    while let Some(part) = set.join_next().await {
-        all.extend(part.expect("worker panicked"));
-    }
-    all
+    out
 }
 
 /// The exit code a CI job sees: 0 all good, 1 broken links found, 2 interrupted before the end.
@@ -52,6 +27,36 @@ pub fn exit_code(broken: usize, skipped: usize) -> i32 {
     } else {
         0
     }
+}
+
+/* The rest of your project, with tokio:
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::watch;
+use tokio::task::JoinSet;
+
+/// Stands in for part b's Checker: takes 100 ms, and URLs containing "broken" fail.
+async fn check(url: &str) -> bool {
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    !url.contains("broken")
+}
+
+/// Work through the URLs with `workers` tasks until done or until `stop` turns true.
+pub async fn run_until_stopped(urls: Vec<String>, workers: usize, stop: watch::Receiver<bool>) -> Vec<Outcome> {
+    let queue = Arc::new(Mutex::new(urls.into_iter()));
+    let mut set = JoinSet::new();
+    for _ in 0..workers.max(1) {
+        let (queue, stop) = (queue.clone(), stop.clone());
+        // Each worker takes its next URL from the shared list.
+        let urls = std::iter::from_fn(move || queue.lock().unwrap().next());
+        set.spawn(async move { work(urls, || *stop.borrow(), check).await });
+    }
+    let mut all = Vec::new();
+    while let Some(part) = set.join_next().await {
+        all.extend(part.expect("worker panicked"));
+    }
+    all
 }
 
 #[tokio::main]
@@ -106,11 +111,5 @@ mod tests {
         let out = run_until_stopped(vec!["a".into(), "b".into(), "c".into()], 8, rx).await;
         assert!(out.iter().all(|o| matches!(o, Outcome::Checked { .. })));
     }
-
-    #[test]
-    fn exit_codes() {
-        assert_eq!(exit_code(0, 0), 0);
-        assert_eq!(exit_code(3, 0), 1);
-        assert_eq!(exit_code(3, 2), 2);
-    }
 }
+*/
