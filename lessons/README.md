@@ -188,8 +188,9 @@ Write a `|` inside a table cell as `\|`.
 ```
 
 In the Python course, `main` is only there for graded exercises (the ones with a `tests.py`): `true` if the learner's code runs
-as a whole program, `false` if the tests call its functions. `"partial": true` marks a project exercise
-whose tests are only basic checks: the page says "Run basic checks" instead of "Submit answer", and the
+as a whole program, `false` if the tests call its functions. In both courses,
+`"partial": true` marks an exercise whose tests are only basic checks: the button says "Run basic checks"
+instead of "Submit answer" (Python) or "Run tests" (Rust), and the
 exercise is done when its checklist (below) is ticked off too. It is also left out of "Find the bug".
 
 ```markdown
