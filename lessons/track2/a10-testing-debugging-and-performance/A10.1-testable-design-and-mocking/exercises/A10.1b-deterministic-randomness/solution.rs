@@ -1,4 +1,4 @@
-use rand::seq::SliceRandom;
+use rand::seq::IndexedRandom;
 use rand::Rng;
 
 pub fn pick_winners(names: &[&str], n: usize, rng: &mut impl Rng) -> Vec<String> {
@@ -6,7 +6,7 @@ pub fn pick_winners(names: &[&str], n: usize, rng: &mut impl Rng) -> Vec<String>
 }
 
 fn main() {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     println!("{:?}", pick_winners(&["a", "b", "c", "d"], 2, &mut rng));
 }
 

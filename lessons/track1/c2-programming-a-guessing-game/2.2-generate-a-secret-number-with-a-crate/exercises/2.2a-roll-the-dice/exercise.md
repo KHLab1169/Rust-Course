@@ -4,7 +4,7 @@ Create a project, add rand, and print the results of rolling two six-sided dice 
 
 ## Hints
 
-- cargo add rand adds the dependency (version 0.9).
+- cargo add rand@0.9 adds the dependency. Plain cargo add rand installs a newer version, where this code needs changes.
 - let mut rng = rand::rng(); then rng.random_range(1..=6) gives a number from 1 to 6.
 - Store each roll in its own variable and add them up.
 
