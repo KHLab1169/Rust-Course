@@ -11,7 +11,8 @@ My self-study Rust course, as a standalone app that runs on my own computer.
   Wasmer, games with Bevy, embedded with embedded-hal and rppal, desktop apps with Tauri and gtk-rs)
 - **Track 3** is six portfolio projects (load tester, flaky-test detector, intrusion detector, axum API, key-value store, WebAssembly)
 
-151 lessons and 392 exercises (112 autograded) with worked examples, hints, solutions and explanations, plus chapter quizzes, midterms, finals and grades.
+151 lessons and 392 exercises with worked examples, hints, solutions and explanations, plus chapter quizzes, midterms, finals and grades.
+247 exercises are autograded and 22 have basic checks; [docs/CHECKLIST-ONLY.md](docs/CHECKLIST-ONLY.md) says why the rest of Track 2 uses a checklist.
 
 ## Features
 
