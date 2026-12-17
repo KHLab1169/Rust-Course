@@ -109,3 +109,59 @@ and a checklist covers the rest) and 39 are checklist-only.
 | A15.4b, Add tracing to a small service | `tracing` output from the learner's own program |
 | A15.5b, Ship one of your projects | Docker, CI and a pull request |
 | A15.6b, Design a URL shortener on one page | a written answer |
+
+## Track 3
+
+Of 36 exercises, 8 are fully tested, 8 are partly tested and 20 are checklist-only. The six projects use
+crates the grader doesn't have, so a step is partly tested when its logic can be written with the
+standard library alone.
+
+### loadtest: an HTTP load-testing CLI
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| Q1.1a, Write the README first | a README, written before the code |
+| Q1.1b, List the test cases | a written list of test cases |
+| Q1.3b, Release it | a release, a release workflow and CV bullets |
+
+### testlens: a flaky test detector
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| Q2.1a, Define the report | a written design of the report |
+| Q2.1b, Collect sample data | JUnit XML fixture files, not Rust code |
+| Q2.3b, Document and publish | a README, CI, a release and CV bullets |
+
+### logwatch: a log-based intrusion detector
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| Q3.1a, Threat model in one page | a written threat model |
+| Q3.1b, Fixture logs | a fixture log file, not Rust code |
+| Q3.3a, Benchmark on a big log | a timing on the learner's machine |
+| Q3.3b, Run it as a service | a systemd unit file and setup steps |
+
+### taskhub: a JSON API with axum and SQLite
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| W1.1a, Decide the edge cases | a written list of edge cases |
+| W1.1b, Sketch the project layout | a written project layout |
+| W1.3b, Contract tests in CI | tests against the real server over HTTP, and CI |
+
+### kvlog: a persistent key-value store
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| W2.1b, Write the design notes | written design notes |
+| W2.3a, Benchmark the engine | criterion benchmarks, timed on the learner's machine |
+| W2.3b, Document guarantees and publish | a README and publishing to crates.io |
+
+### lifewasm: Game of Life in WebAssembly
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| W3.1b, Plan the browser side | a written plan |
+| W3.2b, Draw it in the browser | HTML and JavaScript, in a browser |
+| W3.3a, Shrink the binary | the size of a WebAssembly build on the learner's machine |
+| W3.3b, Write the README and CV bullets | a README and CV bullets |
