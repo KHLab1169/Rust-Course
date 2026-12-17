@@ -1,3 +1,31 @@
+#[derive(Debug)]
+pub enum ApiError {
+    /// The request was wrong: the message is for the client.
+    Validation(String),
+    /// Something broke on the server: the message is for the log only.
+    Internal(String),
+}
+
+/// The status code and the message the client gets for an error.
+pub fn status_and_message(error: &ApiError) -> (u16, String) {
+    match error {
+        ApiError::Validation(message) => (422, message.clone()),
+        ApiError::Internal(_) => (500, "internal error".to_string()),
+    }
+}
+
+/// A title is 1 to 200 characters long once the spaces around it are trimmed.
+pub fn validate_title(raw: &str) -> Result<String, ApiError> {
+    let title = raw.trim();
+    match title.chars().count() {
+        0 => Err(ApiError::Validation("title must not be empty".into())),
+        n if n > 200 => Err(ApiError::Validation("title must be at most 200 characters".into())),
+        _ => Ok(title.to_string()),
+    }
+}
+
+/* The rest of your project, with axum, rusqlite and serde (the handler, its error type and the HTTP test):
+
 use axum::{extract::State, http::StatusCode, response::{IntoResponse, Response}, routing::post, Json, Router};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -100,3 +128,4 @@ mod tests {
         assert!(validate_title(&"é".repeat(201)).is_err());
     }
 }
+*/
