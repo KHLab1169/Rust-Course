@@ -20,6 +20,11 @@ No version has been tagged yet; this is everything up to the first release.
   (#108).
 - The header shows the number of exercises, filled in by the build (#19).
 - CI checks that generated data is current and tests Run and Submit in the page (#34).
+- Tests for more of Track 2: 2 more exercises are fully tested and 22 have basic checks, which cover
+  the logic while a checklist covers the rest (#101, #102, #103, #104).
+- Partly tested exercises say "Run basic checks", and stay open until their checklist is ticked off
+  too (#100).
+- `docs/CHECKLIST-ONLY.md` lists the Track 2 exercises that stay checklist-only, and why (#105).
 
 ### Changed
 
