@@ -1,3 +1,36 @@
+use std::time::Duration;
+
+#[derive(Debug, Clone)]
+pub enum Outcome {
+    Response { status: u16, latency: Duration },
+    Error { kind: String, latency: Duration },
+}
+
+/// What went wrong with a request. reqwest::Error has both methods.
+pub trait Failure {
+    fn is_timeout(&self) -> bool;
+    fn is_connect(&self) -> bool;
+}
+
+/// Turn the result of one request into an Outcome: Ok holds the status code of the reply.
+pub fn outcome<F: Failure>(result: Result<u16, F>, latency: Duration) -> Outcome {
+    match result {
+        Ok(status) => Outcome::Response { status, latency },
+        Err(failure) => {
+            let kind = if failure.is_timeout() {
+                "timeout"
+            } else if failure.is_connect() {
+                "connect"
+            } else {
+                "other"
+            };
+            Outcome::Error { kind: kind.into(), latency }
+        }
+    }
+}
+
+/* The rest of your project, with reqwest and tokio (src/main.rs):
+
 use std::future::Future;
 use std::time::{Duration, Instant};
 
@@ -41,3 +74,4 @@ async fn main() {
     let t = HttpTarget::new("http://127.0.0.1:9/", Duration::from_secs(2)).unwrap();
     println!("{:?}", t.hit().await); // nothing listens on port 9: a connect error
 }
+*/

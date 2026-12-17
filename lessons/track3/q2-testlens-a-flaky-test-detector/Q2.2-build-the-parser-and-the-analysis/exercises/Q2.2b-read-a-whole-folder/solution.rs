@@ -1,3 +1,25 @@
+use std::path::{Path, PathBuf};
+
+/// Parse every .xml file in a folder, one result per file, in file-name order. `parse` gets a file's
+/// text; in your project it is parse_junit.
+pub fn load_runs<T>(path: &Path, parse: impl Fn(&str) -> Result<T, String>) -> Result<Vec<T>, String> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(path)
+        .map_err(|e| format!("reading folder {}: {e}", path.display()))?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "xml"))
+        .collect();
+    files.sort();
+    files
+        .iter()
+        .map(|p| {
+            let text = std::fs::read_to_string(p).map_err(|e| format!("reading {}: {e}", p.display()))?;
+            parse(&text).map_err(|e| format!("parsing {}: {e}", p.display()))
+        })
+        .collect()
+}
+
+/* The rest of your project, with anyhow and roxmltree (load_dir and its test):
+
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
@@ -54,3 +76,4 @@ mod tests {
         assert!(err.contains("b.xml"), "{err}");
     }
 }
+*/

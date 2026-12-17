@@ -1,3 +1,39 @@
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+pub struct Summary {
+    pub total: usize,
+    pub errors: usize,
+    pub p50: Option<Duration>,
+    pub p95: Option<Duration>,
+    pub p99: Option<Duration>,
+    pub statuses: BTreeMap<u16, usize>,
+}
+
+/// The three-line report for people, as in the README.
+pub fn render(s: &Summary, elapsed: Duration) -> String {
+    let rps = s.total as f64 / elapsed.as_secs_f64().max(1e-9);
+    let codes: Vec<String> = s.statuses.iter().map(|(c, n)| format!("{c} x {n}")).collect();
+    format!(
+        "Requests:     {} ({} ok, {} errors)   Duration: {:.2} s   Throughput: {:.0} req/s\nLatency:      p50 {}   p95 {}   p99 {}\nStatus codes: {}",
+        s.total,
+        s.total - s.errors,
+        s.errors,
+        elapsed.as_secs_f64(),
+        rps,
+        ms(s.p50),
+        ms(s.p95),
+        ms(s.p99),
+        codes.join(", ")
+    )
+}
+
+fn ms(d: Option<Duration>) -> String {
+    d.map(|d| format!("{} ms", d.as_millis())).unwrap_or_else(|| "n/a".into())
+}
+
+/* The rest of your project, with serde and serde_json (render_json and the test):
+
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -52,3 +88,4 @@ mod tests {
         assert!(render_json(&s).contains("\"p50_ms\": 20"));
     }
 }
+*/

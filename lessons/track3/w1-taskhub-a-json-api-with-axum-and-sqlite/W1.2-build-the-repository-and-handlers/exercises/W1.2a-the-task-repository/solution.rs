@@ -1,3 +1,60 @@
+#[derive(Debug, Clone, PartialEq)]
+pub struct Task {
+    pub id: i64,
+    pub title: String,
+    pub done: bool,
+}
+
+/// The tasks, kept in memory in the order they were created. In your project, SQLite keeps them.
+#[derive(Default)]
+pub struct TaskRepo {
+    tasks: Vec<Task>,
+    last_id: i64,
+}
+
+impl TaskRepo {
+    pub fn new() -> TaskRepo {
+        TaskRepo::default()
+    }
+
+    pub fn create(&mut self, title: &str) -> Task {
+        self.last_id += 1;
+        let task = Task { id: self.last_id, title: title.to_string(), done: false };
+        self.tasks.push(task.clone());
+        task
+    }
+
+    pub fn get(&self, id: i64) -> Option<Task> {
+        self.tasks.iter().find(|task| task.id == id).cloned()
+    }
+
+    /// One page of the tasks that match the filter, and how many match in all. Pages count from 1.
+    pub fn list(&self, done: Option<bool>, page: u32, per_page: u32) -> (Vec<Task>, usize) {
+        let matching: Vec<&Task> = self.tasks.iter().filter(|task| done.is_none_or(|wanted| task.done == wanted)).collect();
+        let skip = (page.max(1) as usize - 1) * per_page as usize;
+        let items: Vec<Task> = matching.iter().skip(skip).take(per_page as usize).map(|task| (*task).clone()).collect();
+        (items, matching.len())
+    }
+
+    pub fn update_done(&mut self, id: i64, done: bool) -> bool {
+        match self.tasks.iter_mut().find(|task| task.id == id) {
+            Some(task) => {
+                task.done = done;
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn delete(&mut self, id: i64) -> bool {
+        let before = self.tasks.len();
+        self.tasks.retain(|task| task.id != id);
+        self.tasks.len() < before
+    }
+}
+
+/* The rest of your project, with rusqlite (the same repository over SQLite, and its tests):
+
 use rusqlite::{params, Connection, OptionalExtension, Result};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -66,3 +123,4 @@ mod tests {
         assert_eq!(r.get(t.id).unwrap(), None);
     }
 }
+*/
