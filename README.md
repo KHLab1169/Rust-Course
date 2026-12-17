@@ -12,7 +12,7 @@ My self-study Rust course, as a standalone app that runs on my own computer.
 - **Track 3** is six portfolio projects (load tester, flaky-test detector, intrusion detector, axum API, key-value store, WebAssembly)
 
 151 lessons and 392 exercises with worked examples, hints, solutions and explanations, plus chapter quizzes, midterms, finals and grades.
-247 exercises are autograded and 30 have basic checks; [docs/CHECKLIST-ONLY.md](docs/CHECKLIST-ONLY.md) says why the rest of Tracks 2 and 3 use a checklist.
+247 exercises are autograded and 32 have basic checks; [docs/CHECKLIST-ONLY.md](docs/CHECKLIST-ONLY.md) says why the rest use a checklist.
 
 ## Features
 

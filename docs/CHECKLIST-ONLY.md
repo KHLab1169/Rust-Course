@@ -6,10 +6,143 @@ doesn't have, or has no single right answer. The learner ticks off a checklist i
 The grader compiles one file with `rustc` and the standard library. It has no other crates, no Cargo
 project and no network.
 
+## Track 1
+
+Of 240 exercises, 184 are fully tested, 2 are partly tested (`"partial": true`: the logic is checked,
+and a checklist covers the rest) and 54 are checklist-only.
+
+### Getting started
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 1.1a, Install and report | setup and commands on the learner's computer |
+| 1.1b, Local documentation | setup and commands on the learner's computer |
+| 1.2a, Introduce yourself | prints the learner's own details |
+| 1.2b, Read a compiler error | the compiler's error is the lesson, so the code must not compile at first |
+| 1.3a, Your first Cargo project | setup and commands on the learner's computer |
+| 1.3b, Debug versus release | setup and commands on the learner's computer |
+
+### Programming a guessing game
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 2.1a, Echo with a name | a whole program that reads typed input; functions come in chapter 3 |
+| 2.1b, Two answers | a whole program that reads typed input; functions come in chapter 3 |
+| 2.2a, Roll the dice | needs the rand crate |
+| 2.2b, Read the lock file | reads a file of the learner's own project |
+| 2.3a, Count the guesses | needs the rand crate |
+| 2.3b, Limited lives | needs the rand crate |
+
+### Common programming concepts
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 3.1a, Fix the compile errors | the compiler's error is the lesson, so the code must not compile at first |
+| 3.4b, The semicolon bug | the compiler's error is the lesson, so the code must not compile at first |
+
+### Understanding ownership
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 4.1a, Predict, then compile | the compiler's error is the lesson, so the code must not compile at first |
+| 4.1b, Scopes and drops | the compiler's error is the lesson, so the code must not compile at first |
+
+### Using structs
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 5.1a, A Book struct | defining the struct is the whole exercise, so a starter that compiles with tests would be the answer |
+| 5.2b, Debug with dbg! | `dbg!` output to look at; areas are tested in 5.2a |
+
+### Packages, crates and modules
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 7.1a, Library and binary | a Cargo project with several files |
+| 7.1b, A second binary | a Cargo project with several files |
+| 7.3b, Re-export a friendly API | the one `pub use` line is the exercise, so a starter that compiles with tests would be the answer |
+| 7.4a, Split your geometry module | a Cargo project with several files |
+| 7.4b, A nested module in a folder | a Cargo project with several files |
+
+### Error handling
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 9.1a, Read a backtrace | a backtrace to read |
+| 9.3b, Decide and justify | a written answer |
+
+### Writing automated tests
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 11.2a, Mark a slow test | `cargo test` commands to run |
+| 11.2b, Filter by name | `cargo test` commands to run |
+| 11.3a, Add integration tests | a Cargo project with several files |
+| 11.3b, Shared fixtures | a Cargo project with several files |
+
+### An I/O project: minigrep
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 12.1a, Create minigrep | a Cargo project with several files |
+| 12.2a, Do the refactor | a Cargo project with several files |
+
+### Iterators and closures
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 13.3a, Update your minigrep | Clippy on the learner's own minigrep |
+
+### More about Cargo and crates.io
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 14.1a, Document your library | a Cargo project with several files |
+| 14.1b, Tune a release profile | a size comparison on the learner's computer |
+| 14.2b, Dry-run a publish | setup and commands on the learner's computer |
+| 14.3a, Build a workspace | a Cargo project with several files |
+| 14.3b, Install a tool | setup and commands on the learner's computer |
+
+### Smart pointers
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 15.1b, Box a large value | printed sizes to compare |
+| 15.2a, A timer guard | printed times to look at |
+
+### Fearless concurrency
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 16.2b, A bounded queue | the order of the printed lines is the result |
+| 16.3b, Spot the deadlock | the first version has to hang |
+| 16.4b, Which are Send and Sync | the compiler's error is the lesson, so the code must not compile at first |
+
+### Async and await
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 17.1a, First async program | needs Tokio, a crate the grader doesn't have |
+| 17.1b, Laziness in action | needs Tokio, a crate the grader doesn't have |
+| 17.2a, Fetch three pages at once | needs Tokio, a crate the grader doesn't have |
+| 17.2b, Spawned workers report back | needs Tokio, a crate the grader doesn't have |
+| 17.3a, A health checker | needs Tokio, a crate the grader doesn't have |
+| 17.3b, First response wins | needs Tokio, a crate the grader doesn't have |
+| 17.4a, Batch a stream | needs Tokio, a crate the grader doesn't have |
+| 17.4b, Async or threads | a written answer |
+
+### Final project: a multithreaded web server
+
+| Exercise | Why it has no tests |
+| --- | --- |
+| 21.1a, Build and visit it | a web server to open in a browser |
+| 21.2a, Prove the slowdown, then fix it | a web server to open in a browser |
+| 21.2b, Measure with a mini load test | timings on the learner's computer |
+| 21.3a, Shut down after N requests | a running web server; its thread pool is the lesson |
+
 ## Track 2
 
-Of 116 exercises, 55 are fully tested, 22 are partly tested (`"partial": true`: the logic is checked,
-and a checklist covers the rest) and 39 are checklist-only.
+Of 116 exercises, 55 are fully tested, 22 are partly tested and 39 are checklist-only.
 
 ### Foundations, fast review
 

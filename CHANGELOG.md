@@ -16,6 +16,7 @@ No version has been tagged yet; this is everything up to the first release.
 - More depth across the curriculum (#12).
 - Offline packages built from `HEAD`, checked by unpacking and starting them, and attached to tagged
   GitHub releases (#15).
+- Basic checks for 2 more Track 1 exercises, and the reasons the others stay checklist-only (#109).
 - Basic checks for 8 project steps in Track 3, and the reasons the other steps stay checklist-only
   (#108).
 - The header shows the number of exercises, filled in by the build (#19).
