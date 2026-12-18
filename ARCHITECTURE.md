@@ -45,7 +45,7 @@ flowchart LR
   - `core.js`: course data, helpers, the saved progress and values derived from it;
   - the main views and lesson blocks, the study plan, the Python runner, code drafts, the TA,
     quizzes and exams, and each exercise's editor and feedback;
-  - the Grades view, the map, drawing views and the page-wide event handlers, saving (export,
+  - the Grades view, the Options view (backup, start over, the natural voice), the map, drawing views and the page-wide event handlers, saving (export,
     import, `my-progress.json`, cloud sync), the code editor and search;
   - the exercise extras, one feature each: editor help, quick checks and reviews, the weekly report,
     Stuck? help and focus mode, downloads, Try it, and their buttons;
