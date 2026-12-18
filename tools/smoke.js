@@ -6,8 +6,10 @@ const engine = process.env.BROWSER || "chromium";
 if (!["chromium", "firefox", "webkit"].includes(engine))
   throw new Error("BROWSER must be chromium, firefox or webkit");
 const { spawn } = require("child_process");
+const { refuseBusyPort } = require("./port_guard");
 (async () => {
   const [port, list] = process.argv.slice(2);
+  await refuseBusyPort(port);
   const srv = spawn("python3", ["start.py", "--no-browser"], { stdio: "ignore" });
   const errs = [];
   try {

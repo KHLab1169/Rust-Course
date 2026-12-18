@@ -4,6 +4,7 @@
 //   usage: node tools/progress_check.js PORT         (from the repository folder)
 const { chromium } = require("playwright");
 const { spawn, spawnSync } = require("child_process");
+const { refuseBusyPort } = require("./port_guard");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -111,6 +112,7 @@ async function importFile(page, folder, backup) {
 }
 
 (async () => {
+  await refuseBusyPort(port);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "progress-check-"));
   const folder = path.join(work, "course");
   // The files git tracks, as they are in the working folder (so uncommitted changes are checked too),

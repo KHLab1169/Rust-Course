@@ -4,6 +4,7 @@
 const { chromium } = require("playwright");
 const { AxeBuilder } = require("@axe-core/playwright");
 const { spawn, spawnSync } = require("child_process");
+const { refuseBusyPort } = require("./port_guard");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -18,6 +19,7 @@ const VIEWS = ["map", "today", "curriculum", "review", "progress", "grades"];
 const SERIOUS = new Set(["serious", "critical"]);
 
 (async () => {
+  await refuseBusyPort(port);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "a11y-check-"));
   const copied = spawnSync("sh", ["-c", 'git ls-files -z | xargs -0 cp --parents -t "$0"', work], {
     stdio: "inherit",

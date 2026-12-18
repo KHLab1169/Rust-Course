@@ -5,6 +5,7 @@
 //   usage: node tools/grade_check.js PORT EXERCISE      (from the repository folder)
 const { chromium } = require("playwright");
 const { spawn, spawnSync } = require("child_process");
+const { refuseBusyPort } = require("./port_guard");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -29,6 +30,7 @@ function check(ok, what) {
 }
 
 (async () => {
+  await refuseBusyPort(port);
   // The files git tracks, as they are in the working folder (so uncommitted changes are checked too).
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "grade-check-"));
   const copied = spawnSync("sh", ["-c", 'git ls-files -z | xargs -0 cp --parents -t "$0"', work], {
