@@ -15,7 +15,7 @@ if (!port || !lid) {
   console.error("usage: node tools/a11y_check.js PORT LESSON");
   process.exit(2);
 }
-const VIEWS = ["map", "today", "curriculum", "review", "progress", "grades"];
+const VIEWS = ["map", "today", "curriculum", "review", "progress", "grades", "options"];
 const SERIOUS = new Set(["serious", "critical"]);
 
 (async () => {
