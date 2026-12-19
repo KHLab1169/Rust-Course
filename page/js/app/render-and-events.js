@@ -8,7 +8,7 @@ function currentView() {
     schedOpen = true;
     return "control";
   }
-  return h === "curriculum" || h === "grades" || h === "map" ? h : "control";
+  return h === "curriculum" || h === "grades" || h === "options" || h === "map" ? h : "control";
 }
 function render() {
   var v = currentView(),
@@ -18,9 +18,11 @@ function render() {
       ? viewCurriculum()
       : v === "grades"
         ? viewGrades()
-        : v === "map"
-          ? viewMap()
-          : viewControl();
+        : v === "options"
+          ? viewOptions()
+          : v === "map"
+            ? viewMap()
+            : viewControl();
   document.querySelectorAll("[data-tab]").forEach(function (a) {
     if (a.dataset.tab === v) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");

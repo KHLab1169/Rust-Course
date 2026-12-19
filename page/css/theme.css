@@ -155,7 +155,7 @@ a {
   border-bottom: 0 !important;
   margin-bottom: 0;
   border-radius: 999px;
-  padding: 7px 14px !important;
+  padding: 7px 12px !important;
   font-weight: 600;
   transition:
     background 0.15s,
@@ -389,6 +389,29 @@ progress {
 }
 .navact {
   margin-left: auto;
+}
+/* Seven tabs don't fit beside the buttons on a narrow laptop screen, and a sideways-scrolling row hid
+   the last tab: keep every tab visible and let the buttons wrap to a second row instead. */
+@media (min-width: 481px) {
+  .navbar {
+    flex-wrap: wrap;
+  }
+  .navbar .tabs {
+    flex-shrink: 0 !important;
+  }
+}
+/* Too narrow for one row of tabs: a grid, as on a phone, with as many columns as fit. */
+@media (max-width: 700px) {
+  .navbar .tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    width: 100%;
+    border-radius: 18px;
+    overflow: visible;
+  }
+  .navbar .tabs a {
+    text-align: center;
+  }
 }
 @media (max-width: 480px) {
   .tabs a {
