@@ -26,6 +26,7 @@ lessons/
         example-1.py example-1.out ...            the lesson's further examples, numbered from 1
         checks.json                         optional
         labels.json                         optional
+        steps.json                          optional, Rust course: ownership timelines
         figure-1.html ...                   optional
         exercises/
           1.5w-warm-up-seconds-to-minutes-and-seconds/   one folder per exercise
@@ -136,6 +137,25 @@ prints `\r\n`.
 
 What an example's output is called, when it isn't the program's own output, keyed like `checks.json`:
 `{ "example-1": "Compiler output" }`. Without it the page says "Output".
+
+### steps.json
+
+Rust course only. An ownership timeline the learner can step through under an example, keyed like
+`checks.json`. Each step names the `line` that has just run (counted from 1), a `note` in Markdown,
+and `vars`: every variable in scope, mapped to its `state` (`owner`, `copy`, `moved`, `ref`,
+`mut-ref`, `ended` for a borrow past its last use, or `dropped`), with an optional `value` to show and,
+for `ref` and `mut-ref`, an optional `to` naming the variable it borrows:
+
+```json
+{ "example": [
+  { "line": 2, "note": "`s1` owns the text.", "vars": { "s1": { "state": "owner", "value": "\"hi\"" } } },
+  { "line": 3, "note": "`let r = &s1;` borrows it.",
+    "vars": { "s1": { "state": "owner", "value": "\"hi\"" }, "r": { "state": "ref", "to": "s1" } } }
+] }
+```
+
+The page lists every variable on every step, so a step is complete on its own. `tools.lessons` checks
+the shape, that each line exists, and that `to` names a variable in the same step.
 
 ### checks.json
 

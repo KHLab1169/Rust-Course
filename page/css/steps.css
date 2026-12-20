@@ -1,0 +1,93 @@
+/* Step through: the ownership timeline panel under a lesson example (page/js/app/steps.js). */
+.steps {
+  margin: 8px 0;
+}
+.st-panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px 12px;
+}
+.st-head {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.st-head b {
+  color: var(--ink);
+}
+.st-code {
+  list-style: decimal;
+  margin: 0 0 8px;
+  padding: 6px 6px 6px 3.2em;
+  background: var(--code-bg);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  overflow-x: auto;
+}
+.st-code li {
+  white-space: pre;
+  color: var(--muted);
+}
+.st-code li code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.st-code li.on {
+  background: var(--blue-soft);
+  color: var(--ink);
+  font-weight: 600;
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+.st-note {
+  margin: 6px 0 8px;
+}
+.st-vars {
+  border-collapse: collapse;
+  margin-bottom: 8px;
+  min-width: 60%;
+}
+.st-vars th,
+.st-vars td {
+  text-align: left;
+  padding: 4px 10px 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.st-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 1px 9px;
+  border: 1px solid currentColor;
+}
+.st-owner .st-badge,
+.st-copy .st-badge {
+  color: var(--good);
+  background: var(--good-soft);
+}
+.st-ref .st-badge,
+.st-mut-ref .st-badge {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.st-mut-ref .st-badge {
+  font-weight: 600;
+}
+.st-moved .st-badge,
+.st-ended .st-badge,
+.st-dropped .st-badge {
+  color: var(--muted);
+  background: transparent;
+  border-style: dashed;
+}
+.st-moved th code,
+.st-ended th code,
+.st-dropped th code {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.st-keys {
+  margin-top: 4px;
+}

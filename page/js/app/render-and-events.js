@@ -312,6 +312,8 @@ document.addEventListener("click", function (e) {
       }
     }
     render();
+  } else if (a === "steps") {
+    stepsGo(id, b.dataset.n);
   } else if (a === "copy") {
     var txt = copyText(b.dataset.key);
     if (navigator.clipboard && navigator.clipboard.writeText) {

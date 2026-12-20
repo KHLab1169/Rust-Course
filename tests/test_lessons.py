@@ -110,6 +110,44 @@ class TestsFileTest(unittest.TestCase):
                 lessons.parse_tests(path)
 
 
+class StepsTest(unittest.TestCase):
+    CODE = "fn main() {\n    let s = String::new();\n    let r = &s;\n}"
+
+    def test_a_good_timeline_reads_back(self):
+        steps = [
+            {"line": 2, "note": "s owns it", "vars": {"s": {"state": "owner", "value": '""'}}},
+            {
+                "line": 3,
+                "note": "r borrows s",
+                "vars": {"s": {"state": "owner"}, "r": {"state": "ref", "to": "s"}},
+            },
+        ]
+        self.assertEqual(lessons.checked_steps(steps, self.CODE, "test"), steps)
+
+    def test_refuses_what_the_page_could_not_show(self):
+        owner = {"s": {"state": "owner"}}
+        for steps in (
+            [{"line": 2, "note": "only one", "vars": owner}],
+            [{"line": 2, "note": "a", "vars": owner}, {"line": 9, "note": "past the end", "vars": owner}],
+            [{"line": 2, "note": "a", "vars": owner}, {"line": 3, "note": " ", "vars": owner}],
+            [
+                {"line": 2, "note": "a", "vars": owner},
+                {"line": 3, "note": "b", "vars": {"s": {"state": "lent"}}},
+            ],
+            [
+                {"line": 2, "note": "a", "vars": owner},
+                {"line": 3, "note": "b", "vars": {"r": {"state": "ref", "to": "x"}}},
+            ],
+            [
+                {"line": 2, "note": "a", "vars": owner},
+                {"line": 3, "note": "b", "vars": {"s": {"state": "owner", "to": "s"}}},
+            ],
+            [{"line": 2, "note": "a", "vars": owner}, {"line": 3, "note": "b", "vars": owner, "extra": 1}],
+        ):
+            with self.subTest(steps=steps), self.assertRaises(lessons.FormatError):
+                lessons.checked_steps(steps, self.CODE, "test")
+
+
 class ChapterRoundTripTest(unittest.TestCase):
     def test_every_field_reads_back(self):
         """A chapter using each optional field: written to a folder, it reads back the same."""

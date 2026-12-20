@@ -360,7 +360,46 @@ def read_example(folder: pathlib.Path, stem: str, title: str, note: str, deep: b
     labels = read_json(folder / "labels.json") if (folder / "labels.json").exists() else {}
     if stem in labels:  # what the output is called, when it isn't the program's own ("Compiler output")
         example["label"] = labels[stem]
+    steps = read_json(folder / "steps.json") if (folder / "steps.json").exists() else {}
+    if stem in steps:  # an ownership timeline the page lets the learner step through
+        example["steps"] = checked_steps(steps[stem], code or "", f"{folder / 'steps.json'}: {stem}")
     return example
+
+
+STEP_STATES = {"owner", "copy", "moved", "ref", "mut-ref", "ended", "dropped"}
+
+
+def checked_steps(steps: object, code: str, where: str) -> list:
+    """The steps of one example's timeline, after checking their shape against the code they walk through."""
+    if not isinstance(steps, list) or len(steps) < 2:
+        raise FormatError(f"{where}: a timeline is a list of at least two steps")
+    lines = code.count("\n") + 1
+    for n, step in enumerate(steps, start=1):
+        at = f"{where}, step {n}"
+        if not isinstance(step, dict) or set(step) != {"line", "note", "vars"}:
+            raise FormatError(f"{at}: a step has exactly line, note and vars")
+        if not isinstance(step["line"], int) or not 1 <= step["line"] <= lines:
+            raise FormatError(f"{at}: line {step['line']!r} isn't a line of the example (1 to {lines})")
+        if not isinstance(step["note"], str) or not step["note"].strip():
+            raise FormatError(f"{at}: the note is empty")
+        if not isinstance(step["vars"], dict):
+            raise FormatError(f"{at}: vars maps each variable's name to its state")
+        for name, var in step["vars"].items():
+            if (
+                not isinstance(var, dict)
+                or var.get("state") not in STEP_STATES
+                or set(var) - {"state", "value", "to"}
+            ):
+                raise FormatError(
+                    f"{at}: {name} needs a state ({', '.join(sorted(STEP_STATES))}), and may have value and to"
+                )
+            if "to" in var and var["state"] not in ("ref", "mut-ref"):
+                raise FormatError(f"{at}: {name}: only a ref or mut-ref borrows something (to)")
+            if "to" in var and var["to"] not in step["vars"]:
+                raise FormatError(f"{at}: {name} borrows {var['to']!r}, which isn't in this step")
+            if "value" in var and not isinstance(var["value"], str):
+                raise FormatError(f"{at}: {name}: value is the text to show, a string")
+    return steps
 
 
 def read_exercise(folder: pathlib.Path):
@@ -759,9 +798,20 @@ def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict, e
     examples += [(f"example-{n}", f"Example {n}", e) for n, e in enumerate(deep.get("examples", []), start=1)]
     checks = {"example": content["checks"][lid]} if lid in content["checks"] else {}
     md = [f"# Examples for {lid}"]
-    labels = {}
+    labels, steps = {}, {}
     for stem, label, example in examples:
-        if set(example) - {"title", "lang", "code", "note", "output", "sample", "stdin", "check", "label"}:
+        if set(example) - {
+            "title",
+            "lang",
+            "code",
+            "note",
+            "output",
+            "sample",
+            "stdin",
+            "check",
+            "label",
+            "steps",
+        }:
             raise SystemExit(f"{where}: an example has fields the format doesn't cover yet: {set(example)}")
         if example.get("sample") not in (None, True) or (example.get("sample") and "output" not in example):
             raise SystemExit(f"{where}: an example's 'sample' should be true, beside an output")
@@ -775,12 +825,16 @@ def write_lesson(folder: pathlib.Path, item: dict, content: dict, wrong: dict, e
             checks[stem] = example["check"]
         if "label" in example:
             labels[stem] = example["label"]
+        if "steps" in example:
+            steps[stem] = example["steps"]
         md += ["", f"## {label}: {one_line(example['title'], where)}", "", one_line(example["note"], where)]
     write(folder / "examples.md", "\n".join(md) + "\n")
     if checks:
         write_json(folder / "checks.json", checks)
     if labels:
         write_json(folder / "labels.json", labels)
+    if steps:
+        write_json(folder / "steps.json", steps)
 
     for row in item["ex"]:
         write_exercise(
