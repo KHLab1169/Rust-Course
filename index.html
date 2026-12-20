@@ -5066,6 +5066,16 @@ a {
     background 0.15s,
     color 0.15s;
 }
+/* Options is a gear, the usual sign for settings; its name stays for screen readers and as a tooltip. */
+.tabs a.tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tabs a.tab-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
 .tabs a[aria-current="page"] {
   background: var(--surface);
   color: var(--ink);
@@ -5305,17 +5315,22 @@ progress {
     flex-shrink: 0 !important;
   }
 }
-/* Too narrow for one row of tabs: a grid, as on a phone, with as many columns as fit. */
+/* Too narrow for one row of tabs: two rows of three, with the Options gear in its own column beside
+   both rows rather than on a row to itself. */
 @media (max-width: 700px) {
   .navbar .tabs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    grid-template-columns: repeat(3, 1fr) auto;
     width: 100%;
     border-radius: 18px;
     overflow: visible;
   }
   .navbar .tabs a {
     text-align: center;
+  }
+  .navbar .tabs a.tab-icon {
+    grid-column: 4;
+    grid-row: 1 / span 2;
   }
 }
 @media (max-width: 480px) {
@@ -5326,15 +5341,6 @@ progress {
   }
   .tabs {
     padding: 3px;
-  }
-  /* Six tabs don't fit in one row on a phone, and a sideways-scrolling row hid Grades: show two
-     rows of three instead. */
-  .navbar .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    width: 100%;
-    border-radius: 18px;
-    overflow: visible;
   }
 }
 .course {
@@ -6895,7 +6901,7 @@ html.focusing details.item.focused .ibody {
       <a href="#progress" data-tab="progress">Progress</a>
       <a href="#curriculum" data-tab="curriculum">Curriculum</a>
       <a href="#grades" data-tab="grades">Grades</a>
-      <a href="#options" data-tab="options">Options</a>
+      <a href="#options" data-tab="options" class="tab-icon" title="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.39 10.23 22.40 10.52 22.40 13.48 19.39 13.77 18.48 15.97 20.40 18.30 18.30 20.40 15.97 18.48 13.77 19.39 13.48 22.40 10.52 22.40 10.23 19.39 8.03 18.48 5.70 20.40 3.60 18.30 5.52 15.97 4.61 13.77 1.60 13.48 1.60 10.52 4.61 10.23 5.52 8.03 3.60 5.70 5.70 3.60 8.03 5.52 10.23 4.61 10.52 1.60 13.48 1.60 13.77 4.61 15.97 5.52 18.30 3.60 20.40 5.70 18.48 8.03ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg><span class="sr-only">Options</span></a>
     </nav>
     <button type="button" class="eh-btn" aria-haspopup="dialog">Error help</button>
     <div class="navact">

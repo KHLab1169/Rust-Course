@@ -33,7 +33,7 @@ No version has been tagged yet; this is everything up to the first release.
 - Importing a progress file checks every field and asks before it replaces your progress (#21).
 - "Stop the course" also stops servers started by an older version (#13).
 - The tools follow the rules in CLAUDE.md (#1, #31).
-- Backup, Start over and the natural voice moved from Grades to a new Options tab.
+- Backup, Start over and the natural voice moved from Grades to a new Options tab, shown as a gear icon.
 
 ### Fixed
 

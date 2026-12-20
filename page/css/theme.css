@@ -161,6 +161,16 @@ a {
     background 0.15s,
     color 0.15s;
 }
+/* Options is a gear, the usual sign for settings; its name stays for screen readers and as a tooltip. */
+.tabs a.tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tabs a.tab-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
 .tabs a[aria-current="page"] {
   background: var(--surface);
   color: var(--ink);
@@ -400,17 +410,22 @@ progress {
     flex-shrink: 0 !important;
   }
 }
-/* Too narrow for one row of tabs: a grid, as on a phone, with as many columns as fit. */
+/* Too narrow for one row of tabs: two rows of three, with the Options gear in its own column beside
+   both rows rather than on a row to itself. */
 @media (max-width: 700px) {
   .navbar .tabs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    grid-template-columns: repeat(3, 1fr) auto;
     width: 100%;
     border-radius: 18px;
     overflow: visible;
   }
   .navbar .tabs a {
     text-align: center;
+  }
+  .navbar .tabs a.tab-icon {
+    grid-column: 4;
+    grid-row: 1 / span 2;
   }
 }
 @media (max-width: 480px) {
@@ -421,15 +436,6 @@ progress {
   }
   .tabs {
     padding: 3px;
-  }
-  /* Six tabs don't fit in one row on a phone, and a sideways-scrolling row hid Grades: show two
-     rows of three instead. */
-  .navbar .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    width: 100%;
-    border-radius: 18px;
-    overflow: visible;
   }
 }
 .course {

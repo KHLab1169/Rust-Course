@@ -64,7 +64,7 @@ My self-study Rust course, as a standalone app that runs on my own computer.
   compiling and running each example; the example's output stays hidden until you answer.
 - **Checklists** for every exercise, with the usual Rust bar (no warnings, clippy clean, cargo test).
 - **Weekly report** on the Progress tab, **search** (Ctrl+K or /), **focus mode** in each lesson,
-  and **Options → Download my answers (.zip)** to keep all your code as `.rs` files.
+  and **Options** (the gear at the end of the tabs) **→ Download my answers (.zip)** to keep all your code as `.rs` files.
 - **Accessible**: checked with axe-core on every view in light and dark mode, with reduced motion when your
   system asks for it.
 
@@ -129,7 +129,7 @@ A local model's feedback is useful but less sharp than Claude's; the online cour
 
 Online, **Listen** reads with Claude's voice. Offline, it uses your browser's voices, which on Linux
 come from espeak-ng and sound robotic, or may be missing altogether. For a better one, open the
-**Options** view and press **Get the natural voice**: the course downloads a natural voice once (about
+**Options** view (the gear at the end of the tabs) and press **Get the natural voice**: the course downloads a natural voice once (about
 100 MB) and from then on reads with it, entirely on your computer, with nothing to install.
 
 - The voice is Kathleen, from the [Piper](https://github.com/OHF-Voice/piper1-gpl) project's voice
