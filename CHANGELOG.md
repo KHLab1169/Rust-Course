@@ -13,6 +13,8 @@ No version has been tagged yet; this is everything up to the first release.
 - Exercise reviews: an autograded exercise that was hard the first time (a hint, the model answer, or
   three failed runs) comes back on the Review tab after 2, 6, 14 and 35 days, to redo from the starter
   code. Any finished autograded exercise can be added by hand. Older progress files load unchanged.
+- Portfolio export: the Progress tab downloads your Track 3 projects as a zip, with a README for each
+  project (goal, each step's status, your notes), your code files, and one printable web page.
 - Listen reads lessons aloud, with a natural voice that the offline app downloads on request and
   checks against pinned fingerprints (#5, #6, #8, #10, #30).
 - Reset progress, with a backup offer and a confirmation step (#7).
