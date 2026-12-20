@@ -331,6 +331,7 @@ function defaults() {
     notes: {},
     log: {},
     rev: {},
+    xr: {},
     hint: {},
     peek: {},
     qc: {},
@@ -435,6 +436,8 @@ var STATE_FIELDS = {
   chk: stateMap(stateList(stateCount, 1000)),
   // lesson id: its spaced-review stage and next due date
   rev: stateMap(stateRecord({ stage: stateNum(0, 100), due: stateDate }, ["stage", "due"])),
+  // exercise id: its own spaced-review stage and next due date (exercise-review.js)
+  xr: stateMap(stateRecord({ stage: stateNum(0, 100), due: stateDate }, ["stage", "due"])),
   // "lesson id|question": the flashcard's box (Leitner) and dates
   fc: stateMap(stateRecord({ box: stateNum(0, 100), due: stateDate, last: stateDate }, ["box"])),
   // exercise id: tests passed (best), tests in all, date
