@@ -149,12 +149,14 @@
   function reviewCounts() {
     var cards = fcDue().length,
       lessons = dueReviews().length,
+      exercises = xrDue().length,
       m = mistakesData();
     return {
       cards: cards,
       lessons: lessons,
+      exercises: exercises,
       mist: m.exs.length + m.qs.length,
-      min: Math.round(cards * 0.6 + lessons * 10),
+      min: Math.round(cards * 0.6 + lessons * 10 + exercises * 6),
     };
   }
 
@@ -414,8 +416,10 @@
         "</ul>"
       : '<p class="note" style="margin-top:8px">No lessons to rebuild today.</p>';
     var sum =
-      rc.cards + rc.lessons
-        ? "About " + Math.max(1, rc.min) + " min: flashcards first, then lessons to rebuild."
+      rc.cards + rc.lessons + rc.exercises
+        ? "About " +
+          Math.max(1, rc.min) +
+          " min: flashcards first, then lessons to rebuild and exercises to redo."
         : "Nothing is due. You can still practise your flashcards.";
     return (
       '<div class="rv"><div><p class="eyebrow">' +
@@ -427,6 +431,7 @@
       '<section class="panel" id="reviews"><h2>Lessons to rebuild</h2>' +
       lessons +
       "</section>" +
+      xrPanel() +
       mistakesPanel() +
       "</div>"
     );
