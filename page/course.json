@@ -14,7 +14,8 @@
     "figure",
     "skeleton-loading",
     "anim",
-    "errhelp"
+    "errhelp",
+    "steps"
   ],
   "app": [
     "core",
@@ -43,6 +44,7 @@
     "exercise-events",
     "flashcards",
     "deep-lessons",
+    "steps",
     "calm",
     "exercise-review",
     "pro-rules",

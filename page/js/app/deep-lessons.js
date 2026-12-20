@@ -81,6 +81,7 @@ function deepExamples(i) {
             esc(playUrl(x.code)) +
             '" target="_blank" rel="noopener">Open in Rust Playground</a></div>'
           : "") +
+        stepsBlock("dx|" + i.id + "|" + k, x) +
         (hid ? tryLocked("dx|" + i.id + "|" + k, x) : tryBlock("dx|" + i.id + "|" + k, x)) +
         out +
         (c && c.kind !== "concept" ? dxCheck(key, c) + note : note + (c ? dxCheck(key, c) : "")) +

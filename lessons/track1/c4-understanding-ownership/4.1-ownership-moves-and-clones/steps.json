@@ -1,0 +1,141 @@
+{
+  "example": [
+    {
+      "line": 2,
+      "note": "`s1` owns a `String`: a small part on the stack pointing at the text `\"hello\"` on the heap.",
+      "vars": {
+        "s1": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 3,
+      "note": "`let s2 = s1;` moves ownership. Only the stack part is copied; `s1` is no longer valid, so the text never has two owners.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 4,
+      "note": "Using `s1` here would be a compile error, \"borrow of moved value\", which is why the line is commented out.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 5,
+      "note": "`s2.clone()` copies the heap text as well, so `s3` owns a separate `String`.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "s3": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 6,
+      "note": "`println!` only borrows `s2` and `s3` for the call, so both are still owners afterwards.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "s3": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 8,
+      "note": "An integer lives entirely on the stack.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "s3": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "a": {
+          "state": "copy",
+          "value": "5"
+        }
+      }
+    },
+    {
+      "line": 9,
+      "note": "`i32` is `Copy`, so `let b = a;` copies the value and `a` stays valid. Nothing moves.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "s3": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "a": {
+          "state": "copy",
+          "value": "5"
+        },
+        "b": {
+          "state": "copy",
+          "value": "5"
+        }
+      }
+    },
+    {
+      "line": 11,
+      "note": "At the closing brace, variables are dropped in reverse order: `s3` frees its text, then `s2` frees the original. `s1` owns nothing, so there is nothing to free twice.",
+      "vars": {
+        "s1": {
+          "state": "moved"
+        },
+        "s2": {
+          "state": "dropped"
+        },
+        "s3": {
+          "state": "dropped"
+        },
+        "a": {
+          "state": "dropped"
+        },
+        "b": {
+          "state": "dropped"
+        }
+      }
+    }
+  ]
+}

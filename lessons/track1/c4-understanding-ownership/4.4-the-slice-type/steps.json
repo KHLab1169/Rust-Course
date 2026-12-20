@@ -1,0 +1,112 @@
+{
+  "example": [
+    {
+      "line": 11,
+      "note": "`sentence` owns `\"hello world\"`.",
+      "vars": {
+        "sentence": {
+          "state": "owner",
+          "value": "\"hello world\""
+        }
+      }
+    },
+    {
+      "line": 12,
+      "note": "`word` is a slice: a reference to part of `sentence`'s text (the first 5 bytes). While `word` is used, `sentence` can't be changed or dropped.",
+      "vars": {
+        "sentence": {
+          "state": "owner",
+          "value": "\"hello world\""
+        },
+        "word": {
+          "state": "ref",
+          "to": "sentence",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 13,
+      "note": "A string literal is stored in the program itself and lives for the whole run, so `lit` borrows that, not any variable.",
+      "vars": {
+        "sentence": {
+          "state": "owner",
+          "value": "\"hello world\""
+        },
+        "word": {
+          "state": "ref",
+          "to": "sentence",
+          "value": "\"hello\""
+        },
+        "lit": {
+          "state": "ref",
+          "value": "\"ownership\""
+        }
+      }
+    },
+    {
+      "line": 14,
+      "note": "The last use of `word` and `lit`: after this line nothing borrows `sentence`.",
+      "vars": {
+        "sentence": {
+          "state": "owner",
+          "value": "\"hello world\""
+        },
+        "word": {
+          "state": "ended"
+        },
+        "lit": {
+          "state": "ended"
+        }
+      }
+    },
+    {
+      "line": 16,
+      "note": "An array of `i32` owns its five numbers on the stack.",
+      "vars": {
+        "sentence": {
+          "state": "owner",
+          "value": "\"hello world\""
+        },
+        "nums": {
+          "state": "owner",
+          "value": "[1, 2, 3, 4, 5]"
+        }
+      }
+    },
+    {
+      "line": 17,
+      "note": "`&nums[1..4]` borrows three of them: a slice of the array, not a copy.",
+      "vars": {
+        "sentence": {
+          "state": "owner",
+          "value": "\"hello world\""
+        },
+        "nums": {
+          "state": "owner",
+          "value": "[1, 2, 3, 4, 5]"
+        },
+        "middle": {
+          "state": "ref",
+          "to": "nums",
+          "value": "[2, 3, 4]"
+        }
+      }
+    },
+    {
+      "line": 19,
+      "note": "At the closing brace, `nums` and `sentence` are dropped; `sentence`'s heap text is freed.",
+      "vars": {
+        "sentence": {
+          "state": "dropped"
+        },
+        "nums": {
+          "state": "dropped"
+        },
+        "middle": {
+          "state": "dropped"
+        }
+      }
+    }
+  ]
+}

@@ -174,6 +174,7 @@ function exampleBlock(i) {
         esc(playUrl(x.code)) +
         '" target="_blank" rel="noopener">Open example in Rust Playground</a></div>'
       : "") +
+    stepsBlock("eg|" + i.id, x) +
     (outHidden(i.id) ? tryLocked("eg|" + i.id, x) : tryBlock("eg|" + i.id, x)) +
     (x.output
       ? outHidden(i.id)

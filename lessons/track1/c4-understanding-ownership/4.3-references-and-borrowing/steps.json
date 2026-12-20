@@ -1,0 +1,153 @@
+{
+  "example": [
+    {
+      "line": 10,
+      "note": "`s` is a mutable `String` owner.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 11,
+      "note": "`&s` lends `s` to `calculate_length` for the call. The function reads through the reference and returns 5; the borrow ends when it returns.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        }
+      }
+    },
+    {
+      "line": 12,
+      "note": "`&mut s` lends `s` mutably to `add_world`, which changes the text through the reference. While a mutable borrow is alive, nothing else may use `s`.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello, world\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        }
+      }
+    },
+    {
+      "line": 15,
+      "note": "`r1` borrows `s` (shared).",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello, world\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        },
+        "r1": {
+          "state": "ref",
+          "to": "s"
+        }
+      }
+    },
+    {
+      "line": 16,
+      "note": "Any number of shared borrows can exist at once: `r2` borrows `s` too.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello, world\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        },
+        "r1": {
+          "state": "ref",
+          "to": "s"
+        },
+        "r2": {
+          "state": "ref",
+          "to": "s"
+        }
+      }
+    },
+    {
+      "line": 17,
+      "note": "This is the last use of `r1` and `r2`, so their borrows end here, even though the variables are still in scope.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello, world\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        },
+        "r1": {
+          "state": "ended"
+        },
+        "r2": {
+          "state": "ended"
+        }
+      }
+    },
+    {
+      "line": 18,
+      "note": "Now a mutable borrow is allowed: no shared borrow is still used. `r3` is the only way to reach `s` until it is last used.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello, world\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        },
+        "r3": {
+          "state": "mut-ref",
+          "to": "s"
+        }
+      }
+    },
+    {
+      "line": 19,
+      "note": "`r3.push('!')` changes the `String` through the mutable reference.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello, world!\""
+        },
+        "len": {
+          "state": "copy",
+          "value": "5"
+        },
+        "r3": {
+          "state": "mut-ref",
+          "to": "s"
+        }
+      }
+    },
+    {
+      "line": 21,
+      "note": "`r3` was last used on line 20. At the closing brace `s` is dropped and its text freed.",
+      "vars": {
+        "s": {
+          "state": "dropped"
+        },
+        "len": {
+          "state": "dropped"
+        },
+        "r3": {
+          "state": "dropped"
+        }
+      }
+    }
+  ]
+}

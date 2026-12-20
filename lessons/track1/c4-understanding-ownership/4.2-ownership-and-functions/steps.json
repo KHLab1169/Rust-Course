@@ -1,0 +1,83 @@
+{
+  "example": [
+    {
+      "line": 10,
+      "note": "`s` owns the `String` `\"hello\"`.",
+      "vars": {
+        "s": {
+          "state": "owner",
+          "value": "\"hello\""
+        }
+      }
+    },
+    {
+      "line": 11,
+      "note": "Passing `s` to `takes_ownership` moves it into the parameter. Inside the function the parameter owns the text, and it is dropped when the function ends (line 3).",
+      "vars": {
+        "s": {
+          "state": "moved"
+        }
+      }
+    },
+    {
+      "line": 12,
+      "note": "`s` was moved, so using it here would not compile.",
+      "vars": {
+        "s": {
+          "state": "moved"
+        }
+      }
+    },
+    {
+      "line": 14,
+      "note": "A new owner: `t` owns `\"world\"`.",
+      "vars": {
+        "s": {
+          "state": "moved"
+        },
+        "t": {
+          "state": "owner",
+          "value": "\"world\""
+        }
+      }
+    },
+    {
+      "line": 15,
+      "note": "`gives_back(t)` moves `t` in, and the returned value moves out into a new `t` that shadows the old one. The text itself never moved in memory.",
+      "vars": {
+        "s": {
+          "state": "moved"
+        },
+        "t": {
+          "state": "owner",
+          "value": "\"world\""
+        }
+      }
+    },
+    {
+      "line": 16,
+      "note": "`println!` borrows `t` to print it; `t` is still the owner.",
+      "vars": {
+        "s": {
+          "state": "moved"
+        },
+        "t": {
+          "state": "owner",
+          "value": "\"world\""
+        }
+      }
+    },
+    {
+      "line": 17,
+      "note": "At the end of `main`, `t` is dropped and its text freed. `s` already gave its text away, so nothing else happens.",
+      "vars": {
+        "s": {
+          "state": "moved"
+        },
+        "t": {
+          "state": "dropped"
+        }
+      }
+    }
+  ]
+}
