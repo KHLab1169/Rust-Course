@@ -378,7 +378,7 @@
     });
     return h.replace(
       '<div class="cols"><div class="stack">',
-      '<div class="cols"><div class="stack">' + weakPanel(),
+      '<div class="cols"><div class="stack">' + weakPanel() + portfolioPanel(),
     );
   }
 

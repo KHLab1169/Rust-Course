@@ -24,8 +24,8 @@ These apply to every session in this repository and in its twin
 `courseapp.py`, `voice-worker.js`, `tests/test_courseapp.py`, `start-mac-linux.command`,
 `start-windows.bat`, `page/template.html.j2`, and in `tools/`: `build.py`, `vendorize.py`,
 `coursepage.py`, `derive.py`, `dep_audit.py`, `content/practice.py`. Check with `cmp` before opening
-a pull request. `page/js/app/options.js` and the Listen section of `page/js/app/more.js` are also
-shared.
+a pull request. `page/js/app/options.js`, `page/js/app/portfolio.js` and the Listen section of
+`page/js/app/more.js` are also shared.
 
 ## Before opening a pull request (all must pass)
 
