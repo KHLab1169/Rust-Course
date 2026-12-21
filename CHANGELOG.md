@@ -6,7 +6,11 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ## Unreleased
 
-No version has been tagged yet; this is everything up to the first release.
+Nothing yet.
+
+## 1.0.0 (2026-12-20)
+
+The first release: everything up to this point. Stop a running course before starting this copy.
 
 ### Added
 
