@@ -51,5 +51,8 @@ the Rust course.
    workflow builds the packages again and attaches them to the GitHub release.
 5. Download a package from the release, unpack it in a new folder, start it, open a lesson and submit
    an answer (and for the Rust course, run an example).
-6. Republish the online page from the new `index.html`.
+6. Republish the online page from `build/page.html` (written by `uv run python -m tools.build`), served
+   there as `index.html`. Don't use the repository's `index.html`: it is the offline copy, and its font
+   and code colouring come from `vendor/`, which the online page doesn't have.
+   Then open the online page: it should ask for nothing under `vendor/`, and code should be coloured.
 7. In the release notes, remind learners to stop a running course before starting the new copy.
