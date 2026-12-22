@@ -235,7 +235,7 @@ document.addEventListener("click", function (e) {
       sp = GRADE[id];
     if (!ta || !sp) return;
     editText(ta, 0, ta.value.length, sp.starter || "");
-    codeSave(id, ta.value);
+    editorSave(id, ta.value);
     delete b.dataset.armed;
     b.textContent = "Reset to starter code";
     toast("Starter code restored. Press " + MOD_KEY + "+Z to undo.");

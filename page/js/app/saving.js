@@ -9,7 +9,7 @@ function applyBackup(b) {
   PROGRESS = cleanState(b.state);
   var code = cleanCode(b.code);
   Object.keys(code).forEach(function (k) {
-    codeSave(k, code[k]);
+    replaceDraft(k, code[k]);
   });
   save();
   render();

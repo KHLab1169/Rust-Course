@@ -17323,13 +17323,96 @@ function codeLoadRemote(eid, ta) {
       if (d && PROGRESS.codeResetAt && (d.ts || 0) < PROGRESS.codeResetAt) return; // from before a reset
       if (d && CODE[eid] == null) {
         CODE[eid] = d.c || "";
-        if (ta && !ta.dataset.touched) {
+        if (ta && !ta.dataset.touched && !practiceMode(eid)) {
           ta.value = CODE[eid];
           paintEditor(ta);
         }
       }
     })
     .catch(function () {});
+}
+/* Practice in an exercise's editor (Find the bug, Write the tests, Interview): the editor shows
+   other code for a while, and the learner's own code must survive that. So practice code is never
+   saved as the draft (CODE): it is kept here, and a reload simply brings the learner's own code back.
+   Part of the app's shared scope: course.json sets the order. */
+/* ================= practice code ================= */
+// Exercise id -> { mode: "bug" | "tests" | "interview", code: what the editor holds }.
+var PRACTICE = {};
+function practiceMode(eid) {
+  return PRACTICE[eid] ? PRACTICE[eid].mode : "";
+}
+// What the editor should show: the practice code, or the learner's draft (undefined if there is none).
+function editorCode(eid) {
+  return PRACTICE[eid] ? PRACTICE[eid].code : CODE[eid];
+}
+// Save what the editor holds, to the place it belongs.
+function editorSave(eid, val) {
+  var practice = PRACTICE[eid];
+  if (!practice) {
+    codeSave(eid, val);
+    return;
+  }
+  practice.code = val;
+  // Tests the learner writes are their own work too: kept in the progress, for the next visit.
+  if (practice.mode === "tests") {
+    PROGRESS.wtc = PROGRESS.wtc || {};
+    PROGRESS.wtc[eid] = val;
+    save();
+  }
+}
+// Save typing that is still waiting for its half-second timer.
+function flushEditor(eid) {
+  var ta = document.getElementById("ed-" + eid);
+  clearTimeout(codeTimers["l" + eid]);
+  if (ta && ta.dataset.touched) editorSave(eid, ta.value);
+}
+// Put the current code in the editor on the page. Without this, the next redraw would take the old
+// text there for new typing and save it over the code that was just put back.
+function showEditorCode(eid) {
+  var ta = document.getElementById("ed-" + eid),
+    code = editorCode(eid);
+  clearTimeout(codeTimers["l" + eid]);
+  if (!ta) return;
+  ta.value = code != null ? code : (GRADE[eid] && GRADE[eid].starter) || "";
+  delete ta.dataset.touched;
+  paintEditor(ta);
+}
+// Replace the learner's draft from outside the editor (a review starting or stopping, an import).
+function replaceDraft(eid, val) {
+  codeSave(eid, val);
+  showEditorCode(eid);
+}
+// Old test results belong to the code that was there before, so both of these drop them.
+function startPractice(eid, mode, code) {
+  flushEditor(eid);
+  PRACTICE[eid] = { mode: mode, code: code };
+  delete RUNOUT[eid];
+  showEditorCode(eid);
+}
+function endPractice(eid) {
+  if (!PRACTICE[eid]) return;
+  flushEditor(eid);
+  delete PRACTICE[eid];
+  delete RUNOUT[eid];
+  showEditorCode(eid);
+}
+// Redraw the lesson after a switch, with the keyboard focus on the button that made it.
+function redrawPractice(eid, button) {
+  var info = exInfo(eid);
+  if (!info) return;
+  refreshItem(info.it.id);
+  var b = document.querySelector('.ed[data-ed="' + eid + '"] ' + button);
+  if (b) b.focus({ preventScroll: true });
+}
+// A submit from Find the bug or Write the tests. It says nothing about the learner's own answer, so the
+// grader's usual bookkeeping (attempts, ticking off, reviews) is skipped for it.
+function practiceSubmitted(eid, mode, passed) {
+  if (mode !== "bug" || !passed) return;
+  PROGRESS.dbg = PROGRESS.dbg || {};
+  PROGRESS.dbg[eid] = today();
+  save();
+  endPractice(eid);
+  toast("Bug found and fixed. That is real debugging. Your own code is back in the editor.");
 }
 /* Claude as TA: whether it's available, its error messages, and the prompts for reviewing code
    and answering questions. Also exInfo() and GRADE, the exercise lookups most later files use.
@@ -17992,10 +18075,11 @@ async function rsCheck(eid) {
   var info = exInfo(eid);
   if (!info) return;
   var ta = document.getElementById("ed-" + eid),
-    code = ta ? ta.value : CODE[eid] || "";
+    code = ta ? ta.value : editorCode(eid) || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {}),
     spec = GRADE[eid];
-  codeSave(eid, code);
+  var practising = practiceMode(eid);
+  editorSave(eid, code);
   r.busy = "Compiling and running the tests...";
   r.tests = null;
   r.err = "";
@@ -18021,8 +18105,10 @@ async function rsCheck(eid) {
       var pass = r.tests.filter(function (x) {
         return x.ok;
       }).length;
-      logAttempt(eid, r.tests);
-      if (spec.partial) {
+      if (!practising || practising === "interview") logAttempt(eid, r.tests);
+      if (practising === "bug" || practising === "tests") {
+        practiceSubmitted(eid, practising, pass === r.tests.length);
+      } else if (spec.partial) {
         // Only basic checks: the checklist decides when the exercise is done.
         toast(
           pass === r.tests.length
@@ -18034,6 +18120,8 @@ async function rsCheck(eid) {
         var prev = PROGRESS.auto[eid];
         PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
         if (pass === r.tests.length) {
+          // A first solution in an interview is the learner's answer from now on.
+          if (practising === "interview" && (!PROGRESS.ex[eid] || REVIEW[eid])) codeSave(eid, code);
           if (!PROGRESS.ex[eid]) {
             PROGRESS.ex[eid] = today();
             countActivity(1);
@@ -18131,7 +18219,7 @@ function editorBlock(i, e) {
     g = GRADE[e.id];
   if (!isRs && !taAvailable()) return "";
   var r = RUNOUT[e.id] || {},
-    val = CODE[e.id] != null ? CODE[e.id] : g && g.starter ? g.starter : "";
+    val = editorCode(e.id) != null ? editorCode(e.id) : g && g.starter ? g.starter : "";
   var canGrade = g && RSG.ok;
   var ph = isRs
     ? "Paste your finished code from your IDE here, or write it here and test it in the Playground." +
@@ -18476,7 +18564,7 @@ async function answerConsole(eid, value) {
   refreshItem(info.it.id);
   var ta = document.getElementById("ed-" + eid);
   try {
-    await consoleRun(eid, ta ? ta.value : CODE[eid] || "");
+    await consoleRun(eid, ta ? ta.value : editorCode(eid) || "");
   } catch (e) {
     r.con.err = "Python couldn't start in this view.";
     r.con.waiting = false;
@@ -18494,9 +18582,10 @@ async function doRun(eid, mode) {
   var info = exInfo(eid);
   if (!info) return;
   var ta = document.getElementById("ed-" + eid),
-    code = ta ? ta.value : CODE[eid] || "";
+    code = ta ? ta.value : editorCode(eid) || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
-  codeSave(eid, code);
+  var practising = practiceMode(eid);
+  editorSave(eid, code);
   r.busy = PY_RUNNER.w
     ? mode === "check"
       ? "Checking..."
@@ -18534,8 +18623,10 @@ async function doRun(eid, mode) {
         var pass = r.tests.filter(function (x) {
           return x.ok;
         }).length;
-        logAttempt(eid, r.tests);
-        if (spec.partial) {
+        if (!practising || practising === "interview") logAttempt(eid, r.tests);
+        if (practising === "bug" || practising === "tests") {
+          practiceSubmitted(eid, practising, pass === r.tests.length);
+        } else if (spec.partial) {
           toast(
             pass === r.tests.length
               ? "Basic checks passed. Finish with the checklist."
@@ -18547,6 +18638,8 @@ async function doRun(eid, mode) {
           var prev = PROGRESS.auto[eid];
           PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
           if (pass === r.tests.length) {
+            // A first solution in an interview is the learner's answer from now on.
+            if (practising === "interview" && (!PROGRESS.ex[eid] || REVIEW[eid])) codeSave(eid, code);
             if (!PROGRESS.ex[eid]) {
               PROGRESS.ex[eid] = today();
               countActivity(1);
@@ -18589,12 +18682,12 @@ async function doReview(eid) {
   var info = exInfo(eid);
   if (!info || !SAMPLE) return;
   var ta = document.getElementById("ed-" + eid),
-    code = (ta ? ta.value : CODE[eid] || "").trim();
+    code = (ta ? ta.value : editorCode(eid) || "").trim();
   if (!code) {
     toast("Write or paste your answer first.");
     return;
   }
-  codeSave(eid, code);
+  editorSave(eid, code);
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
   var tests = r.tests
     ? r.tests.filter(function (x) {
@@ -20036,7 +20129,7 @@ document.addEventListener("input", function (e) {
       cv = el.value;
     clearTimeout(codeTimers["l" + ce]);
     codeTimers["l" + ce] = setTimeout(function () {
-      codeSave(ce, cv);
+      editorSave(ce, cv);
     }, 500);
     return;
   }
@@ -20149,7 +20242,7 @@ function applyBackup(b) {
   PROGRESS = cleanState(b.state);
   var code = cleanCode(b.code);
   Object.keys(code).forEach(function (k) {
-    codeSave(k, code[k]);
+    replaceDraft(k, code[k]);
   });
   save();
   render();
@@ -20619,7 +20712,7 @@ var _doRun = doRun;
 var LASTMODE = {};
 doRun = function (eid, mode) {
   var ta = document.getElementById("ed-" + eid);
-  LASTRUN[eid] = ta ? ta.value : CODE[eid] || "";
+  LASTRUN[eid] = ta ? ta.value : editorCode(eid) || "";
   LASTMODE[eid] = mode;
   return _doRun(eid, mode);
 };
@@ -21001,7 +21094,7 @@ document.addEventListener("click", function (e) {
       sp = GRADE[id];
     if (!ta || !sp) return;
     editText(ta, 0, ta.value.length, sp.starter || "");
-    codeSave(id, ta.value);
+    editorSave(id, ta.value);
     delete b.dataset.armed;
     b.textContent = "Reset to starter code";
     toast("Starter code restored. Press " + MOD_KEY + "+Z to undo.");
@@ -21085,9 +21178,9 @@ function flushCode() {
   document.querySelectorAll("textarea[data-code]").forEach(function (ta) {
     if (!ta.dataset.touched) return;
     var id = ta.dataset.code;
-    if (CODE[id] !== ta.value) {
+    if (editorCode(id) !== ta.value) {
       clearTimeout(codeTimers["l" + id]);
-      codeSave(id, ta.value);
+      editorSave(id, ta.value);
     }
   });
 }
@@ -21513,10 +21606,16 @@ function reviewBanner(e) {
 function startReview(eid) {
   var info = exInfo(eid);
   if (!info) return;
-  REVIEW[eid] = { lid: info.it.id, backup: CODE[eid] != null ? CODE[eid] : null, at: today() };
-  saveReview();
-  codeSave(eid, (GRADE[eid] && GRADE[eid].starter) || "");
-  delete RUNOUT[eid];
+  endPractice(eid);
+  // A review that is already under way goes on: starting over would replace the learner's own answer
+  // in the backup with the review's code.
+  if (!REVIEW[eid]) {
+    flushEditor(eid);
+    REVIEW[eid] = { lid: info.it.id, backup: CODE[eid] != null ? CODE[eid] : null, at: today() };
+    saveReview();
+    replaceDraft(eid, (GRADE[eid] && GRADE[eid].starter) || "");
+    delete RUNOUT[eid];
+  }
   shownSol.delete(eid);
   openItem(info.it.id);
   setTimeout(function () {
@@ -21531,7 +21630,8 @@ function startReview(eid) {
 function stopReview(eid, restore) {
   var rv = REVIEW[eid];
   if (!rv) return;
-  if (restore && rv.backup != null) codeSave(eid, rv.backup);
+  endPractice(eid);
+  if (restore && rv.backup != null) replaceDraft(eid, rv.backup);
   delete REVIEW[eid];
   saveReview();
   delete RUNOUT[eid];
@@ -22146,7 +22246,7 @@ async function downloadTests(eid) {
     return;
   }
   var ta = document.getElementById("ed-" + eid),
-    code = ta ? ta.value : CODE[eid] || "";
+    code = ta ? ta.value : editorCode(eid) || "";
   var b;
   try {
     b = await testBundle(eid, code);
@@ -23933,8 +24033,6 @@ document.addEventListener("keydown", function (e) {
 })();
 /* ---------- debugging practice: the same exercise, with one planted bug ---------- */
 (function () {
-  var DBG = {},
-    PREV = {};
   function decorate(root) {
     (root || document).querySelectorAll(".ed[data-ed]").forEach(function (box) {
       var eid = box.dataset.ed,
@@ -23947,14 +24045,16 @@ document.addEventListener("keydown", function (e) {
       b.className = "linkbtn dbg-btn";
       b.dataset.act = "dbgon";
       b.dataset.id = eid;
-      b.textContent = DBG[eid]
-        ? "Back to my code"
-        : PROGRESS.dbg && PROGRESS.dbg[eid]
-          ? "Find the bug again ✓"
-          : "Find the bug";
-      if (DBG[eid]) b.dataset.act = "dbgoff";
+      b.textContent =
+        practiceMode(eid) === "bug"
+          ? "Back to my code"
+          : PROGRESS.dbg && PROGRESS.dbg[eid]
+            ? "Find the bug again ✓"
+            : "Find the bug";
+      if (practiceMode(eid) === "bug") b.dataset.act = "dbgoff";
       head.appendChild(b);
-      if (DBG[eid] && !box.querySelector(".dbg-note")) box.insertBefore(note(eid), head.nextSibling);
+      if (practiceMode(eid) === "bug" && !box.querySelector(".dbg-note"))
+        box.insertBefore(note(eid), head.nextSibling);
     });
   }
   function note(eid) {
@@ -23967,14 +24067,6 @@ document.addEventListener("keydown", function (e) {
       '">Show me the line</button>';
     return n;
   }
-  function setCode(eid, code) {
-    var ta = document.getElementById("ed-" + eid);
-    if (!ta) return;
-    ta.value = code;
-    CODE[eid] = code;
-    if (typeof codeSave === "function") codeSave(eid, code);
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-  }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest('[data-act^="dbg"]');
     if (!b) return;
@@ -23984,23 +24076,12 @@ document.addEventListener("keydown", function (e) {
     if (!g) return;
     var ta = document.getElementById("ed-" + eid);
     if (a === "dbgon") {
-      PREV[eid] = ta ? ta.value : CODE[eid] || "";
-      DBG[eid] = 1;
-      setCode(eid, g.bug);
-      var box = b.closest(".ed");
-      if (box && !box.querySelector(".dbg-note"))
-        box.insertBefore(note(eid), box.querySelector(".ed-h").nextSibling);
-      b.dataset.act = "dbgoff";
-      b.textContent = "Back to my code";
+      startPractice(eid, "bug", g.bug);
+      redrawPractice(eid, ".dbg-btn");
       toast("Bug planted. Submit to see which tests fail.");
     } else if (a === "dbgoff") {
-      delete DBG[eid];
-      setCode(eid, PREV[eid] != null ? PREV[eid] : g.starter || "");
-      var bx = b.closest(".ed"),
-        nt = bx && bx.querySelector(".dbg-note");
-      if (nt) nt.remove();
-      b.dataset.act = "dbgon";
-      b.textContent = PROGRESS.dbg && PROGRESS.dbg[eid] ? "Find the bug again ✓" : "Find the bug";
+      endPractice(eid);
+      redrawPractice(eid, ".dbg-btn");
     } else if (a === "dbgline" && ta) {
       var lines = ta.value.split("\n"),
         ln = Math.max(1, Math.min(lines.length, g.bugLine || 1)),
@@ -24011,30 +24092,6 @@ document.addEventListener("keydown", function (e) {
       b.textContent = "It's line " + ln;
     }
   });
-  var _run = doRun;
-  doRun = function (eid, mode) {
-    var p = _run(eid, mode);
-    if (DBG[eid] && mode === "check")
-      Promise.resolve(p).then(function () {
-        var a = PROGRESS.auto && PROGRESS.auto[eid];
-        if (a && a.t && a.p === a.t) {
-          PROGRESS.dbg = PROGRESS.dbg || {};
-          PROGRESS.dbg[eid] = today();
-          delete DBG[eid];
-          save();
-          toast("Bug found and fixed. That is real debugging.");
-          var bx = document.querySelector('.ed[data-ed="' + eid + '"]'),
-            nt = bx && bx.querySelector(".dbg-note");
-          if (nt) nt.remove();
-          var bt = bx && bx.querySelector(".dbg-btn");
-          if (bt) {
-            bt.dataset.act = "dbgon";
-            bt.textContent = "Find the bug again ✓";
-          }
-        }
-      });
-    return p;
-  };
   var _hl = highlight;
   highlight = function (root) {
     _hl(root);
@@ -24568,7 +24625,7 @@ var PRO_RS = (function () {
   }
   function proCode(eid) {
     var ta = document.getElementById("ed-" + eid);
-    return ta ? ta.value : CODE[eid] || "";
+    return ta ? ta.value : editorCode(eid) || "";
   }
   function proShow(eid, notes) {
     var r = RUNOUT[eid];
@@ -24676,17 +24733,9 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
     d.innerHTML = html.trim();
     return d.firstChild;
   }
-  function setCode(eid, code) {
-    var ta = document.getElementById("ed-" + eid);
-    if (!ta) return;
-    ta.value = code;
-    CODE[eid] = code;
-    if (typeof codeSave === "function") codeSave(eid, code);
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-  }
   function codeOf(eid) {
     var ta = document.getElementById("ed-" + eid);
-    return ta ? ta.value : CODE[eid] || "";
+    return ta ? ta.value : editorCode(eid) || "";
   }
   var POS = null;
   function lpos(id) {
@@ -24707,8 +24756,6 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
   }
 
   /* ------------------------------------------------------------------ Write the tests */
-  var WT = {},
-    WPREV = {};
   function canWT(eid) {
     var g = GRADE[eid],
       i = exInfo(eid);
@@ -24762,14 +24809,15 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       b.type = "button";
       b.className = "linkbtn wt-btn";
       b.dataset.id = eid;
-      b.dataset.act = WT[eid] ? "wtoff" : "wton";
-      b.textContent = WT[eid]
-        ? "Back to my code"
-        : PROGRESS.wt && PROGRESS.wt[eid]
-          ? "Write the tests ✓"
-          : "Write the tests";
+      b.dataset.act = practiceMode(eid) === "tests" ? "wtoff" : "wton";
+      b.textContent =
+        practiceMode(eid) === "tests"
+          ? "Back to my code"
+          : PROGRESS.wt && PROGRESS.wt[eid]
+            ? "Write the tests ✓"
+            : "Write the tests";
       head.appendChild(b);
-      if (WT[eid]) {
+      if (practiceMode(eid) === "tests") {
         box.classList.add("wt-mode");
         if (!box.querySelector(".wt-note")) box.insertBefore(wtNote(eid), head.nextSibling);
       }
@@ -24960,29 +25008,13 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       var b = e.target.closest && e.target.closest('[data-act^="wt"]');
       if (!b) return;
       var eid = b.dataset.id,
-        a = b.dataset.act,
-        box = b.closest(".ed") || document.querySelector('.ed[data-ed="' + eid + '"]');
+        a = b.dataset.act;
       if (a === "wton") {
-        WPREV[eid] = codeOf(eid);
-        WT[eid] = 1;
-        PROGRESS.wtc = PROGRESS.wtc || {};
-        setCode(eid, PROGRESS.wtc[eid] || template(eid));
-        box.classList.add("wt-mode");
-        if (!box.querySelector(".wt-note"))
-          box.insertBefore(wtNote(eid), box.querySelector(".ed-h").nextSibling);
-        b.dataset.act = "wtoff";
-        b.textContent = "Back to my code";
+        startPractice(eid, "tests", (PROGRESS.wtc && PROGRESS.wtc[eid]) || template(eid));
+        redrawPractice(eid, ".wt-btn");
       } else if (a === "wtoff") {
-        PROGRESS.wtc = PROGRESS.wtc || {};
-        PROGRESS.wtc[eid] = codeOf(eid);
-        save();
-        delete WT[eid];
-        setCode(eid, WPREV[eid] != null ? WPREV[eid] : GRADE[eid].starter || "");
-        box.classList.remove("wt-mode");
-        var n = box.querySelector(".wt-note");
-        if (n) n.remove();
-        b.dataset.act = "wton";
-        b.textContent = PROGRESS.wt && PROGRESS.wt[eid] ? "Write the tests ✓" : "Write the tests";
+        endPractice(eid);
+        redrawPractice(eid, ".wt-btn");
       } else if (a === "wtcheck") {
         var t = codeOf(eid);
         PROGRESS.wtc = PROGRESS.wtc || {};
@@ -25802,13 +25834,10 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       i: 0,
       start: Date.now(),
       end: Date.now() + IV_MIN * 60000,
-      prev: {},
-      had: {},
       solved: {},
     };
     pick.forEach(function (p) {
-      IV.prev[p.e.id] = CODE[p.e.id] != null ? CODE[p.e.id] : null;
-      IV.had[p.e.id] = !!PROGRESS.ex[p.e.id];
+      startPractice(p.e.id, "interview", (GRADE[p.e.id] && GRADE[p.e.id].starter) || "");
     });
     document.documentElement.classList.add("interviewing");
     ivBar();
@@ -25855,11 +25884,6 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       eid = p.e.id;
     openItem(p.it.id);
     setTimeout(function () {
-      if (!IV.touched) IV.touched = {};
-      if (!IV.touched[eid]) {
-        IV.touched[eid] = 1;
-        setCode(eid, (GRADE[eid] && GRADE[eid].starter) || "");
-      }
       var x = document.querySelector('input[data-act="ex"][data-id="' + eid + '"]');
       document.querySelectorAll(".iv-lesson").forEach(function (z) {
         z.classList.remove("iv-lesson");
@@ -25890,8 +25914,7 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
         var eid = p.e.id,
           ok = !!IV.solved[eid];
         if (ok) n++;
-        if (!(ok && !IV.had[eid]))
-          setCode(eid, IV.prev[eid] != null ? IV.prev[eid] : (GRADE[eid] && GRADE[eid].starter) || "");
+        endPractice(eid);
         return (
           '<li class="' +
           (ok ? "ok" : "bad") +
@@ -25943,12 +25966,16 @@ var MORE_TESTS_AFTER = DERIVED.tests_after;
       var p = _ivRun.apply(this, arguments);
       if (IV && mode === "check")
         Promise.resolve(p).then(function () {
-          var a = PROGRESS.auto && PROGRESS.auto[eid];
+          // This run's tests, not PROGRESS.auto: that keeps the best score from before the interview.
+          var run = RUNOUT[eid];
           if (
             IV &&
-            a &&
-            a.t &&
-            a.p === a.t &&
+            run &&
+            run.tests &&
+            run.tests.length &&
+            run.tests.every(function (t) {
+              return t.ok;
+            }) &&
             IV.list.some(function (x) {
               return x.e.id === eid;
             }) &&
