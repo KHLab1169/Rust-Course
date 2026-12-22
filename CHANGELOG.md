@@ -6,7 +6,9 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- Progress tab: today's box under *This week* lines up with the other days.
 
 ## 1.0.0 (2026-12-20)
 
