@@ -200,6 +200,37 @@ function nextItem() {
     return !PROGRESS.done[i.id];
   });
 }
+// Where Continue goes: the unfinished lesson the learner was last in, or once that is done the next one
+// after it. Without either, the first unfinished lesson of the study path.
+function resumeItem() {
+  var last = ITEMS.find(function (i) {
+    return i.id === PROGRESS.last;
+  });
+  if (!last) return nextItem();
+  if (!PROGRESS.done[last.id]) return last;
+  var path = pathItems(),
+    at = path.indexOf(last);
+  return (
+    (at >= 0 &&
+      path.slice(at + 1).find(function (i) {
+        return !PROGRESS.done[i.id];
+      })) ||
+    nextItem()
+  );
+}
+// Remember the lesson the learner is in. Finished ones don't count: looking something up, or doing a
+// review, shouldn't move Continue back there.
+function rememberLesson(id) {
+  if (PROGRESS.last === id || PROGRESS.done[id]) return;
+  if (
+    !ITEMS.some(function (i) {
+      return i.id === id;
+    })
+  )
+    return;
+  PROGRESS.last = id;
+  save();
+}
 function trackName(tr) {
   return tr === "P"
     ? "Track 3 \u00b7 Portfolio"
@@ -465,6 +496,8 @@ var STATE_FIELDS = {
   ivlog: stateList(stateRecord({ d: stateDate, n: stateCount, p: stateCount, m: stateCount }, ["d"]), 20),
   // the tracks in the study plan, by letter: F, A and P (Track 1, 2 and 3)
   path: stateText(/^[A-Z]{1,4}$/, 4),
+  // the unfinished lesson the learner was last in (rememberLesson())
+  last: stateText(/^[\w.]+$/, 20),
   // the track the curriculum shows
   track: stateText(/^[A-Z]$/, 1),
   // the track the map shows
@@ -562,12 +595,14 @@ var CLOUD = {
 var FILE_SAVER = null;
 // Curriculum items shown open. (Named openItems: a global called open replaced the browser's window.open.)
 var openItems = new Set();
-var firstNext = nextItem();
-if (firstNext) {
-  openItems.add(firstNext.id);
-  openItems.add(firstNext.mod.id);
-  PROGRESS.track = firstNext.mod.track;
+function showResumeLesson() {
+  var item = resumeItem();
+  if (!item) return;
+  openItems.add(item.id);
+  openItems.add(item.mod.id);
+  PROGRESS.track = item.mod.track;
 }
+showResumeLesson();
 
 function setSync(k) {
   var el = document.getElementById("sync");
@@ -766,7 +801,7 @@ function reminders() {
   var hm = PROGRESS.time.split(":").map(Number),
     start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hm[0], hm[1]);
   var streak = calcStreak(),
-    next = nextItem();
+    next = resumeItem();
   if (!next) {
     out.push({
       k: "good",
