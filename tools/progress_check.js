@@ -55,6 +55,7 @@ function hostileState() {
     mapTrack: ATTACK,
     wgoal: ATTACK,
     lvf: ATTACK,
+    last: ATTACK,
     taOff: ATTACK,
     ts: Date.now(),
   };
@@ -239,7 +240,51 @@ async function importFile(page, folder, backup) {
     );
     await t.ctx.close();
 
-    // 5. Two tabs: each one's changes survive the other's saves.
+    // 5. Continue returns to the unfinished lesson the learner was last in, also after a reload.
+    fs.writeFileSync(disk, JSON.stringify({ app, version: 1, state: { ts: 1 }, code: {} }));
+    t = await fresh();
+    const go = async (view) => {
+      await t.page.goto(`http://127.0.0.1:${port}/#${view}`);
+      await t.page.waitForTimeout(700);
+    };
+    const card = () => t.page.$eval("article.next", (a) => a.innerText);
+    const heading = (lid) => `details.item[data-item="${lid}"] > summary`;
+    // The page and the saved progress agree on where Continue goes, after a reload too.
+    const continues = async (lid, what) => {
+      await t.page.reload();
+      await go("today");
+      const text = await card();
+      await press(t.page, '.navact [data-act="continue"]');
+      await t.page.waitForTimeout(500);
+      const open = await t.page.$eval(`details.item[data-item="${lid}"]`, (d) => d.open).catch(() => false);
+      check(text.includes(lid + " ") && open, `continue: ${what}`);
+      return text;
+    };
+    await go("today");
+    check(/up next/i.test(await card()), "continue: a new learner sees the first lesson as up next");
+    await go("curriculum");
+    await press(t.page, '[data-act="track"][data-v="A"]');
+    const [first, second] = await t.page.$$eval("details.item", (all) => all.map((d) => d.dataset.item));
+    await t.page.evaluate((lid) => {
+      for (
+        let x = document.querySelector(`details.item[data-item="${lid}"]`).parentElement;
+        x;
+        x = x.parentElement
+      )
+        if (x.tagName === "DETAILS") x.open = true;
+    }, first);
+    await press(t.page, heading(first));
+    const shownCard = await continues(first, `opening ${first} makes it the lesson to continue`);
+    check(shownCard.includes(firstLesson + " "), "continue: Today also names the next lesson on the path");
+    await press(t.page, `[data-act="complete"][data-id="${first}"]`);
+    await continues(second, `finishing ${first} moves on to ${second}`);
+    await t.page.keyboard.press("Escape"); // leaves focus mode, which hides the other lessons
+    await t.page.waitForTimeout(400);
+    await press(t.page, heading(first));
+    await continues(second, "looking something up in a finished lesson doesn't move it back");
+    await t.ctx.close();
+
+    // 6. Two tabs: each one's changes survive the other's saves.
     fs.writeFileSync(disk, JSON.stringify({ app, version: 1, state: { ts: 1 }, code: {} }));
     const ctx = await browser.newContext();
     const openLesson = async (lid) => {

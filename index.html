@@ -15277,6 +15277,37 @@ function nextItem() {
     return !PROGRESS.done[i.id];
   });
 }
+// Where Continue goes: the unfinished lesson the learner was last in, or once that is done the next one
+// after it. Without either, the first unfinished lesson of the study path.
+function resumeItem() {
+  var last = ITEMS.find(function (i) {
+    return i.id === PROGRESS.last;
+  });
+  if (!last) return nextItem();
+  if (!PROGRESS.done[last.id]) return last;
+  var path = pathItems(),
+    at = path.indexOf(last);
+  return (
+    (at >= 0 &&
+      path.slice(at + 1).find(function (i) {
+        return !PROGRESS.done[i.id];
+      })) ||
+    nextItem()
+  );
+}
+// Remember the lesson the learner is in. Finished ones don't count: looking something up, or doing a
+// review, shouldn't move Continue back there.
+function rememberLesson(id) {
+  if (PROGRESS.last === id || PROGRESS.done[id]) return;
+  if (
+    !ITEMS.some(function (i) {
+      return i.id === id;
+    })
+  )
+    return;
+  PROGRESS.last = id;
+  save();
+}
 function trackName(tr) {
   return tr === "P"
     ? "Track 3 \u00b7 Portfolio"
@@ -15542,6 +15573,8 @@ var STATE_FIELDS = {
   ivlog: stateList(stateRecord({ d: stateDate, n: stateCount, p: stateCount, m: stateCount }, ["d"]), 20),
   // the tracks in the study plan, by letter: F, A and P (Track 1, 2 and 3)
   path: stateText(/^[A-Z]{1,4}$/, 4),
+  // the unfinished lesson the learner was last in (rememberLesson())
+  last: stateText(/^[\w.]+$/, 20),
   // the track the curriculum shows
   track: stateText(/^[A-Z]$/, 1),
   // the track the map shows
@@ -15639,12 +15672,14 @@ var CLOUD = {
 var FILE_SAVER = null;
 // Curriculum items shown open. (Named openItems: a global called open replaced the browser's window.open.)
 var openItems = new Set();
-var firstNext = nextItem();
-if (firstNext) {
-  openItems.add(firstNext.id);
-  openItems.add(firstNext.mod.id);
-  PROGRESS.track = firstNext.mod.track;
+function showResumeLesson() {
+  var item = resumeItem();
+  if (!item) return;
+  openItems.add(item.id);
+  openItems.add(item.mod.id);
+  PROGRESS.track = item.mod.track;
 }
+showResumeLesson();
 
 function setSync(k) {
   var el = document.getElementById("sync");
@@ -15843,7 +15878,7 @@ function reminders() {
   var hm = PROGRESS.time.split(":").map(Number),
     start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hm[0], hm[1]);
   var streak = calcStreak(),
-    next = nextItem();
+    next = resumeItem();
   if (!next) {
     out.push({
       k: "good",
@@ -19778,6 +19813,7 @@ function openItem(id) {
     return i.id === id;
   });
   if (!it) return;
+  rememberLesson(id);
   openItems.add(it.id);
   openItems.add(it.mod.id);
   PROGRESS.track = it.mod.track;
@@ -19819,7 +19855,7 @@ function completeItem(id) {
     } else {
       toast("Project complete.");
     }
-    var nx = nextItem();
+    var nx = resumeItem();
     if (nx) {
       openItems.delete(id);
       openItems.add(nx.id);
@@ -20135,6 +20171,17 @@ document.addEventListener("change", function (e) {
     render();
   }
 });
+// Opening a lesson, or working in it, makes it the one Continue returns to. Closing it doesn't. (Not the
+// toggle event: every redraw fires that for each lesson it draws open.)
+function noticeLesson(e) {
+  var lesson = e.target.closest && e.target.closest("details.item[data-item]");
+  if (!lesson) return;
+  var heading = e.target.closest("summary");
+  if (e.type === "click" && lesson.open && heading && heading.parentElement === lesson) return;
+  rememberLesson(lesson.dataset.item);
+}
+document.addEventListener("click", noticeLesson, true);
+document.addEventListener("input", noticeLesson, true);
 var noteTimer = null;
 document.addEventListener("input", function (e) {
   var el = e.target;
@@ -20266,6 +20313,7 @@ function applyBackup(b) {
   Object.keys(code).forEach(function (k) {
     replaceDraft(k, code[k]);
   });
+  showResumeLesson();
   save();
   render();
 }
@@ -20926,7 +20974,7 @@ function palSearch(q) {
   if (!SEARCH_INDEX) buildIdx();
   q = q.trim().toLowerCase();
   if (!q) {
-    var n = nextItem(),
+    var n = resumeItem(),
       start = n ? ITEMS.indexOf(n) : 0;
     return ITEMS.slice(start, start + 6).map(function (i, k) {
       return {
@@ -21099,7 +21147,7 @@ document.addEventListener("click", function (e) {
   if (a === "search") palOpen();
   else if (a === "palclose") palClose();
   else if (a === "continue") {
-    var n = nextItem();
+    var n = resumeItem();
     if (n) openItem(n.id);
     else go("curriculum");
   } else if (a === "resetcode") {
@@ -23675,11 +23723,14 @@ document.addEventListener("keydown", function (e) {
     };
   }
 
-  function nextCard(next) {
+  // next: the lesson Continue opens; onPath: the next one on the study path, named too if it differs.
+  function nextCard(next, onPath) {
     if (!next)
       return '<article class="panel next"><p class="eyebrow">All done</p><h2>You finished your path</h2><p class="learn">Keep your reviews going, or change your study path on the Progress tab to continue.</p></article>';
     return (
-      '<article class="panel next"><p class="eyebrow">Up next &middot; ' +
+      '<article class="panel next"><p class="eyebrow">' +
+      (next.id === PROGRESS.last ? "Continue where you were" : "Up next") +
+      " &middot; " +
       esc(trackName(next.mod.track)) +
       " &middot; " +
       esc(next.mod.t) +
@@ -23697,13 +23748,21 @@ document.addEventListener("keydown", function (e) {
       exDone(next) +
       "/" +
       next.ex.length +
-      " exercises</span></div></article>"
+      " exercises</span></div>" +
+      (onPath && onPath !== next
+        ? '<p class="note" style="margin-top:12px">Next on your study path: <button type="button" class="linkbtn" data-act="open" data-id="' +
+          esc(onPath.id) +
+          '">' +
+          esc(onPath.id + " " + onPath.t) +
+          "</button></p>"
+        : "") +
+      "</article>"
     );
   }
 
   viewControl = function () {
     var t = today(),
-      next = nextItem(),
+      next = resumeItem(),
       st = stats(),
       streak = calcStreak(),
       rc = reviewCounts();
@@ -23756,7 +23815,7 @@ document.addEventListener("keydown", function (e) {
       (streak ? streak + "-day streak" : "no streak yet") +
       ' &middot; <a href="#progress">See progress</a></p></div>' +
       remHtml +
-      nextCard(next) +
+      nextCard(next, nextItem()) +
       challengeCard(next) +
       revHtml +
       "</div>"

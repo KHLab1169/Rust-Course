@@ -160,11 +160,14 @@
     };
   }
 
-  function nextCard(next) {
+  // next: the lesson Continue opens; onPath: the next one on the study path, named too if it differs.
+  function nextCard(next, onPath) {
     if (!next)
       return '<article class="panel next"><p class="eyebrow">All done</p><h2>You finished your path</h2><p class="learn">Keep your reviews going, or change your study path on the Progress tab to continue.</p></article>';
     return (
-      '<article class="panel next"><p class="eyebrow">Up next &middot; ' +
+      '<article class="panel next"><p class="eyebrow">' +
+      (next.id === PROGRESS.last ? "Continue where you were" : "Up next") +
+      " &middot; " +
       esc(trackName(next.mod.track)) +
       " &middot; " +
       esc(next.mod.t) +
@@ -182,13 +185,21 @@
       exDone(next) +
       "/" +
       next.ex.length +
-      " exercises</span></div></article>"
+      " exercises</span></div>" +
+      (onPath && onPath !== next
+        ? '<p class="note" style="margin-top:12px">Next on your study path: <button type="button" class="linkbtn" data-act="open" data-id="' +
+          esc(onPath.id) +
+          '">' +
+          esc(onPath.id + " " + onPath.t) +
+          "</button></p>"
+        : "") +
+      "</article>"
     );
   }
 
   viewControl = function () {
     var t = today(),
-      next = nextItem(),
+      next = resumeItem(),
       st = stats(),
       streak = calcStreak(),
       rc = reviewCounts();
@@ -241,7 +252,7 @@
       (streak ? streak + "-day streak" : "no streak yet") +
       ' &middot; <a href="#progress">See progress</a></p></div>' +
       remHtml +
-      nextCard(next) +
+      nextCard(next, nextItem()) +
       challengeCard(next) +
       revHtml +
       "</div>"
