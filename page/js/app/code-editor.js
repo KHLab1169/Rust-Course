@@ -170,7 +170,7 @@ var _doRun = doRun;
 var LASTMODE = {};
 doRun = function (eid, mode) {
   var ta = document.getElementById("ed-" + eid);
-  LASTRUN[eid] = ta ? ta.value : CODE[eid] || "";
+  LASTRUN[eid] = ta ? ta.value : editorCode(eid) || "";
   LASTMODE[eid] = mode;
   return _doRun(eid, mode);
 };
