@@ -27,20 +27,25 @@ TOO_MUCH = "[stopped: the program printed over 1 MB (an endless loop around prin
 
 
 def _run_capped(
-    cmd: list[str], cwd: str, env: dict[str, str] | None = None
+    cmd: list[str], cwd: str, env: dict[str, str] | None = None, stdin: str = ""
 ) -> tuple[str, str, int | None, str]:
     """Run a compiled program for at most RUN_SECONDS, keeping at most MAX_OUTPUT_BYTES of its output.
+    stdin is what it can read, then the end of the input.
     Returns (stdout, stderr, returncode, why) where why is "", "timeout" or "too_much"."""
-    proc = subprocess.Popen(
-        cmd,
-        cwd=cwd,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        # Its own process group, so programs it starts can be stopped with it.
-        start_new_session=os.name != "nt",
-    )
+    # A file rather than a pipe: a program that never reads its input can't block us that way.
+    with tempfile.TemporaryFile() as typed:
+        typed.write(stdin.encode("utf-8", "replace"))
+        typed.seek(0)
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            env=env,
+            stdin=typed,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            # Its own process group, so programs it starts can be stopped with it.
+            start_new_session=os.name != "nt",
+        )
     kept = {"stdout": bytearray(), "stderr": bytearray()}
     too_much = threading.Event()
 
@@ -515,23 +520,32 @@ def grade(code: str, spec: dict, workdir: str | None = None) -> dict:
 
 
 CRATE_HINT = (
-    "This example uses an outside crate ({crates}), which a single file can't pull in. "
+    "This looks like it needs an outside crate ({crates}), which a single file can't pull in. "
     "Run it in a Cargo project: cargo new demo, add the crate to Cargo.toml, paste the code into src/main.rs, then cargo run."
 )
 
 
-def run(code: str, workdir: str | None = None) -> dict:
-    """Compile a whole program and run its main, for the Run buttons on examples.
-    Returns {"stdout", "stderr", "error", "code"}; output is capped at 20,000 characters."""
+NO_MAIN = (
+    "There is no fn main here, so there is nothing to start. Add one that calls your code and prints the "
+    'result, for example:\n\nfn main() {\n    println!("{:?}", your_function(1, 2));\n}\n\n'
+    "In an exercise the tests don't mind it: you can leave it in."
+)
+
+
+def run(code: str, workdir: str | None = None, stdin: str = "") -> dict:
+    """Compile a whole program and run its main, for the Run buttons on examples and exercises. Code
+    without a main but with #[test] functions has its tests run instead.
+    Returns {"stdout", "stderr", "error", "errline", "code"}; output is capped at 20,000 characters.
+    errline is the line of the first compiler error, or 0."""
     rustc = tool("rustc")
     if not rustc:
         return {
             "error": "Rust isn't installed on this computer. Install it from https://rustup.rs, or use the Playground link."
         }
-    if "fn main" not in code:
-        return {
-            "error": "This example has no fn main, so there is nothing to run on its own. It is meant to be part of a bigger program or a test."
-        }
+    # At the start of a line, so that a main in a // comment doesn't count.
+    has_main = re.search(r"^\s*(?:pub\s+)?(?:async\s+)?fn\s+main\b", code, re.M)
+    if not has_main and "#[test]" not in code:
+        return {"error": NO_MAIN}
     tmp = workdir or tempfile.mkdtemp(prefix="rsrun-")
     try:
         src = os.path.join(tmp, "main.rs")
@@ -551,6 +565,8 @@ def run(code: str, workdir: str | None = None) -> dict:
             "-o",
             exe,
         ]
+        if not has_main:
+            cmd.append("--test")
         try:
             cp = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=tmp)
         except subprocess.TimeoutExpired:
@@ -562,20 +578,27 @@ def run(code: str, workdir: str | None = None) -> dict:
         ]
         if cp.returncode != 0 or errs:
             msgs = " ".join(d.get("message") or "" for d in errs)
+            if len(errs) == 1 and msgs.startswith("`main` function not found"):
+                return {"error": NO_MAIN}  # the one we saw is in a /* comment */
             crates = sorted(
                 set(
                     re.findall(
-                        r"(?:unresolved import|undeclared crate or module|cannot find module or crate|can't find crate for) `(\w+)",
+                        r"(?:unresolved import|undeclared crate or module|unresolved module or unlinked crate|cannot find module or crate|can't find crate for) `(\w+)",
                         msgs,
                     )
                 )
             )
             crates = [c for c in crates if c not in ("std", "core", "alloc", "crate", "self", "super")]
-            if crates:
-                return {"error": CRATE_HINT.format(crates=", ".join(crates))}
             text = "\n\n".join(_clean_rendered(d.get("rendered"), src) for d in errs[:3]) or cp.stderr[-2000:]
-            return {"error": "It doesn't compile:\n\n" + text}
-        out, err, code_, why = _run_capped([exe], tmp, dict(os.environ, RUST_BACKTRACE="0"))
+            if crates:  # a guess: it can also be a misspelt module, so the compiler's own words follow
+                hint = CRATE_HINT.format(crates=", ".join(crates))
+                return {"error": f"{hint}\n\nThe compiler says:\n\n{text}"}
+            line = next((n for n in map(_primary_line, errs) if n), 0)
+            return {"error": "It doesn't compile:\n\n" + text, "errline": line}
+        args = [] if has_main else ["--test-threads=1", "--color", "never"]
+        out, err, code_, why = _run_capped([exe, *args], tmp, dict(os.environ, RUST_BACKTRACE="0"), stdin)
+        # A panic says where it happened: in "your code", not in a temporary file.
+        out, err = out.replace(src, "your code"), err.replace(src, "your code")
         if why == "timeout":
             err, code_ = f"[stopped after {RUN_SECONDS} seconds]", -1
         elif why == "too_much":

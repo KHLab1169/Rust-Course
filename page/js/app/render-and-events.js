@@ -515,6 +515,8 @@ document.addEventListener("keydown", function (e) {
       e.preventDefault();
       if (e.shiftKey && GRADE[el.dataset.code] && RSG.ok) {
         doRun(el.dataset.code, "check");
+      } else if (document.querySelector('[data-act="run"][data-id="' + el.dataset.code + '"]')) {
+        if (!(RUNOUT[el.dataset.code] || {}).busy) doRun(el.dataset.code, "run");
       } else {
         var pl = document.getElementById("pl-" + el.dataset.code);
         if (pl) window.open(pl.href, "_blank", "noopener");

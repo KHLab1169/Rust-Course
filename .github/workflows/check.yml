@@ -48,6 +48,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run and Submit work end to end in the page
         run: node tools/grade_check.js 8766 1.2c
+      - name: Run compiles and runs an exercise's program on this computer
+        run: node tools/run_check.js 8766 11.2c 11.1a
       - name: Practice modes and reviews never lose the learner's own code
         run: node tools/practice_check.js 8766 11.2c
       - name: Browser smoke test

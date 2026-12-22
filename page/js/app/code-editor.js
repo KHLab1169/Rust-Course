@@ -122,7 +122,9 @@ function enhanceEditors(root) {
     tips.innerHTML =
       '<span class="fs">Text size <button type="button" data-act="edfs" data-v="-1" title="Smaller code text"><span aria-hidden="true">A\u2212</span><span class="sr-only">Smaller code text</span></button><button type="button" data-act="edfs" data-v="1" title="Larger code text"><span aria-hidden="true">A+</span><span class="sr-only">Larger code text</span></button></span><span><kbd>' +
       MOD_KEY +
-      "</kbd>+<kbd>Enter</kbd> open in Playground</span>" +
+      "</kbd>+<kbd>Enter</kbd> " +
+      (box && box.querySelector('[data-act="run"]') ? "run" : "open in Playground") +
+      "</span>" +
       (spec ? "<span><kbd>" + MOD_KEY + "</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> run tests</span>" : "") +
       "<span><kbd>" +
       MOD_KEY +

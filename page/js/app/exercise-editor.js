@@ -1,8 +1,8 @@
-/* Each exercise's editor and feedback: Run and Submit (doRun), the console for programs that
-   ask for input, style notes, the TA's review and Ask (doReview, doAsk), and refreshItem(), which
+/* Each exercise's editor and feedback: Run and Submit (doRun), what a run
+   printed, style notes, the TA's review and Ask (doReview, doAsk), and refreshItem(), which
    redraws one lesson. Part of the app's shared scope: course.json sets the order. */
 /* ================= editor + feedback in each exercise ================= */
-var RUNOUT = {}; // eid -> {out, err, tests, ta, busy}
+var RUNOUT = {}; // eid -> {con, stdin, err, tests, ta, busy}
 function playUrl(code) {
   return (
     "https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=" +
@@ -207,8 +207,12 @@ function editorBlock(i, e) {
   var r = RUNOUT[e.id] || {},
     val = editorCode(e.id) != null ? editorCode(e.id) : g && g.starter ? g.starter : "";
   var canGrade = g && RSG.ok;
+  // Not where the answer is only tests: they call code the learner doesn't have.
+  var canRun = isRs && RSG.ok && !(g && g.mutation);
   var ph = isRs
-    ? "Paste your finished code from your IDE here, or write it here and test it in the Playground." +
+    ? (canRun
+        ? "Write your code here, or paste it from your IDE. Run shows what it prints."
+        : "Paste your finished code from your IDE here, or write it here and test it in the Playground.") +
       (taAvailable() ? " Submit it to the TA for a grade." : canGrade ? " Run tests to grade it." : "")
     : "Paste your work here (commands, Cargo.toml, a written answer) for TA feedback.";
   var out =
@@ -241,8 +245,16 @@ function editorBlock(i, e) {
     '">' +
     esc(val) +
     "</textarea>";
+  if (canRun) out += inputBlock(e, r, val);
   out +=
     '<div class="ed-act">' +
+    (canRun
+      ? '<button type="button" class="btn small" data-act="run" data-id="' +
+        e.id +
+        '" title="Compile and run your code on this computer (Ctrl+Enter). Nothing is graded."' +
+        (r.busy ? " disabled" : "") +
+        ">Run</button>"
+      : "") +
     (isRs
       ? '<a class="btn small" id="pl-' +
         e.id +
@@ -302,22 +314,19 @@ function editorBlock(i, e) {
       "</p>";
   else if (isRs)
     out +=
-      '<p class="note" style="margin:0">Test in your IDE or the Playground; nothing is graded until you submit. In the Playground, Run runs main; for #[test] functions choose Test from the menu next to Run (in your IDE: cargo test).</p>';
+      '<p class="note" style="margin:0">' +
+      (canRun
+        ? "Run compiles your code with your Rust on this computer and shows what it prints. Without a main it runs your #[test] functions."
+        : "Test in your IDE or the Playground; nothing is graded until you submit. In the Playground, Run runs main; for #[test] functions choose Test from the menu next to Run (in your IDE: cargo test).") +
+      "</p>";
   if (r.busy) out += '<p class="note">' + esc(r.busy) + "</p>";
+  out += consoleBlock(e, r);
   if (r.err)
     out +=
       '<div class="tests"><p class="sublbl">Test results</p><pre class="tdet">' +
       esc(r.err) +
       "</pre>" +
-      (r.errline
-        ? '<button class="btn small" data-act="gotoline" data-id="' +
-          e.id +
-          '" data-v="' +
-          r.errline +
-          '">Go to line ' +
-          r.errline +
-          "</button>"
-        : "") +
+      goToLineButton(e, r.errline) +
       "</div>";
   out += rsTestsBlock(e, r);
   if (r.ta) {
@@ -361,13 +370,9 @@ function editorBlock(i, e) {
   return out + "</div>";
 }
 document.addEventListener("click", function (ev) {
-  var b = ev.target.closest && ev.target.closest('[data-act="copytests"],[data-act="gotoline"]');
+  var b = ev.target.closest && ev.target.closest('[data-act="copytests"]');
   if (!b) return;
   var id = b.dataset.id;
-  if (b.dataset.act === "gotoline") {
-    if (typeof gotoLine === "function") gotoLine(id, Number(b.dataset.v));
-    return;
-  }
   var g = GRADE[id];
   if (!g) return;
   var text = g.tests;
@@ -490,180 +495,76 @@ function refreshItem(lid) {
     }
   } else render();
 }
-function consoleHtml(cn, eid) {
-  // cn.out holds prompts, echoed answers and printed output; answers are highlighted
-  var txt = cn.out || "",
-    h = "",
-    pos = 0;
-  (cn.answers || []).forEach(function (a) {
-    var needle = a + "\n",
-      i = txt.indexOf(needle, pos);
-    if (i < 0) return;
-    h += esc(txt.slice(pos, i)) + '<span class="ans">' + esc(a) + "</span>\n";
-    pos = i + needle.length;
-  });
-  h += esc(txt.slice(pos));
-  if (cn.waiting)
-    h +=
-      '<input class="con-in" data-conin="' +
-      eid +
-      '" aria-label="Your answer" autocomplete="off" spellcheck="false" placeholder="type, then Enter">';
-  else if (cn.err)
-    h += (txt && !/\n$/.test(txt) ? "\n" : "") + '<span class="err">' + esc(cn.err) + "</span>";
-  else if (cn.done && !txt) h += '<span class="dim">(no output: use print() to show results)</span>';
-  return h;
-}
-async function consoleRun(eid, code) {
-  var r = RUNOUT[eid],
-    cn = r.con;
-  var stdin = cn.answers.length ? cn.answers.join("\n") + "\n" : "";
-  var rr = await pyCall({ type: "run", code: code, stdin: stdin }, 10000);
-  cn.waiting = false;
-  cn.done = false;
-  cn.err = "";
-  if (rr.timeout) {
-    cn.out = "";
-    cn.err = "Stopped after 10 seconds. Check for an infinite loop.";
-    cn.done = true;
-    return;
-  }
-  if (rr.error) {
-    cn.err = rr.error;
-    cn.done = true;
-    return;
-  }
-  var o = JSON.parse(rr.result);
-  cn.out = o.out || "";
-  if (o.err && o.err.indexOf("EOFError: The program asked for more input") >= 0) {
-    cn.waiting = true;
-    return;
-  }
-  cn.err = o.err || "";
-  cn.done = true;
-}
-async function answerConsole(eid, value) {
-  var info = exInfo(eid),
-    r = RUNOUT[eid];
-  if (!info || !r || !r.con || !r.con.waiting) return;
-  r.con.answers.push(value);
-  r.busy = "Running...";
-  refreshItem(info.it.id);
-  var ta = document.getElementById("ed-" + eid);
-  try {
-    await consoleRun(eid, ta ? ta.value : editorCode(eid) || "");
-  } catch (e) {
-    r.con.err = "Python couldn't start in this view.";
-    r.con.waiting = false;
-  }
-  r.busy = "";
-  refreshItem(info.it.id);
-  focusConsole(eid);
-}
-function focusConsole(eid) {
-  var el = document.querySelector('[data-conin="' + eid + '"]');
-  if (el) el.focus({ preventScroll: false });
-}
-async function doRun(eid, mode) {
-  if (mode === "check") return rsCheck(eid);
+// Run: the learner's program, compiled and run on this computer. Nothing is graded.
+async function rsRun(eid) {
   var info = exInfo(eid);
   if (!info) return;
   var ta = document.getElementById("ed-" + eid),
     code = ta ? ta.value : editorCode(eid) || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
-  var practising = practiceMode(eid);
   editorSave(eid, code);
-  r.busy = PY_RUNNER.w
-    ? mode === "check"
-      ? "Checking..."
-      : "Running..."
-    : "Loading Python (first time only, about 14 MB)...";
-  r.tests = mode === "check" ? null : r.tests;
+  r.busy = "Compiling and running...";
+  r.con = null;
   refreshItem(info.it.id);
   try {
-    if (mode === "check") {
-      var spec = GRADE[eid];
-      var res = await pyCall(
-        { type: "grade", code: code, spec: JSON.stringify({ main: !!spec.main, cases: spec.cases }) },
-        20000,
-      );
-      r.busy = "";
-      if (res.timeout) {
-        r.tests = null;
-        r.out = "";
-        r.err = "Stopped after 20 seconds. Check for an infinite loop or an input() the tests didn't expect.";
-      } else if (res.error) {
-        r.err = res.error;
-      } else {
-        r.tests = JSON.parse(res.result);
-        r.out = null;
-        r.err = "";
-        r.style = null;
-        pyCall({ type: "style", code: code }, 8000).then(function (st) {
-          try {
-            r.style = st && st.result ? JSON.parse(st.result) : [];
-          } catch (e) {
-            r.style = [];
-          }
-          refreshItem(info.it.id);
-        });
-        var pass = r.tests.filter(function (x) {
-          return x.ok;
-        }).length;
-        if (!practising || practising === "interview") logAttempt(eid, r.tests);
-        if (practising === "bug" || practising === "tests") {
-          practiceSubmitted(eid, practising, pass === r.tests.length);
-        } else if (spec.partial) {
-          toast(
-            pass === r.tests.length
-              ? "Basic checks passed. Finish with the checklist."
-              : pass + " of " + r.tests.length + " basic checks passed.",
-          );
-          save();
-        } else {
-          PROGRESS.auto = PROGRESS.auto || {};
-          var prev = PROGRESS.auto[eid];
-          PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
-          if (pass === r.tests.length) {
-            // A first solution in an interview is the learner's answer from now on.
-            if (practising === "interview" && (!PROGRESS.ex[eid] || REVIEW[eid])) codeSave(eid, code);
-            if (!PROGRESS.ex[eid]) {
-              PROGRESS.ex[eid] = today();
-              countActivity(1);
-            }
-            toast("All tests passed. Exercise ticked off.");
-            xrPassed(eid);
-            if (REVIEW[eid])
-              setTimeout(function () {
-                finishReview(eid);
-              }, 50);
-          }
-          save();
-        }
-      }
-    } else {
-      r.con = { answers: [], out: "", waiting: false, done: false, err: "" };
-      await consoleRun(eid, code);
-      r.busy = "";
-    }
+    var res = await rsPost("api/run", { code: code, stdin: r.stdin || "" }, 180000);
+    r.con = { out: res.stdout || "", err: res.error || res.stderr || "", line: res.errline || 0 };
+    if (!res.error && res.code > 0) r.con.exit = res.code;
   } catch (e) {
-    r.busy = "";
-    r.err = "Python couldn't start in this view. You can still copy the code into your own editor.";
-    if (r.con) {
-      r.con.err = r.err;
-      r.con.waiting = false;
-      r.con.done = true;
-    }
-    PY_RUNNER.failed = true;
+    r.con = { out: "", err: "The course app didn't answer. Is start.py still running?", line: 0 };
   }
+  r.busy = "";
   refreshItem(info.it.id);
-  if (r.con && r.con.waiting) focusConsole(eid);
 }
-document.addEventListener("keydown", function (e) {
-  var el = e.target;
-  if (!el || !el.dataset || !el.dataset.conin || e.key !== "Enter") return;
-  e.preventDefault();
-  answerConsole(el.dataset.conin, el.value);
-});
+function doRun(eid, mode) {
+  return mode === "check" ? rsCheck(eid) : rsRun(eid);
+}
+// What the last Run printed.
+function consoleBlock(e, r) {
+  var con = r.con;
+  if (!con) return "";
+  var gap = con.out && con.err && !/\n$/.test(con.out) ? "\n" : "";
+  return (
+    '<div class="console" role="group" aria-label="Output"><div class="console-h"><span>Output' +
+    (con.exit ? " &middot; stopped with exit code " + con.exit : "") +
+    '</span><button type="button" data-act="conclear" data-id="' +
+    e.id +
+    '">Clear</button></div><pre>' +
+    esc(con.out) +
+    (con.err ? gap + '<span class="err">' + esc(con.err) + "</span>" : "") +
+    (!con.out && !con.err
+      ? '<span class="dim">(It ran and printed nothing. println! shows results.)</span>'
+      : "") +
+    "</pre></div>" +
+    goToLineButton(e, con.line)
+  );
+}
+function goToLineButton(e, line) {
+  return line
+    ? '<div class="row"><button type="button" class="btn small" data-act="gotoline" data-id="' +
+        e.id +
+        '" data-line="' +
+        line +
+        '">Go to line ' +
+        line +
+        "</button></div>"
+    : "";
+}
+// For programs that read what someone types: all of it at once, before the run.
+function inputBlock(e, r, code) {
+  if (!/\bstdin\b/.test(code)) return "";
+  return (
+    '<div class="try-in"><label for="in-' +
+    e.id +
+    '">Input for Run: one line for each thing the program asks for</label><textarea class="try-stdin" id="in-' +
+    e.id +
+    '" data-stdin="' +
+    e.id +
+    '" rows="2" spellcheck="false">' +
+    esc(r.stdin || "") +
+    "</textarea></div>"
+  );
+}
 async function doReview(eid) {
   var info = exInfo(eid);
   if (!info || !SAMPLE) return;
