@@ -544,8 +544,6 @@
 })();
 /* ---------- debugging practice: the same exercise, with one planted bug ---------- */
 (function () {
-  var DBG = {},
-    PREV = {};
   function decorate(root) {
     (root || document).querySelectorAll(".ed[data-ed]").forEach(function (box) {
       var eid = box.dataset.ed,
@@ -558,14 +556,16 @@
       b.className = "linkbtn dbg-btn";
       b.dataset.act = "dbgon";
       b.dataset.id = eid;
-      b.textContent = DBG[eid]
-        ? "Back to my code"
-        : PROGRESS.dbg && PROGRESS.dbg[eid]
-          ? "Find the bug again ✓"
-          : "Find the bug";
-      if (DBG[eid]) b.dataset.act = "dbgoff";
+      b.textContent =
+        practiceMode(eid) === "bug"
+          ? "Back to my code"
+          : PROGRESS.dbg && PROGRESS.dbg[eid]
+            ? "Find the bug again ✓"
+            : "Find the bug";
+      if (practiceMode(eid) === "bug") b.dataset.act = "dbgoff";
       head.appendChild(b);
-      if (DBG[eid] && !box.querySelector(".dbg-note")) box.insertBefore(note(eid), head.nextSibling);
+      if (practiceMode(eid) === "bug" && !box.querySelector(".dbg-note"))
+        box.insertBefore(note(eid), head.nextSibling);
     });
   }
   function note(eid) {
@@ -578,14 +578,6 @@
       '">Show me the line</button>';
     return n;
   }
-  function setCode(eid, code) {
-    var ta = document.getElementById("ed-" + eid);
-    if (!ta) return;
-    ta.value = code;
-    CODE[eid] = code;
-    if (typeof codeSave === "function") codeSave(eid, code);
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-  }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest('[data-act^="dbg"]');
     if (!b) return;
@@ -595,23 +587,12 @@
     if (!g) return;
     var ta = document.getElementById("ed-" + eid);
     if (a === "dbgon") {
-      PREV[eid] = ta ? ta.value : CODE[eid] || "";
-      DBG[eid] = 1;
-      setCode(eid, g.bug);
-      var box = b.closest(".ed");
-      if (box && !box.querySelector(".dbg-note"))
-        box.insertBefore(note(eid), box.querySelector(".ed-h").nextSibling);
-      b.dataset.act = "dbgoff";
-      b.textContent = "Back to my code";
+      startPractice(eid, "bug", g.bug);
+      redrawPractice(eid, ".dbg-btn");
       toast("Bug planted. Submit to see which tests fail.");
     } else if (a === "dbgoff") {
-      delete DBG[eid];
-      setCode(eid, PREV[eid] != null ? PREV[eid] : g.starter || "");
-      var bx = b.closest(".ed"),
-        nt = bx && bx.querySelector(".dbg-note");
-      if (nt) nt.remove();
-      b.dataset.act = "dbgon";
-      b.textContent = PROGRESS.dbg && PROGRESS.dbg[eid] ? "Find the bug again ✓" : "Find the bug";
+      endPractice(eid);
+      redrawPractice(eid, ".dbg-btn");
     } else if (a === "dbgline" && ta) {
       var lines = ta.value.split("\n"),
         ln = Math.max(1, Math.min(lines.length, g.bugLine || 1)),
@@ -622,30 +603,6 @@
       b.textContent = "It's line " + ln;
     }
   });
-  var _run = doRun;
-  doRun = function (eid, mode) {
-    var p = _run(eid, mode);
-    if (DBG[eid] && mode === "check")
-      Promise.resolve(p).then(function () {
-        var a = PROGRESS.auto && PROGRESS.auto[eid];
-        if (a && a.t && a.p === a.t) {
-          PROGRESS.dbg = PROGRESS.dbg || {};
-          PROGRESS.dbg[eid] = today();
-          delete DBG[eid];
-          save();
-          toast("Bug found and fixed. That is real debugging.");
-          var bx = document.querySelector('.ed[data-ed="' + eid + '"]'),
-            nt = bx && bx.querySelector(".dbg-note");
-          if (nt) nt.remove();
-          var bt = bx && bx.querySelector(".dbg-btn");
-          if (bt) {
-            bt.dataset.act = "dbgon";
-            bt.textContent = "Find the bug again ✓";
-          }
-        }
-      });
-    return p;
-  };
   var _hl = highlight;
   highlight = function (root) {
     _hl(root);

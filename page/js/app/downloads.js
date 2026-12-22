@@ -280,7 +280,7 @@ async function downloadTests(eid) {
     return;
   }
   var ta = document.getElementById("ed-" + eid),
-    code = ta ? ta.value : CODE[eid] || "";
+    code = ta ? ta.value : editorCode(eid) || "";
   var b;
   try {
     b = await testBundle(eid, code);

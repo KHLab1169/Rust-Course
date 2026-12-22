@@ -415,7 +415,7 @@ document.addEventListener("input", function (e) {
       cv = el.value;
     clearTimeout(codeTimers["l" + ce]);
     codeTimers["l" + ce] = setTimeout(function () {
-      codeSave(ce, cv);
+      editorSave(ce, cv);
     }, 500);
     return;
   }
