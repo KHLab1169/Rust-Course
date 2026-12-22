@@ -15,6 +15,7 @@ course's (8766) where they differ.
 | Teaching order | `tools.dep_audit`: nothing is used before the lesson that teaches it |
 | Local server | `tests/`: progress files, origin and host checks, limits, voice download, stopping old versions, proxies (real servers on free ports) |
 | Grader | `tests/test_grader.py` (Python), `tests/test_rust_routes.py` (Rust): built-in names, module changes, honest results, forbid checks, timeouts |
+| Hint offers | the next hint after three failed submits (`hint_check.js`) |
 | Offline packages | `tools.package` builds from `HEAD`, unpacks, starts and answers |
 | Page, Chromium | smoke test (lessons and animations), Run and Submit (`grade_check.js`), saved progress (`progress_check.js`), practice modes keep your code (`practice_check.js`), Submit time-outs (`submit_check.js`, Python) |
 | Page, Firefox and WebKit | the smoke test |
