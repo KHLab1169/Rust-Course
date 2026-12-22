@@ -222,7 +222,7 @@
           : "") +
         "</div>"
       : "";
-    var total = rc.cards + rc.lessons;
+    var total = rc.cards + rc.lessons + rc.exercises;
     var revHtml =
       '<section class="panel t-rev">' +
       (total
@@ -232,13 +232,15 @@
           [
             rc.cards ? rc.cards + " flashcard" + (rc.cards === 1 ? "" : "s") : "",
             rc.lessons ? rc.lessons + " lesson" + (rc.lessons === 1 ? "" : "s") + " to rebuild" : "",
+            rc.exercises ? rc.exercises + " exercise" + (rc.exercises === 1 ? "" : "s") + " to redo" : "",
           ]
             .filter(Boolean)
-            .join(" and ") +
+            .join(", ")
+            .replace(/, ([^,]*)$/, " and $1") +
           ", about " +
           Math.max(1, rc.min) +
           ' min.</span></p><a class="btn primary" href="#review">Start review</a>'
-        : '<p><b>Nothing to review today.</b><br><span class="muted">Finished lessons come back here on a schedule, so they stick.</span></p><a class="btn" href="#review">Open Review</a>') +
+        : '<p><b>Nothing to review today.</b><br><span class="muted">Finished lessons and hard exercises come back here on a schedule, so they stick.</span></p><a class="btn" href="#review">Open Review</a>') +
       "</section>";
     return (
       '<div class="today"><div class="t-head"><p class="eyebrow">' +

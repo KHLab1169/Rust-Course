@@ -6,7 +6,7 @@ function currentView() {
   var h = location.hash.replace("#", "");
   if (h === "reminders") {
     schedOpen = true;
-    return "control";
+    return "progress"; // where the schedule is
   }
   return h === "curriculum" || h === "grades" || h === "options" || h === "map" ? h : "control";
 }
@@ -128,14 +128,11 @@ document.addEventListener("click", function (e) {
   if (a === "open") openItem(id);
   else if (a === "complete") completeItem(id);
   else if (a === "review") reviewItem(id);
-  else if (a === "reviews") {
-    var r = document.getElementById("reviews");
-    if (r) r.scrollIntoView({ block: "start" });
-  } else if (a === "tab") go(b.dataset.view);
+  else if (a === "reviews") go("review");
+  else if (a === "tab") go(b.dataset.view);
   else if (a === "sched") {
     schedOpen = !schedOpen;
-    if (currentView() !== "control") go("control");
-    else render();
+    go("progress");
     if (schedOpen)
       setTimeout(function () {
         var el = document.getElementById("plan");

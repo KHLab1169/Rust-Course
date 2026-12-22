@@ -17804,9 +17804,18 @@ function courseGrade(c) {
         has: qTaken.length > 0,
         note: qTaken.length + "/" + qm.length,
       },
-      { k: "Midterm", w: 20, v: mid ? mid.best : 0, vs: mid ? mid.best : 0, has: !!mid },
-      { k: "Final", w: 30, v: fin ? fin.best : 0, vs: fin ? fin.best : 0, has: !!fin },
-    ];
+      { k: "Midterm", w: 20, v: mid ? mid.best : 0, vs: mid ? mid.best : 0, has: !!mid, exam: "mid" },
+      { k: "Final", w: 30, v: fin ? fin.best : 0, vs: fin ? fin.best : 0, has: !!fin, exam: "final" },
+    ].filter(function (x) {
+      // A course without exam questions has no exams: waiting for them, it could never be completed.
+      return !x.exam || x.has || examDef(c, x.exam).pool.length;
+    });
+    var weights = comps.reduce(function (a, x) {
+      return a + x.w;
+    }, 0);
+    comps.forEach(function (x) {
+      x.w = Math.round((x.w / weights) * 100);
+    });
   }
   var any = comps.some(function (x) {
     return x.has;
@@ -17840,7 +17849,10 @@ function courseGrade(c) {
   var final =
     comps.reduce(function (a, x) {
       return a + x.v * x.w;
-    }, 0) / 100;
+    }, 0) /
+    comps.reduce(function (a, x) {
+      return a + x.w;
+    }, 0);
   var pct = Math.round(complete ? final : cur);
   return { comps: comps, any: any, complete: complete, pct: pct, letter: letter(pct) };
 }
@@ -18921,6 +18933,7 @@ function viewGrades() {
             ["mid", "final"].forEach(function (w) {
               var d = examDef(c, w),
                 rec = PROGRESS.exam && PROGRESS.exam[d.key];
+              if (!d.pool.length && !rec) return;
               exams +=
                 '<button class="btn small" data-act="exam" data-id="' +
                 c.code +
@@ -18979,7 +18992,7 @@ function viewGrades() {
     " / " +
     COURSES.length +
     "</dd></div></dl>" +
-    '<p class="note" style="margin:-8px 0 16px">Lecture courses: exercises 30%, chapter quizzes 20%, midterm 20%, final 30%. Studio courses: project work 70% (tests and TA reviews), completion 30%. Letter grades on a 4.0 scale; 60% passes. Exercises score 100 when solved unaided, 70 when you used the solution, or your TA score if higher.</p>' +
+    '<p class="note" style="margin:-8px 0 16px">Lecture courses: exercises 30%, chapter quizzes 20%, midterm 20%, final 30%; without exams, exercises 60% and quizzes 40%. Studio courses: project work 70% (tests and TA reviews), completion 30%. Letter grades on a 4.0 scale; 60% passes. Exercises score 100 when solved unaided, 70 when you used the solution, or your TA score if higher.</p>' +
     years +
     '<p class="note" style="margin-top:16px">Grades here track your own progress. Rust has no widely recognised certification, so employers judge Rust skills by your code: the Track 3 projects and the minigrep and web server repositories are what to show.</p>'
   );
@@ -19028,6 +19041,7 @@ function pzStats(mods) {
       (i.ex || []).forEach(function (e) {
         r.exT++;
         if (PROGRESS.ex[e.id]) r.exD++;
+        if (xrDueOn(e.id, t)) r.due++;
       });
     });
     if (md === m.items.length && md) r.modsDone++;
@@ -19037,11 +19051,16 @@ function pzStats(mods) {
 function pzLeaf(i, next) {
   var done = !!PROGRESS.done[i.id],
     rv = PROGRESS.rev[i.id],
-    due = done && !!(rv && rv.due <= today());
-  var exs = i.ex || [],
-    exd = exs.filter(function (e) {
-      return PROGRESS.ex[e.id];
-    }).length;
+    exs = i.ex || [],
+    t = today();
+  var due =
+    (done && !!(rv && rv.due <= t)) ||
+    exs.some(function (e) {
+      return xrDueOn(e.id, t);
+    });
+  var exd = exs.filter(function (e) {
+    return PROGRESS.ex[e.id];
+  }).length;
   var cls =
     "pz-leaf" +
     (done ? " done" : "") +
@@ -19052,7 +19071,13 @@ function pzLeaf(i, next) {
     i.id +
     " " +
     i.t +
-    (done ? " (complete" + (due ? ", review due" : "") + ")" : next ? " next up" : "") +
+    (done
+      ? " (complete" + (due ? ", review due" : "") + ")"
+      : due
+        ? " (review due)"
+        : next
+          ? " next up"
+          : "") +
     (exs.length ? ". Exercises " + exd + " of " + exs.length : "");
   return (
     '<button type="button" class="' +
@@ -19477,7 +19502,7 @@ function viewMap() {
       : "<h3>Track complete</h3><p>Every lesson in this track is done. Pick another track above.</p>") +
     '<h3 style="margin-top:16px">Reviews</h3><p>' +
     (st.due
-      ? st.due + " lesson" + (st.due > 1 ? "s" : "") + " due for review today: they're marked yellow below."
+      ? st.due + " review" + (st.due > 1 ? "s" : "") + " due today. The lessons are marked yellow below."
       : "Nothing due today. Finished lessons come back for review on a schedule.") +
     "</p></div>" +
     "</div></section>" +
@@ -19752,7 +19777,7 @@ function currentView() {
   var h = location.hash.replace("#", "");
   if (h === "reminders") {
     schedOpen = true;
-    return "control";
+    return "progress"; // where the schedule is
   }
   return h === "curriculum" || h === "grades" || h === "options" || h === "map" ? h : "control";
 }
@@ -19874,14 +19899,11 @@ document.addEventListener("click", function (e) {
   if (a === "open") openItem(id);
   else if (a === "complete") completeItem(id);
   else if (a === "review") reviewItem(id);
-  else if (a === "reviews") {
-    var r = document.getElementById("reviews");
-    if (r) r.scrollIntoView({ block: "start" });
-  } else if (a === "tab") go(b.dataset.view);
+  else if (a === "reviews") go("review");
+  else if (a === "tab") go(b.dataset.view);
   else if (a === "sched") {
     schedOpen = !schedOpen;
-    if (currentView() !== "control") go("control");
-    else render();
+    go("progress");
     if (schedOpen)
       setTimeout(function () {
         var el = document.getElementById("plan");
@@ -21774,7 +21796,7 @@ function weeklyReport() {
         ? '<small class="down">' + d + " vs last week</small>"
         : "<small>same as last week</small>";
   }
-  var due = dueReviews().length;
+  var due = dueReviews().length + xrDue().length;
   var hard = w.hard
     .map(function (h) {
       var info = exInfo(h.id);
@@ -23763,7 +23785,7 @@ document.addEventListener("keydown", function (e) {
           : "") +
         "</div>"
       : "";
-    var total = rc.cards + rc.lessons;
+    var total = rc.cards + rc.lessons + rc.exercises;
     var revHtml =
       '<section class="panel t-rev">' +
       (total
@@ -23773,13 +23795,15 @@ document.addEventListener("keydown", function (e) {
           [
             rc.cards ? rc.cards + " flashcard" + (rc.cards === 1 ? "" : "s") : "",
             rc.lessons ? rc.lessons + " lesson" + (rc.lessons === 1 ? "" : "s") + " to rebuild" : "",
+            rc.exercises ? rc.exercises + " exercise" + (rc.exercises === 1 ? "" : "s") + " to redo" : "",
           ]
             .filter(Boolean)
-            .join(" and ") +
+            .join(", ")
+            .replace(/, ([^,]*)$/, " and $1") +
           ", about " +
           Math.max(1, rc.min) +
           ' min.</span></p><a class="btn primary" href="#review">Start review</a>'
-        : '<p><b>Nothing to review today.</b><br><span class="muted">Finished lessons come back here on a schedule, so they stick.</span></p><a class="btn" href="#review">Open Review</a>') +
+        : '<p><b>Nothing to review today.</b><br><span class="muted">Finished lessons and hard exercises come back here on a schedule, so they stick.</span></p><a class="btn" href="#review">Open Review</a>') +
       "</section>";
     return (
       '<div class="today"><div class="t-head"><p class="eyebrow">' +
@@ -24195,12 +24219,16 @@ function xrPassed(eid) {
     toast("All tests passed. This one was hard, so it's on your review list in " + XR_INT[0] + " days.");
   }
 }
+function xrDueOn(eid, day) {
+  var r = PROGRESS.xr && PROGRESS.xr[eid];
+  return !!(r && r.due <= day && exInfo(eid) && xrGraded(eid));
+}
 function xrDue() {
   var t = today(),
     xr = PROGRESS.xr || {};
   return Object.keys(xr)
     .filter(function (eid) {
-      return xr[eid].due <= t && exInfo(eid) && xrGraded(eid);
+      return xrDueOn(eid, t);
     })
     .sort(function (a, b) {
       return xr[a].due < xr[b].due ? -1 : xr[a].due > xr[b].due ? 1 : a < b ? -1 : 1;
