@@ -11,6 +11,7 @@ function applyBackup(b) {
   Object.keys(code).forEach(function (k) {
     replaceDraft(k, code[k]);
   });
+  showResumeLesson();
   save();
   render();
 }

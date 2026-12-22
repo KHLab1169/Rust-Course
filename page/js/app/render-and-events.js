@@ -42,6 +42,7 @@ function openItem(id) {
     return i.id === id;
   });
   if (!it) return;
+  rememberLesson(id);
   openItems.add(it.id);
   openItems.add(it.mod.id);
   PROGRESS.track = it.mod.track;
@@ -91,7 +92,7 @@ function completeItem(id) {
     } else {
       toast("Project complete.");
     }
-    var nx = nextItem();
+    var nx = resumeItem();
     if (nx) {
       openItems.delete(id);
       openItems.add(nx.id);
@@ -419,6 +420,17 @@ document.addEventListener("change", function (e) {
     render();
   }
 });
+// Opening a lesson, or working in it, makes it the one Continue returns to. Closing it doesn't. (Not the
+// toggle event: every redraw fires that for each lesson it draws open.)
+function noticeLesson(e) {
+  var lesson = e.target.closest && e.target.closest("details.item[data-item]");
+  if (!lesson) return;
+  var heading = e.target.closest("summary");
+  if (e.type === "click" && lesson.open && heading && heading.parentElement === lesson) return;
+  rememberLesson(lesson.dataset.item);
+}
+document.addEventListener("click", noticeLesson, true);
+document.addEventListener("input", noticeLesson, true);
 var noteTimer = null;
 document.addEventListener("input", function (e) {
   var el = e.target;

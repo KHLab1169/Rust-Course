@@ -43,7 +43,7 @@ function palSearch(q) {
   if (!SEARCH_INDEX) buildIdx();
   q = q.trim().toLowerCase();
   if (!q) {
-    var n = nextItem(),
+    var n = resumeItem(),
       start = n ? ITEMS.indexOf(n) : 0;
     return ITEMS.slice(start, start + 6).map(function (i, k) {
       return {
@@ -220,7 +220,7 @@ document.addEventListener("click", function (e) {
   if (a === "search") palOpen();
   else if (a === "palclose") palClose();
   else if (a === "continue") {
-    var n = nextItem();
+    var n = resumeItem();
     if (n) openItem(n.id);
     else go("curriculum");
   } else if (a === "resetcode") {
