@@ -20512,6 +20512,8 @@ function paintEditor(ta) {
   var w = ta && ta.closest(".cm");
   if (!w) return;
   var v = ta.value;
+  // The editor colours its own code. data-hl (set where this element is made) keeps highlight() off it:
+  // that would guess the language on every redraw, slowly and often wrongly.
   w.querySelector(".cm-hl code").innerHTML = hlPython(v) + "\n ";
   var n = v.split("\n").length,
     g = w.querySelector(".cm-gut");
@@ -20557,7 +20559,7 @@ function enhanceEditors(root) {
     var w = document.createElement("div");
     w.className = "cm";
     w.innerHTML =
-      '<div class="cm-scroll"><div class="cm-row"><div class="cm-gut" aria-hidden="true"></div><div class="cm-inner"><pre class="cm-hl" aria-hidden="true"><code></code></pre></div></div></div>';
+      '<div class="cm-scroll"><div class="cm-row"><div class="cm-gut" aria-hidden="true"></div><div class="cm-inner"><pre class="cm-hl" aria-hidden="true"><code data-hl="1"></code></pre></div></div></div>';
     ta.parentNode.insertBefore(w, ta);
     w.querySelector(".cm-inner").appendChild(ta);
     ta.setAttribute("wrap", "off");
