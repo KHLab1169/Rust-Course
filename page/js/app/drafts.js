@@ -36,7 +36,7 @@ function codeLoadRemote(eid, ta) {
       if (d && PROGRESS.codeResetAt && (d.ts || 0) < PROGRESS.codeResetAt) return; // from before a reset
       if (d && CODE[eid] == null) {
         CODE[eid] = d.c || "";
-        if (ta && !ta.dataset.touched) {
+        if (ta && !ta.dataset.touched && !practiceMode(eid)) {
           ta.value = CODE[eid];
           paintEditor(ta);
         }
