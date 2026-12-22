@@ -75,6 +75,10 @@ def main() -> None:
     out.write_text(render(), encoding="utf-8")
     print(f"built {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
     vendorize(out, ROOT / "index.html")
+    # The two pages look alike, and the offline one was once published by mistake.
+    print(
+        "put online: build/page.html (served there as index.html); index.html here is the offline copy only"
+    )
 
 
 if __name__ == "__main__":
