@@ -48,10 +48,27 @@ async function openCourse(browser, errors, view) {
 }
 const focused = (page, selector) => page.evaluate((s) => document.activeElement.matches(s), selector);
 const value = (page, selector = ED) => page.$eval(selector, (t) => t.value);
-// Wait until the grader has answered: Submit is off while it works. Fails if it never starts.
-async function graded(page) {
-  await page.waitForSelector(button("check") + ":disabled", { state: "attached", timeout: 5000 });
-  await page.waitForSelector(button("check") + ":enabled", { state: "attached", timeout: 180000 });
+// Do something that submits, and wait until the grader has answered. Submit is off while it works, which
+// can be for a few milliseconds only, so the page itself watches for it.
+async function submitted(page, selector, act) {
+  await page.evaluate((selector) => {
+    window.graded = new Promise((resolve, reject) => {
+      let working = false;
+      const observer = new MutationObserver(() => {
+        const button = document.querySelector(selector);
+        if (button && button.disabled) working = true;
+        else if (button && working) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+      setTimeout(() => reject(new Error("no answer from the grader")), 180000);
+    });
+    window.graded.catch(() => {});
+  }, selector);
+  await act();
+  await page.evaluate(() => window.graded);
   await page.waitForTimeout(700); // the style notes redraw the lesson once more
 }
 
@@ -85,8 +102,7 @@ async function submitKeepsTheEditor(browser, errors) {
   await page.keyboard.press("ArrowLeft");
   const caret = () => page.$eval(ED, (t) => t.selectionStart);
   const at = await caret();
-  await page.keyboard.press("Control+Shift+Enter");
-  await graded(page);
+  await submitted(page, button("check"), () => page.keyboard.press("Control+Shift+Enter"));
   check((await focused(page, ED)) && (await caret()) === at, "submit: the cursor stays where it was");
   const said = await page.evaluate(() => (document.getElementById("announce") || {}).textContent || "");
   check(
@@ -108,8 +124,7 @@ async function submitKeepsTheEditor(browser, errors) {
 async function buttonsKeepTheFocus(browser, errors) {
   const page = await openCourse(browser, errors, "curriculum");
   await page.focus(button("check"));
-  await page.keyboard.press("Enter");
-  await graded(page);
+  await submitted(page, button("check"), () => page.keyboard.press("Enter"));
   check(await focused(page, button("check")), "Submit button: has the focus again after the result");
   await page.focus(button("hint"));
   await page.keyboard.press("Enter");
@@ -183,9 +198,7 @@ async function interviewKeepsTheProblem(browser, errors) {
   await page.waitForTimeout(1000);
   const id = await page.$eval(".iv-on textarea.code-ed", (t) => t.dataset.code);
   const submit = `[data-act="check"][data-id="${id}"]`;
-  await page.click(submit);
-  await page.waitForSelector(submit + ":enabled", { state: "attached", timeout: 180000 });
-  await page.waitForTimeout(700);
+  await submitted(page, submit, () => page.click(submit));
   check(await page.isVisible(`[id="ed-${id}"]`), "interview: the problem is still on show after a submit");
 }
 
