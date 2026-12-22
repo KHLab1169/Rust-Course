@@ -38,6 +38,7 @@ function hostileState() {
     peek: { "1.1a": ATTACK },
     qc: { [firstLesson + "|0"]: ATTACK, [ATTACK]: 1 },
     qcOut: { [ATTACK]: 1 },
+    qm: { [ATTACK]: d, "c1-01": ATTACK },
     chk: { "1.1a": [ATTACK] },
     alog: [ATTACK, [d, ATTACK, 1, 2, ATTACK]],
     exam: { "X-mid": { best: ATTACK, last: ATTACK, n: ATTACK, at: ATTACK, secs: ATTACK } },

@@ -225,10 +225,18 @@ document.addEventListener("click", function (e) {
         n: (pq ? pq.n : 0) + 1,
         at: today(),
       };
+      var missed = rememberMissed(qs, stq.result);
       countActivity(1);
       save();
       refreshQuiz(id);
-      toast("Quiz score: " + stq.result.pct + "%");
+      toast(
+        "Quiz score: " +
+          stq.result.pct +
+          "%." +
+          (missed
+            ? " The " + (missed === 1 ? "one" : missed) + " you missed will be in your flashcards tomorrow."
+            : ""),
+      );
     }
   } else if (a === "openquiz") {
     var qm = modById(id);

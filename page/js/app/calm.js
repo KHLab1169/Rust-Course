@@ -155,7 +155,7 @@
       cards: cards,
       lessons: lessons,
       exercises: exercises,
-      mist: m.exs.length + m.qs.length,
+      mist: m.exs.length + m.qs.length + m.quiz.length,
       min: Math.round(cards * 0.6 + lessons * 10 + exercises * 6),
     };
   }
