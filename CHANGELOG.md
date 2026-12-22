@@ -19,6 +19,11 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 - The code editor keeps its colours after you submit or tick something off, and those redraws are much
   faster when several lessons are open.
 
+### Added
+
+- *Continue* goes back to the unfinished lesson you were last in, also after a reload, and Today shows it
+  with the next lesson on your study path below it. Finishing that lesson moves on to the one after it.
+
 ## 1.0.0 (2026-12-20)
 
 The first release: everything up to this point. Stop a running course before starting this copy.
