@@ -101,18 +101,23 @@ function followCaret(ta) {
   else if (x > sc.scrollLeft + sc.clientWidth - 24) sc.scrollLeft = x - sc.clientWidth + 48;
 }
 function enhanceEditors(root) {
-  (root || document).querySelectorAll("textarea.code-ed:not([data-cm])").forEach(function (ta) {
+  (root || document).querySelectorAll('textarea.code-ed:not([data-cm="1"])').forEach(function (ta) {
+    var kept = ta.getAttribute("data-cm") === "kept"; // through a redraw: it only needs its toolbar again
     ta.setAttribute("data-cm", "1");
     var lang = ta.dataset.lang || "python";
     if (lang !== "rust") return;
-    var w = document.createElement("div");
-    w.className = "cm";
-    w.innerHTML =
-      '<div class="cm-scroll"><div class="cm-row"><div class="cm-gut" aria-hidden="true"></div><div class="cm-inner"><pre class="cm-hl" aria-hidden="true"><code data-hl="1"></code></pre></div></div></div>';
-    ta.parentNode.insertBefore(w, ta);
-    w.querySelector(".cm-inner").appendChild(ta);
-    ta.setAttribute("wrap", "off");
-    ta.setAttribute("aria-label", "Code editor");
+    var w = kept ? ta.closest(".cm") : document.createElement("div");
+    if (kept) clearError(ta);
+    else {
+      w.className = "cm";
+      w.innerHTML =
+        '<div class="cm-scroll"><div class="cm-row"><div class="cm-gut" aria-hidden="true"></div><div class="cm-inner"><pre class="cm-hl" aria-hidden="true"><code data-hl="1"></code></pre></div></div></div>';
+      ta.parentNode.insertBefore(w, ta);
+      w.querySelector(".cm-inner").appendChild(ta);
+      ta.setAttribute("wrap", "off");
+      ta.setAttribute("aria-label", "Code editor");
+    }
+    ta.setAttribute("aria-describedby", "leave-" + ta.dataset.code);
     paintEditor(ta);
     var eid = ta.dataset.code,
       spec = GRADE[eid],
@@ -126,7 +131,10 @@ function enhanceEditors(root) {
       (spec ? "<span><kbd>" + MOD_KEY + "</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> run tests</span>" : "") +
       "<span><kbd>" +
       MOD_KEY +
-      "</kbd>+<kbd>/</kbd> comment lines</span><span><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> indent</span>";
+      "</kbd>+<kbd>/</kbd> comment lines</span><span><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> indent</span>" +
+      '<span id="leave-' +
+      eid +
+      '"><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor</span>';
     w.insertAdjacentElement("afterend", tips);
     var head = box && box.querySelector(".ed-h");
     if (head) {
@@ -172,7 +180,12 @@ doRun = function (eid, mode) {
   var ta = document.getElementById("ed-" + eid);
   LASTRUN[eid] = ta ? ta.value : editorCode(eid) || "";
   LASTMODE[eid] = mode;
-  return _doRun(eid, mode);
+  var run = _doRun(eid, mode);
+  if (mode === "check")
+    Promise.resolve(run).then(function () {
+      announceResult(eid);
+    });
+  return run;
 };
 var _highlight = highlight;
 highlight = function (root) {
@@ -198,11 +211,26 @@ function editText(ta, a, b, text) {
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   }
 }
+// Tab indents, so it can't also move on to the next button. Escape lets the next Tab do that, or else
+// someone using only the keyboard could never leave the editor.
+var tabLeaves = null; // the editor whose next Tab leaves it
+document.addEventListener("focusout", function () {
+  tabLeaves = null;
+});
 document.addEventListener(
   "keydown",
   function (e) {
     var ta = e.target;
-    if (!ta || !ta.closest || !ta.closest(".cm") || ta.tagName !== "TEXTAREA") return;
+    if (!ta || !ta.classList || !ta.classList.contains("code-ed")) return;
+    if (e.key === "Escape" && tabLeaves !== ta) {
+      tabLeaves = ta;
+      e.preventDefault(); // so the first Escape doesn't leave focus mode as well; a second one does
+      toast("Press Tab to leave the editor.");
+      return;
+    }
+    if (tabLeaves === ta && e.key === "Tab") return;
+    if (e.key !== "Shift") tabLeaves = null;
+    if (!ta.closest(".cm")) return; // a plain box, for answers in another language
     var v = ta.value,
       s = ta.selectionStart,
       en = ta.selectionEnd;

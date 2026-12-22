@@ -49,8 +49,16 @@ function openItem(id) {
   go("curriculum");
   setTimeout(function () {
     var el = document.querySelector('[data-item="' + id + '"]');
-    if (el) el.scrollIntoView({ block: "start" });
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    if (!el.contains(document.activeElement)) focusFirst([el.querySelector("summary")]);
   }, 60);
+}
+// Redraw only the lesson an exercise is in: its editors and the keyboard focus stay as they are.
+function refreshExercise(eid) {
+  var info = exInfo(eid);
+  if (info) refreshItem(info.it.id);
+  else render();
 }
 function toggleEx(id) {
   if (PROGRESS.ex[id]) {
@@ -92,6 +100,15 @@ function completeItem(id) {
   }
   save();
   render();
+  // The button is gone with the closed lesson: go on from the next one.
+  var lesson = function (lid) {
+    return document.querySelector('details.item[data-item="' + lid + '"] > summary');
+  };
+  focusFirst([
+    document.querySelector('[data-act="complete"][data-id="' + id + '"]'),
+    nx && lesson(nx.id),
+    lesson(id),
+  ]);
 }
 function reviewItem(id) {
   var r = PROGRESS.rev[id];
@@ -297,11 +314,11 @@ document.addEventListener("click", function (e) {
     var sk = PROGRESS.skel || (PROGRESS.skel = {});
     sk[id] = sk[id] == null ? 0 : sk[id] + 1;
     save();
-    render();
+    refreshExercise(id);
   } else if (a === "hint") {
     PROGRESS.hint[id] = (PROGRESS.hint[id] || 0) + 1;
     save();
-    render();
+    refreshExercise(id);
   } else if (a === "sol") {
     if (shownSol.has(id)) shownSol.delete(id);
     else {
@@ -311,7 +328,7 @@ document.addEventListener("click", function (e) {
         save();
       }
     }
-    render();
+    refreshExercise(id);
   } else if (a === "steps") {
     stepsGo(id, b.dataset.n);
   } else if (a === "copy") {
@@ -495,7 +512,7 @@ document.addEventListener("keydown", function (e) {
   var el = e.target;
   if (!el || !el.dataset) return;
   if (el.dataset.code) {
-    if (e.key === "Tab" && !e.shiftKey) {
+    if (e.key === "Tab" && !e.shiftKey && tabLeaves !== el) {
       e.preventDefault();
       var s0 = el.selectionStart,
         s1 = el.selectionEnd;
