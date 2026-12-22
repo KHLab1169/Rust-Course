@@ -60,9 +60,9 @@ function flushCode() {
   document.querySelectorAll("textarea[data-code]").forEach(function (ta) {
     if (!ta.dataset.touched) return;
     var id = ta.dataset.code;
-    if (CODE[id] !== ta.value) {
+    if (editorCode(id) !== ta.value) {
       clearTimeout(codeTimers["l" + id]);
-      codeSave(id, ta.value);
+      editorSave(id, ta.value);
     }
   });
 }

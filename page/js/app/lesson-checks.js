@@ -134,10 +134,16 @@ function reviewBanner(e) {
 function startReview(eid) {
   var info = exInfo(eid);
   if (!info) return;
-  REVIEW[eid] = { lid: info.it.id, backup: CODE[eid] != null ? CODE[eid] : null, at: today() };
-  saveReview();
-  codeSave(eid, (GRADE[eid] && GRADE[eid].starter) || "");
-  delete RUNOUT[eid];
+  endPractice(eid);
+  // A review that is already under way goes on: starting over would replace the learner's own answer
+  // in the backup with the review's code.
+  if (!REVIEW[eid]) {
+    flushEditor(eid);
+    REVIEW[eid] = { lid: info.it.id, backup: CODE[eid] != null ? CODE[eid] : null, at: today() };
+    saveReview();
+    replaceDraft(eid, (GRADE[eid] && GRADE[eid].starter) || "");
+    delete RUNOUT[eid];
+  }
   shownSol.delete(eid);
   openItem(info.it.id);
   setTimeout(function () {
@@ -152,7 +158,8 @@ function startReview(eid) {
 function stopReview(eid, restore) {
   var rv = REVIEW[eid];
   if (!rv) return;
-  if (restore && rv.backup != null) codeSave(eid, rv.backup);
+  endPractice(eid);
+  if (restore && rv.backup != null) replaceDraft(eid, rv.backup);
   delete REVIEW[eid];
   saveReview();
   delete RUNOUT[eid];

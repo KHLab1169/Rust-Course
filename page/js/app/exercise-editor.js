@@ -61,10 +61,11 @@ async function rsCheck(eid) {
   var info = exInfo(eid);
   if (!info) return;
   var ta = document.getElementById("ed-" + eid),
-    code = ta ? ta.value : CODE[eid] || "";
+    code = ta ? ta.value : editorCode(eid) || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {}),
     spec = GRADE[eid];
-  codeSave(eid, code);
+  var practising = practiceMode(eid);
+  editorSave(eid, code);
   r.busy = "Compiling and running the tests...";
   r.tests = null;
   r.err = "";
@@ -90,8 +91,10 @@ async function rsCheck(eid) {
       var pass = r.tests.filter(function (x) {
         return x.ok;
       }).length;
-      logAttempt(eid, r.tests);
-      if (spec.partial) {
+      if (!practising || practising === "interview") logAttempt(eid, r.tests);
+      if (practising === "bug" || practising === "tests") {
+        practiceSubmitted(eid, practising, pass === r.tests.length);
+      } else if (spec.partial) {
         // Only basic checks: the checklist decides when the exercise is done.
         toast(
           pass === r.tests.length
@@ -103,6 +106,8 @@ async function rsCheck(eid) {
         var prev = PROGRESS.auto[eid];
         PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
         if (pass === r.tests.length) {
+          // A first solution in an interview is the learner's answer from now on.
+          if (practising === "interview" && (!PROGRESS.ex[eid] || REVIEW[eid])) codeSave(eid, code);
           if (!PROGRESS.ex[eid]) {
             PROGRESS.ex[eid] = today();
             countActivity(1);
@@ -200,7 +205,7 @@ function editorBlock(i, e) {
     g = GRADE[e.id];
   if (!isRs && !taAvailable()) return "";
   var r = RUNOUT[e.id] || {},
-    val = CODE[e.id] != null ? CODE[e.id] : g && g.starter ? g.starter : "";
+    val = editorCode(e.id) != null ? editorCode(e.id) : g && g.starter ? g.starter : "";
   var canGrade = g && RSG.ok;
   var ph = isRs
     ? "Paste your finished code from your IDE here, or write it here and test it in the Playground." +
@@ -545,7 +550,7 @@ async function answerConsole(eid, value) {
   refreshItem(info.it.id);
   var ta = document.getElementById("ed-" + eid);
   try {
-    await consoleRun(eid, ta ? ta.value : CODE[eid] || "");
+    await consoleRun(eid, ta ? ta.value : editorCode(eid) || "");
   } catch (e) {
     r.con.err = "Python couldn't start in this view.";
     r.con.waiting = false;
@@ -563,9 +568,10 @@ async function doRun(eid, mode) {
   var info = exInfo(eid);
   if (!info) return;
   var ta = document.getElementById("ed-" + eid),
-    code = ta ? ta.value : CODE[eid] || "";
+    code = ta ? ta.value : editorCode(eid) || "";
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
-  codeSave(eid, code);
+  var practising = practiceMode(eid);
+  editorSave(eid, code);
   r.busy = PY_RUNNER.w
     ? mode === "check"
       ? "Checking..."
@@ -603,8 +609,10 @@ async function doRun(eid, mode) {
         var pass = r.tests.filter(function (x) {
           return x.ok;
         }).length;
-        logAttempt(eid, r.tests);
-        if (spec.partial) {
+        if (!practising || practising === "interview") logAttempt(eid, r.tests);
+        if (practising === "bug" || practising === "tests") {
+          practiceSubmitted(eid, practising, pass === r.tests.length);
+        } else if (spec.partial) {
           toast(
             pass === r.tests.length
               ? "Basic checks passed. Finish with the checklist."
@@ -616,6 +624,8 @@ async function doRun(eid, mode) {
           var prev = PROGRESS.auto[eid];
           PROGRESS.auto[eid] = { p: Math.max(pass, prev ? prev.p : 0), t: r.tests.length, at: today() };
           if (pass === r.tests.length) {
+            // A first solution in an interview is the learner's answer from now on.
+            if (practising === "interview" && (!PROGRESS.ex[eid] || REVIEW[eid])) codeSave(eid, code);
             if (!PROGRESS.ex[eid]) {
               PROGRESS.ex[eid] = today();
               countActivity(1);
@@ -658,12 +668,12 @@ async function doReview(eid) {
   var info = exInfo(eid);
   if (!info || !SAMPLE) return;
   var ta = document.getElementById("ed-" + eid),
-    code = (ta ? ta.value : CODE[eid] || "").trim();
+    code = (ta ? ta.value : editorCode(eid) || "").trim();
   if (!code) {
     toast("Write or paste your answer first.");
     return;
   }
-  codeSave(eid, code);
+  editorSave(eid, code);
   var r = (RUNOUT[eid] = RUNOUT[eid] || {});
   var tests = r.tests
     ? r.tests.filter(function (x) {
