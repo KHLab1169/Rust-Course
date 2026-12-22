@@ -14,6 +14,7 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 - Fixing a planted bug no longer ticks off the exercise, and practising with one no longer counts as
   failed attempts. In Find the bug and Interview, only this run's tests count, not your best earlier score.
 - Progress tab: today's box under *This week* lines up with the other days.
+- After an update, the browser shows the new course right away instead of an old copy it had kept.
 - The release steps say which page goes online (`build/page.html`, not the offline `index.html`), and
   `tools.build` prints it.
 - The code editor keeps its colours after you submit or tick something off, and those redraws are much
