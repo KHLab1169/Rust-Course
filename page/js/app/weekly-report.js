@@ -74,7 +74,7 @@ function weeklyReport() {
         ? '<small class="down">' + d + " vs last week</small>"
         : "<small>same as last week</small>";
   }
-  var due = dueReviews().length;
+  var due = dueReviews().length + xrDue().length;
   var hard = w.hard
     .map(function (h) {
       var info = exInfo(h.id);

@@ -118,6 +118,7 @@ function viewGrades() {
             ["mid", "final"].forEach(function (w) {
               var d = examDef(c, w),
                 rec = PROGRESS.exam && PROGRESS.exam[d.key];
+              if (!d.pool.length && !rec) return;
               exams +=
                 '<button class="btn small" data-act="exam" data-id="' +
                 c.code +
@@ -176,7 +177,7 @@ function viewGrades() {
     " / " +
     COURSES.length +
     "</dd></div></dl>" +
-    '<p class="note" style="margin:-8px 0 16px">Lecture courses: exercises 30%, chapter quizzes 20%, midterm 20%, final 30%. Studio courses: project work 70% (tests and TA reviews), completion 30%. Letter grades on a 4.0 scale; 60% passes. Exercises score 100 when solved unaided, 70 when you used the solution, or your TA score if higher.</p>' +
+    '<p class="note" style="margin:-8px 0 16px">Lecture courses: exercises 30%, chapter quizzes 20%, midterm 20%, final 30%; without exams, exercises 60% and quizzes 40%. Studio courses: project work 70% (tests and TA reviews), completion 30%. Letter grades on a 4.0 scale; 60% passes. Exercises score 100 when solved unaided, 70 when you used the solution, or your TA score if higher.</p>' +
     years +
     '<p class="note" style="margin-top:16px">Grades here track your own progress. Rust has no widely recognised certification, so employers judge Rust skills by your code: the Track 3 projects and the minigrep and web server repositories are what to show.</p>'
   );

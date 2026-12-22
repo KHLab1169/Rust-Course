@@ -247,9 +247,18 @@ function courseGrade(c) {
         has: qTaken.length > 0,
         note: qTaken.length + "/" + qm.length,
       },
-      { k: "Midterm", w: 20, v: mid ? mid.best : 0, vs: mid ? mid.best : 0, has: !!mid },
-      { k: "Final", w: 30, v: fin ? fin.best : 0, vs: fin ? fin.best : 0, has: !!fin },
-    ];
+      { k: "Midterm", w: 20, v: mid ? mid.best : 0, vs: mid ? mid.best : 0, has: !!mid, exam: "mid" },
+      { k: "Final", w: 30, v: fin ? fin.best : 0, vs: fin ? fin.best : 0, has: !!fin, exam: "final" },
+    ].filter(function (x) {
+      // A course without exam questions has no exams: waiting for them, it could never be completed.
+      return !x.exam || x.has || examDef(c, x.exam).pool.length;
+    });
+    var weights = comps.reduce(function (a, x) {
+      return a + x.w;
+    }, 0);
+    comps.forEach(function (x) {
+      x.w = Math.round((x.w / weights) * 100);
+    });
   }
   var any = comps.some(function (x) {
     return x.has;
@@ -283,7 +292,10 @@ function courseGrade(c) {
   var final =
     comps.reduce(function (a, x) {
       return a + x.v * x.w;
-    }, 0) / 100;
+    }, 0) /
+    comps.reduce(function (a, x) {
+      return a + x.w;
+    }, 0);
   var pct = Math.round(complete ? final : cur);
   return { comps: comps, any: any, complete: complete, pct: pct, letter: letter(pct) };
 }

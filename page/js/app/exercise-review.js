@@ -34,12 +34,16 @@ function xrPassed(eid) {
     toast("All tests passed. This one was hard, so it's on your review list in " + XR_INT[0] + " days.");
   }
 }
+function xrDueOn(eid, day) {
+  var r = PROGRESS.xr && PROGRESS.xr[eid];
+  return !!(r && r.due <= day && exInfo(eid) && xrGraded(eid));
+}
 function xrDue() {
   var t = today(),
     xr = PROGRESS.xr || {};
   return Object.keys(xr)
     .filter(function (eid) {
-      return xr[eid].due <= t && exInfo(eid) && xrGraded(eid);
+      return xrDueOn(eid, t);
     })
     .sort(function (a, b) {
       return xr[a].due < xr[b].due ? -1 : xr[a].due > xr[b].due ? 1 : a < b ? -1 : 1;

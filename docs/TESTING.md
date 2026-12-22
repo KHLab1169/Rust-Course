@@ -19,6 +19,7 @@ course's (8766) where they differ.
 | Page, Chromium | smoke test (lessons and animations), Run and Submit (`grade_check.js`), saved progress (`progress_check.js`), practice modes keep your code (`practice_check.js`), keyboard-only use (`keyboard_check.js`), Submit time-outs (`submit_check.js`, Python) |
 | Page, Firefox and WebKit | the smoke test |
 | Natural voice | `tools.voice_check` downloads the real files, checks their fingerprints and reads a lesson |
+| Overview screens | reviews due, schedule and grades (`screens_check.js`) |
 | Security | CodeQL (Python, JavaScript, workflows), weekly and on every pull request |
 
 ## Needs a person

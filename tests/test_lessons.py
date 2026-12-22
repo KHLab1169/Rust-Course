@@ -3,11 +3,30 @@
 import ast
 import json
 import pathlib
+import re
 import tempfile
 import unittest
 from unittest import mock
 
 from tools import coursepage, lessons
+
+
+class ModuleListsTest(unittest.TestCase):
+    """The page lists every module's difficulty and course by hand. A module missing from either still
+    shows, but as "Beginner" and counting toward no course."""
+
+    def listed(self, file: str, start: str, end: str) -> str:
+        text = (coursepage.ROOT / "page" / "js" / "app" / file).read_text(encoding="utf-8")
+        return text[text.index(start) :].split(end, 1)[0]
+
+    def test_every_module_has_a_level_and_one_course(self):
+        modules = [m["id"] for n in (1, 2, 3) for m in coursepage.load_data(f"track{n}")]
+        levels = re.findall(r"^  (\w+): [1-5],$", self.listed("core.js", "var LV_MOD = {", "\n};"), re.M)
+        courses = re.findall(
+            r'"([a-z]\d+[a-z]?)"', self.listed("quizzes-and-exams.js", "var COURSES = [", "\n];")
+        )
+        self.assertEqual(sorted(levels), sorted(modules))
+        self.assertEqual(sorted(courses), sorted(modules))
 
 
 class MarkdownTest(unittest.TestCase):
