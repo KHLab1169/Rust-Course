@@ -9,6 +9,7 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 ### Fixed
 
 - Progress tab: today's box under *This week* lines up with the other days.
+- After an update, the browser shows the new course right away instead of an old copy it had kept.
 - The release steps say which page goes online (`build/page.html`, not the offline `index.html`), and
   `tools.build` prints it.
 
