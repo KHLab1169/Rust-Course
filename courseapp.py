@@ -612,6 +612,7 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
     """
 
     server: CourseServer
+    sending_file = False  # True once this request is being answered with a file (one request per handler)
 
     ROUTES = {
         ("GET", "/api/progress"): "get_progress",
@@ -643,11 +644,20 @@ class CourseHandler(http.server.SimpleHTTPRequestHandler):
         if self.refuse_foreign_host():
             return
         if not self.route("GET"):
-            super().do_GET()  # a file from the course folder
+            self.sending_file = True  # from the course folder
+            super().do_GET()
 
     def do_HEAD(self) -> None:
         if not self.refuse_foreign_host():
+            self.sending_file = True
             super().do_HEAD()
+
+    def end_headers(self) -> None:
+        # Without this, browsers guess how long a file stays fresh and can go on showing the old course
+        # after an update. "no-cache" makes them ask each time; an unchanged file costs a short 304 reply.
+        if self.sending_file:
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def do_POST(self) -> None:
         if self.refuse_foreign_host():
@@ -791,6 +801,14 @@ class CourseServer(http.server.ThreadingHTTPServer):
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}/"
 
+    def page_url(self) -> str:
+        """The address to open: it changes with index.html, so a copy that a browser kept from an earlier
+        version (before files were sent with Cache-Control) isn't shown instead of the new page."""
+        try:
+            return f"{self.url}?v={int(os.path.getmtime(os.path.join(self.folder, 'index.html')))}"
+        except OSError:
+            return self.url
+
     def run(self, open_browser: bool = True) -> None:
         """Serve until Ctrl+C or --stop, opening the course in the browser first if asked."""
         self.pidfile.write(self.port)
@@ -799,7 +817,7 @@ class CourseServer(http.server.ThreadingHTTPServer):
         signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
         if open_browser:
             # A short delay so the server is answering by the time the browser asks.
-            threading.Timer(0.8, webbrowser.open, args=(self.url,)).start()
+            threading.Timer(0.8, webbrowser.open, args=(self.page_url(),)).start()
         try:
             self.serve_forever()
         except KeyboardInterrupt:
