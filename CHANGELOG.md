@@ -44,6 +44,10 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 - Module quiz questions you miss come back as flashcards on the Review tab, from the next day, and are
   listed in the mistakes notebook until you get them right twice. Exam questions don't, so exams stay a test.
 
+### Development
+
+- `tools.build` is about four times as fast: it reads `lessons/` once instead of seven times.
+
 ## 1.0.0 (2026-12-20)
 
 The first release: everything up to this point. Stop a running course before starting this copy.

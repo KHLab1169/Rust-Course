@@ -27,23 +27,22 @@ def file(rel: str) -> str:
     return text.rstrip("\n")
 
 
-def data(name: str) -> str:
-    """page/data/<name>.json (with the lesson folders) as compact JSON that is safe inside a <script> block."""
-    obj = coursepage.load_data(name)
+def script_json(obj) -> str:
+    """Compact JSON that is safe inside a <script> block."""
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def exercise_count() -> int:
+def exercise_count(data: dict) -> int:
     """How many exercises the course has: every exercise listed in Track 1, 2 and 3."""
-    tracks = [coursepage.load_data(f"track{n}") for n in (1, 2, 3)]
+    tracks = [data[f"track{n}"] for n in (1, 2, 3)]
     return sum(len(item.get("ex", [])) for track in tracks for module in track for item in module["items"])
 
 
-def course_settings() -> dict:
+def course_settings(data: dict) -> dict:
     """page/course.json, with {exercises} in the subtitle replaced by the real count, so the number in
     the page's header can't fall behind the content (it once said 514 when there were 574)."""
     course = json.loads((PAGE / "course.json").read_text(encoding="utf-8"))
-    course["subtitle"] = course["subtitle"].replace("{exercises}", str(exercise_count()))
+    course["subtitle"] = course["subtitle"].replace("{exercises}", str(exercise_count(data)))
     return course
 
 
@@ -54,7 +53,10 @@ def render() -> str:
         keep_trailing_newline=True,
         undefined=jinja2.StrictUndefined,
     )
-    return env.get_template("template.html.j2").render(file=file, data=data, course=course_settings())
+    data = coursepage.load_course()
+    return env.get_template("template.html.j2").render(
+        file=file, data=lambda name: script_json(data[name]), course=course_settings(data)
+    )
 
 
 def worker() -> None:

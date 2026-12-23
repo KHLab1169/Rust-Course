@@ -271,6 +271,13 @@ class CourseDataTest(unittest.TestCase):
             path = lessons.exercise_folders()[eid] / "generated.json"
             self.assertEqual(data, json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}, eid)
 
+    def test_the_build_reads_the_lesson_folders_once(self):
+        with mock.patch.object(lessons, "all_chapters", wraps=lessons.all_chapters) as reading:
+            course = coursepage.load_course()
+        self.assertEqual(reading.call_count, 1)
+        for name, loaded in course.items():
+            self.assertEqual(loaded, coursepage.load_data(name), name)
+
     def test_page_data_names_existing_chapter_folders(self):
         for name in lessons.TRACKS:
             coursepage.load_data(name)  # raises FormatError for a missing folder
