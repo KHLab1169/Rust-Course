@@ -8,12 +8,16 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ### Changed
 
+- **Run** on exercises: with Rust installed, your program is compiled and run on your computer and its output
+  shows under the editor, also with Ctrl+Enter. Programs that read input get a box for it. Nothing is graded.
 - Today, the map and the weekly report count exercises that are due for review, not only lessons.
 - *Edit schedule* and the weekly report's *reviews due* button open the right page.
 - A course without exams can now be completed: its grade is exercises 60% and quizzes 40%.
 
 ### Fixed
 
+- *Go to line* under a compiler error goes to that line, not to the start of the editor.
+- An example that needs an outside crate says so again with newer versions of Rust.
 - Your own code is safe while you practise. Find the bug, Write the tests and Interview no longer save
   their code over your answer, so it is still there after a reload, and starting an exercise review
   twice, or typing in one before stopping it, no longer loses your earlier answer.

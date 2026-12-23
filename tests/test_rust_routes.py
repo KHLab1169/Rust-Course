@@ -44,6 +44,7 @@ class RustRoutesTest(ServerTest):
     def test_bad_requests(self):
         self.assertEqual(self.request("POST", "/api/run", [1])[0], 400)
         self.assertEqual(self.request("POST", "/api/run", {"code": 5})[0], 400)
+        self.assertEqual(self.request("POST", "/api/run", {"code": HELLO, "stdin": 5})[0], 400)
         self.assertEqual(self.request("POST", "/api/grade", {"code": HELLO})[0], 400)  # no spec
         self.assertEqual(self.request("POST", "/api/style", {"code": HELLO, "spec": {"cases": 1}})[0], 400)
 
@@ -54,7 +55,21 @@ class RustRoutesTest(ServerTest):
         self.assertEqual(status, 200)
         self.assertIn("hello", str(reply))
 
+    @unittest.skipUnless(rsgrade.status().get("rust"), "Rust isn't installed")
+    def test_run_passes_the_input_on(self):
+        request = {"code": ECHO, "stdin": "Ada\nGrace\n"}
+        reply = self.request("POST", "/api/run", request, timeout=150)[2]
+        self.assertEqual((reply["stdout"], reply["code"]), ("Hi Ada\nHi Grace\n", 0))
 
+
+ECHO = """use std::io::{self, BufRead};
+
+fn main() {
+    for name in io::stdin().lock().lines() {
+        println!("Hi {}", name.unwrap());
+    }
+}
+"""
 FLOOD = 'fn main() {\n    let line = "x".repeat(1023);\n    loop {\n        println!("{line}");\n    }\n}\n'
 
 
@@ -81,6 +96,44 @@ class OutputLimitTest(unittest.TestCase):
     def test_normal_output_is_untouched(self):
         reply = rsgrade.run(HELLO)
         self.assertEqual((reply["stdout"], reply["stderr"], reply["code"]), ("hello\n", "", 0))
+
+
+@unittest.skipUnless(rsgrade.status().get("rust"), "Rust isn't installed")
+class RunTest(unittest.TestCase):
+    """What Run does with programs that need something, or that aren't whole programs."""
+
+    def test_no_input_is_the_end_of_the_input(self):
+        self.assertEqual(rsgrade.run(ECHO)["code"], 0)  # it doesn't wait for someone to type
+
+    def test_a_lot_of_unread_input(self):
+        self.assertEqual(rsgrade.run(HELLO, stdin="x" * 1_000_000)["stdout"], "hello\n")
+
+    def test_no_main(self):
+        for code in (
+            "fn one() -> i32 {\n    1\n}\n",
+            "// fn main() {}\nfn one() {}\n",
+            "/*\nfn main() {}\n*/\n",
+            "",
+        ):
+            self.assertEqual(rsgrade.run(code), {"error": rsgrade.NO_MAIN})
+
+    def test_your_own_tests_run_without_a_main(self):
+        reply = rsgrade.run("#[test]\nfn adds() {\n    assert_eq!(1 + 1, 3);\n}\n")
+        self.assertIn("test adds ... FAILED", reply["stdout"])
+        self.assertGreater(reply["code"], 0)
+
+    def test_a_panic_points_at_your_code(self):
+        reply = rsgrade.run('fn main() {\n    panic!("oh no");\n}\n')
+        self.assertIn("panicked at your code:2:5", reply["stderr"])
+
+    def test_a_compiler_error_has_its_line(self):
+        self.assertEqual(rsgrade.run('fn main() {\n    let n: i32 = "no";\n}\n')["errline"], 2)
+
+    def test_an_outside_crate_is_explained(self):
+        for code in ("use rand::Rng;\nfn main() {}\n", "fn main() {\n    rand::random::<u8>();\n}\n"):
+            error = rsgrade.run(code)["error"]
+            self.assertIn("an outside crate (rand)", error)
+            self.assertIn("your code:", error)  # and what the compiler said
 
 
 @unittest.skipUnless(rsgrade.status().get("rust"), "Rust isn't installed")

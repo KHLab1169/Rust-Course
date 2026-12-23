@@ -13,6 +13,7 @@ course's (8766) where they differ.
 | Generated data | practice bugs and mutants, `derived.json` and the page are regenerated and must not change |
 | Exercises | `tools.check_all`: every model answer passes; every starter, empty answer and planted wrong answer fails |
 | Teaching order | `tools.dep_audit`: nothing is used before the lesson that teaches it |
+| Run on exercises | output, input, errors and where the button isn't (`run_check.js`, Rust) |
 | Local server | `tests/`: progress files, origin and host checks, limits, voice download, stopping old versions, proxies (real servers on free ports) |
 | Grader | `tests/test_grader.py` (Python), `tests/test_rust_routes.py` (Rust): built-in names, module changes, honest results, forbid checks, timeouts |
 | Hint offers | the next hint after three failed submits (`hint_check.js`) |
