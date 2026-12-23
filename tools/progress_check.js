@@ -225,6 +225,32 @@ async function importFile(page, folder, backup) {
       "import: the loaded progress is saved to my-progress.json",
     );
 
+    // Every write of the code drafts holds all of them, so an import must not write once per exercise.
+    const ids = Object.keys(
+      JSON.parse(fs.readFileSync("index.html", "utf8").match(/id="pycc-content"[^>]*>(.*?)<\/script>/s)[1])
+        .grade,
+    );
+    const imported = Object.fromEntries(ids.map((eid) => [eid, "imported " + eid]));
+    await t.page.evaluate((k) => {
+      const write = Storage.prototype.setItem;
+      window.__codeWrites = 0;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === k) window.__codeWrites++;
+        return write.call(this, name, value);
+      };
+    }, codeKey);
+    await importFile(t.page, folder, { app, version: 1, state: { ts: 6 }, code: imported });
+    await press(t.page, '[data-act="importgo"]');
+    await t.page.waitForTimeout(1500);
+    const writes = await t.page.evaluate(() => window.__codeWrites);
+    check(writes === 1, `import: the code of ${ids.length} exercises is written once (${writes})`);
+    const kept = await t.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), codeKey);
+    const onDisk = JSON.parse(fs.readFileSync(disk, "utf8")).code;
+    check(
+      ids.every((eid) => kept[eid] === imported[eid] && onDisk[eid] === imported[eid]),
+      "import: and all of it is kept, in the browser and in my-progress.json",
+    );
+
     await importFile(t.page, folder, { app, version: 1, state: hostileState(), code: { "1.1a": ATTACK } });
     await press(t.page, '[data-act="importgo"]');
     await t.page.waitForTimeout(800);

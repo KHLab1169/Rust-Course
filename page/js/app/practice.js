@@ -44,10 +44,14 @@ function showEditorCode(eid) {
   delete ta.dataset.touched;
   paintEditor(ta);
 }
-// Replace the learner's draft from outside the editor (a review starting or stopping, an import).
+// Replace the learner's draft from outside the editor (a review starting or stopping).
 function replaceDraft(eid, val) {
-  codeSave(eid, val);
-  showEditorCode(eid);
+  replaceDrafts({ [eid]: val });
+}
+// The same for many drafts at once (an import).
+function replaceDrafts(drafts) {
+  codeSaveAll(drafts);
+  Object.keys(drafts).forEach(showEditorCode);
 }
 // Old test results belong to the code that was there before, so both of these drop them.
 function startPractice(eid, mode, code) {

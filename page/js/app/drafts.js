@@ -10,10 +10,20 @@ try {
 }
 var codeTimers = {};
 function codeSave(eid, val) {
-  CODE[eid] = val;
+  codeSaveAll({ [eid]: val });
+}
+// Every save writes all drafts, so many at once (an import) are put in place first and written once.
+function codeSaveAll(drafts) {
+  Object.assign(CODE, drafts);
   try {
     localStorage.setItem(CODEKEY, JSON.stringify(CODE));
   } catch (e) {}
+  Object.keys(drafts).forEach(function (eid) {
+    codeSync(eid, drafts[eid]);
+  });
+}
+// Online, each draft is its own document in the learner's account.
+function codeSync(eid, val) {
   if (CLOUD.db && CLOUD.userId) {
     clearTimeout(codeTimers[eid]);
     codeTimers[eid] = setTimeout(function () {
