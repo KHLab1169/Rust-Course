@@ -67,6 +67,8 @@ jobs:
         run: node tools/quiz_cards_check.js 8766
       - name: Damaged, hostile or foreign progress files can't break the page or run code
         run: node tools/progress_check.js 8766
+      - name: The next hint is offered after three failed submits
+        run: node tools/hint_check.js 8766 11.2c
       - name: Natural voice (downloads the real files, checks fingerprints, reads a lesson)
         run: uv run python -m tools.voice_check
         env:
