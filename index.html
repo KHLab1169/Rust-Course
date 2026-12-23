@@ -17362,10 +17362,20 @@ try {
 }
 var codeTimers = {};
 function codeSave(eid, val) {
-  CODE[eid] = val;
+  codeSaveAll({ [eid]: val });
+}
+// Every save writes all drafts, so many at once (an import) are put in place first and written once.
+function codeSaveAll(drafts) {
+  Object.assign(CODE, drafts);
   try {
     localStorage.setItem(CODEKEY, JSON.stringify(CODE));
   } catch (e) {}
+  Object.keys(drafts).forEach(function (eid) {
+    codeSync(eid, drafts[eid]);
+  });
+}
+// Online, each draft is its own document in the learner's account.
+function codeSync(eid, val) {
   if (CLOUD.db && CLOUD.userId) {
     clearTimeout(codeTimers[eid]);
     codeTimers[eid] = setTimeout(function () {
@@ -17442,10 +17452,14 @@ function showEditorCode(eid) {
   delete ta.dataset.touched;
   paintEditor(ta);
 }
-// Replace the learner's draft from outside the editor (a review starting or stopping, an import).
+// Replace the learner's draft from outside the editor (a review starting or stopping).
 function replaceDraft(eid, val) {
-  codeSave(eid, val);
-  showEditorCode(eid);
+  replaceDrafts({ [eid]: val });
+}
+// The same for many drafts at once (an import).
+function replaceDrafts(drafts) {
+  codeSaveAll(drafts);
+  Object.keys(drafts).forEach(showEditorCode);
 }
 // Old test results belong to the code that was there before, so both of these drop them.
 function startPractice(eid, mode, code) {
@@ -20441,10 +20455,7 @@ var APP_ID = "rust-course";
 function applyBackup(b) {
   if (!b || !b.state || typeof b.state !== "object") throw new Error("bad backup");
   PROGRESS = cleanState(b.state);
-  var code = cleanCode(b.code);
-  Object.keys(code).forEach(function (k) {
-    replaceDraft(k, code[k]);
-  });
+  replaceDrafts(cleanCode(b.code));
   showResumeLesson();
   save();
   render();
