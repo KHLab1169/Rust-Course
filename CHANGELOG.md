@@ -30,6 +30,8 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 - The course works better with only the keyboard. Esc then Tab leaves the code editor, the focus stays
   where you were after a redraw or a search, and *Import progress* can be reached.
 - Screen readers hear the result of a submit that didn't pass.
+- The page is about 910 KB smaller and opens a little sooner: it carried two copies of the library that
+  colours code. The colours are the same.
 - The release steps say which page goes online (`build/page.html`, not the offline `index.html`), and
   `tools.build` prints it.
 - The code editor keeps its colours after you submit or tick something off, and those redraws are much
