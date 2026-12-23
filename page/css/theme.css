@@ -209,6 +209,7 @@ a {
   border-color: transparent;
 }
 .btn:focus-visible,
+.filebtn:has(input:focus-visible),
 .tabs a:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -513,4 +514,11 @@ th:last-child {
 }
 .recap {
   border-radius: var(--r-lg) !important;
+}
+
+/* A file input shown as a button: the input itself is hidden from view, but not from the keyboard. */
+.filebtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }

@@ -52,6 +52,8 @@ jobs:
         run: node tools/run_check.js 8766 11.2c 11.1a
       - name: Practice modes and reviews never lose the learner's own code
         run: node tools/practice_check.js 8766 11.2c
+      - name: The keyboard alone is enough, and a submit keeps the cursor and undo history
+        run: node tools/keyboard_check.js 8766 11.2c
       - name: Browser smoke test
         run: node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
       - name: Browser smoke test in Firefox and WebKit (Safari's engine)
