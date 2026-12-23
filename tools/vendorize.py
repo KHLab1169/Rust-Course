@@ -7,13 +7,15 @@ uses the files in vendor/ instead. Called by tools/build.py.
 import pathlib
 import re
 
-HIGHLIGHT_CDN = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"
+HIGHLIGHT_CDN = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"
 FONT_LINK = re.compile(r'<link rel="stylesheet" href="(https://fonts\.googleapis\.com/css2\?[^"]*)"[^>]*>\n?')
 
 
 def vendorize(published: pathlib.Path, offline: pathlib.Path) -> None:
     """Write `offline`: the page in `published` with its CDN links replaced by local files."""
     html = published.read_text(encoding="utf-8")
+    if HIGHLIGHT_CDN not in html:
+        raise ValueError(f"the page doesn't load {HIGHLIGHT_CDN}, so the offline copy would need the web")
     html = html.replace(HIGHLIGHT_CDN, "vendor/highlight.min.js")
     links = list(FONT_LINK.finditer(html))
     # All font families come from one local stylesheet: the first link points to it, the rest go. Only the
