@@ -113,7 +113,9 @@ function palRender() {
   var cur = document.getElementById("pal-o" + searchSelected);
   if (cur) cur.scrollIntoView({ block: "nearest" });
 }
+var palFrom = null; // what had the focus before the search opened
 function palOpen() {
+  palFrom = document.activeElement;
   var p = document.getElementById("pal");
   if (!p) {
     p = document.createElement("div");
@@ -150,6 +152,8 @@ function palClose() {
   var p = document.getElementById("pal");
   if (p) p.hidden = true;
   document.documentElement.classList.remove("pal-on");
+  if (palFrom && palFrom.isConnected) palFrom.focus({ preventScroll: true });
+  palFrom = null;
 }
 function palGo() {
   var r = searchRows[searchSelected];
