@@ -26,8 +26,8 @@ These apply to every session in this repository and in its twin
 `start-windows.bat`, `page/template.html.j2`, and in `tools/`: `build.py`, `vendorize.py`,
 `coursepage.py`, `derive.py`, `dep_audit.py`, `content/practice.py`. Check with `cmp` before opening
 a pull request. `page/js/app/options.js`, `page/js/app/practice.js`,
-`page/js/app/exercise-review.js`, `page/js/app/portfolio.js` and the Listen section of
-`page/js/app/more.js` are also shared.
+`page/js/app/redraw.js`, `page/js/app/exercise-review.js`, `page/js/app/portfolio.js` and the Listen
+section of `page/js/app/more.js` are also shared.
 
 ## Before opening a pull request (all must pass)
 
