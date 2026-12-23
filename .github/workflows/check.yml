@@ -63,6 +63,8 @@ jobs:
         run: node tools/screens_check.js 8766
       - name: Accessibility (axe finds no serious or critical problems in the main views)
         run: node tools/a11y_check.js 8766 3.2
+      - name: Missed quiz questions come back as flashcards
+        run: node tools/quiz_cards_check.js 8766
       - name: Damaged, hostile or foreign progress files can't break the page or run code
         run: node tools/progress_check.js 8766
       - name: The next hint is offered after three failed submits

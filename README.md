@@ -44,7 +44,7 @@ My self-study Rust course, as a standalone app that runs on my own computer.
 - **Weekly goal and activity heatmap** on the Map: set how many lessons a week you aim for, see this
   week's days, and 26 weeks of activity with your streak.
 - **Flashcards** on the Review tab: the quick checks of finished lessons come back on a spaced schedule
-  (1, 3, 7, 14, 30 and 60 days); a wrong answer starts the card again tomorrow.
+  (1, 3, 7, 14, 30 and 60 days); a wrong answer starts the card again tomorrow. Module quiz questions you miss join them.
 - **Mistakes notebook** on the Review tab: exercises you haven't passed yet (with the failing test) and
   quick checks you got wrong, each linking back to the lesson.
 - **Autograded practice**: every Track 1 lesson ends with a practice problem written as a specification

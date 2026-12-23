@@ -475,6 +475,8 @@ var STATE_FIELDS = {
   auto: stateMap(stateRecord({ p: stateCount, t: stateCount, at: stateDate }, ["p", "t"])),
   // exercise id: the TA's review score, best and last
   ta: stateMap(stateRecord({ score: statePct, last: statePct, at: stateDate }, ["score"])),
+  // quiz question id: the date it was last missed (flashcards.js)
+  qm: stateMap(stateDate),
   // module id: quiz score, best and last, and attempts
   quiz: stateMap(stateRecord({ best: statePct, last: statePct, n: stateCount, at: stateDate }, ["best"])),
   // exam id: score, best and last, attempts, and time taken
