@@ -329,6 +329,7 @@ function editorBlock(i, e) {
       goToLineButton(e, r.errline) +
       "</div>";
   out += rsTestsBlock(e, r);
+  out += hintOffer(e);
   if (r.ta) {
     var t = r.ta,
       rb = t.rubric || {};

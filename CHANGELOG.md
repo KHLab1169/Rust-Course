@@ -37,6 +37,8 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ### Added
 
+- After three submits in a row that don't pass, the next hint is offered right under the result, and once
+  the hints run out, the shape of the answer. Hints still don't change your grade.
 - *Continue* goes back to the unfinished lesson you were last in, also after a reload, and Today shows it
   with the next lesson on your study path below it. Finishing that lesson moves on to the one after it.
 

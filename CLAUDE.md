@@ -21,6 +21,7 @@ These apply to every session in this repository and in its twin
 
 ## Files that must stay identical in both repositories
 
+`page/js/app/hint-offer.js`,
 `courseapp.py`, `voice-worker.js`, `tests/test_courseapp.py`, `start-mac-linux.command`,
 `start-windows.bat`, `page/template.html.j2`, and in `tools/`: `build.py`, `vendorize.py`,
 `coursepage.py`, `derive.py`, `dep_audit.py`, `content/practice.py`. Check with `cmp` before opening
