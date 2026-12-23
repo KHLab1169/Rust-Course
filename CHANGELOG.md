@@ -41,6 +41,8 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
   the hints run out, the shape of the answer. Hints still don't change your grade.
 - *Continue* goes back to the unfinished lesson you were last in, also after a reload, and Today shows it
   with the next lesson on your study path below it. Finishing that lesson moves on to the one after it.
+- Module quiz questions you miss come back as flashcards on the Review tab, from the next day, and are
+  listed in the mistakes notebook until you get them right twice. Exam questions don't, so exams stay a test.
 
 ## 1.0.0 (2026-12-20)
 

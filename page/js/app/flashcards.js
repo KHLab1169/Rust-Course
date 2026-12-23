@@ -1,6 +1,7 @@
 /* Flashcards and mistakes: quick-check questions from finished lessons come back as
-   flashcards on a spaced schedule (FC_INT, in days), and the mistakes panel lists exercises
-   whose last attempt failed and quick-check answers that are still wrong. Part of the app's
+   flashcards on a spaced schedule (FC_INT, in days), and so do module quiz questions the learner
+   missed (PROGRESS.qm). The mistakes panel lists exercises whose last attempt failed, and
+   quick checks and quiz questions that are still wrong. Part of the app's
    shared scope: course.json sets the order. */
 /* LEARN:BEGIN */
 var FC_INT = [1, 3, 7, 14, 30, 60],
@@ -38,12 +39,57 @@ function fcAll() {
         });
       });
   });
+  return out.concat(fcQuizCards());
+}
+// The quiz questions missed so far, as cards. A question that is no longer in the course is left out.
+function fcQuizCards() {
+  var missed = PROGRESS.qm || {},
+    out = [];
+  if (!Object.keys(missed).length) return out;
+  TRACK1_MODULES.forEach(function (m) {
+    (QUIZ[m.id] || []).forEach(function (q) {
+      if (q.pool !== "quiz" || !missed[q.id]) return;
+      out.push({
+        key: "quiz|" + q.id,
+        mod: m,
+        since: missed[q.id],
+        q: q.prompt,
+        code: q.code || "",
+        options: q.options,
+        answer: q.answer[0],
+        all: q.answer, // every right option: some questions have more than one
+        multi: q.type === "multi",
+        explain: q.explain || "",
+        md: false,
+        plain: true,
+      });
+    });
+  });
   return out;
+}
+// Called with a quiz's questions and score when it is submitted. Returns how many were missed.
+function rememberMissed(questions, result) {
+  var missed = (PROGRESS.qm = PROGRESS.qm || {}),
+    n = 0;
+  questions.forEach(function (q, k) {
+    if (result.per[k]) return;
+    n++;
+    missed[q.id] = today();
+    // Missed again: a card that was already learned starts over.
+    if (PROGRESS.fc) delete PROGRESS.fc["quiz|" + q.id];
+  });
+  return n;
+}
+function fcRight(c, picked) {
+  if (!c.multi) return picked === c.answer;
+  return picked.slice().sort().join() === c.all.slice().sort().join();
 }
 function fcState(c) {
   PROGRESS.fc = PROGRESS.fc || {};
   var f = PROGRESS.fc[c.key];
   if (f) return f;
+  // The quiz has just shown the answer, so the first time is the day after.
+  if (c.mod) return { box: 0, due: addDays(c.since, FC_INT[0]), implicit: 1 };
   var ch = PROGRESS.qc[c.key],
     t = today();
   if (ch != null && ch !== c.answer) return { box: 0, due: t, implicit: 1 };
@@ -61,7 +107,7 @@ function fcPanel() {
   var all = fcAll(),
     t = today();
   if (!all.length)
-    return '<section class="panel" id="fcpanel"><h2>Flashcards</h2><p class="note">Finish a lesson and its quick checks become flashcards here, brought back on a spaced schedule (1, 3, 7, 14, 30 and 60 days).</p></section>';
+    return '<section class="panel" id="fcpanel"><h2>Flashcards</h2><p class="note">Finish a lesson and its quick checks become flashcards here, brought back on a spaced schedule (1, 3, 7, 14, 30 and 60 days). Quiz questions you miss join them.</p></section>';
   var due = all.filter(function (c) {
       return fcState(c).due <= t;
     }),
@@ -105,7 +151,7 @@ function fcPanel() {
     '</span><span class="s">' +
     (due.length
       ? "card" + (due.length === 1 ? "" : "s") + " due today, from " + all.length + " in your deck."
-      : "Nothing due. " + all.length + " cards in your deck.") +
+      : "Nothing due. " + all.length + " card" + (all.length === 1 ? "" : "s") + " in your deck.") +
     "</span>" +
     (flashcardSession && flashcardSession.q.length
       ? ""
@@ -126,20 +172,27 @@ function fcCard() {
   var c = flashcardSession.q[0],
     ch = flashcardSession.pick,
     done = ch != null,
-    f = fcState(c);
+    f = fcState(c),
+    answers = c.all || [c.answer],
+    chosen = c.multi ? (done ? ch : flashcardSession.sel) : [ch],
+    ok = done && fcRight(c, ch);
   var opts = c.options
     .map(function (o, n) {
-      var cls = done ? (n === c.answer ? " right" : n === ch ? " wrong" : "") : "";
+      var on = chosen.indexOf(n) >= 0,
+        cls = done ? (answers.indexOf(n) >= 0 ? " right" : on ? " wrong" : "") : "";
       return (
         '<button type="button" class="qcopt' +
         (c.md ? " dxopt" : "") +
         cls +
-        '" data-act="fcpick" data-n="' +
+        '" data-act="' +
+        (c.multi ? "fctoggle" : "fcpick") +
+        '" data-n="' +
         n +
         '"' +
+        (c.multi ? ' aria-pressed="' + on + '"' : "") +
         (done ? " disabled" : "") +
         ">" +
-        (c.md ? inlineMarkdown(o) : "<code>" + esc(o) + "</code>") +
+        (c.md ? inlineMarkdown(o) : c.plain ? "<span>" + esc(o) + "</span>" : "<code>" + esc(o) + "</code>") +
         "</button>"
       );
     })
@@ -151,13 +204,16 @@ function fcCard() {
     (flashcardSession.seen + flashcardSession.q.length) +
     " &middot; box " +
     (f.box + 1) +
-    '</span><button type="button" data-act="open" data-id="' +
-    esc(c.it.id) +
+    '</span><button type="button" data-act="' +
+    (c.mod ? "openquiz" : "open") +
+    '" data-id="' +
+    esc(c.mod ? c.mod.id : c.it.id) +
     '">' +
-    esc(c.it.id + " " + c.it.t) +
+    esc(c.mod ? "Quiz: " + c.mod.t : c.it.id + " " + c.it.t) +
     "</button></div>" +
     '<p class="q">' +
     (c.md ? inlineMarkdown(c.q) : esc(c.q)) +
+    (c.multi ? ' <span class="note">(select all that apply)</span>' : "") +
     "</p>" +
     (c.code ? "<pre><code>" + esc(c.code) + "</code></pre>" : "") +
     '<div class="qcopts">' +
@@ -165,9 +221,9 @@ function fcCard() {
     "</div>" +
     (done
       ? '<p class="qcx ' +
-        (ch === c.answer ? "ok" : "no") +
+        (ok ? "ok" : "no") +
         '"><b>' +
-        (ch === c.answer ? "Right." : "Not quite.") +
+        (ok ? "Right." : "Not quite.") +
         "</b> " +
         (c.md ? inlineMarkdown(c.explain) : esc(c.explain)) +
         "</p>"
@@ -177,7 +233,11 @@ function fcCard() {
       ? '<button type="button" class="btn primary" data-act="fcnext">' +
         (flashcardSession.q.length > 1 ? "Next card" : "Finish") +
         "</button>"
-      : "") +
+      : c.multi
+        ? '<button type="button" class="btn primary" data-act="fcpick"' +
+          (chosen.length ? "" : " disabled") +
+          ">Check answer</button>"
+        : "") +
     '<button type="button" class="btn" data-act="fcstop">End session</button></div></div>'
   );
 }
@@ -240,15 +300,18 @@ function mistakesData() {
           qs.push({ key: key, it: i, q: c.q, yours: c.options[ch], right: c.options[c.answer] });
       });
   });
-  return { exs: exs, qs: qs };
+  var quiz = fcQuizCards().filter(function (c) {
+    return !((PROGRESS.fc[c.key] || {}).box >= 2);
+  });
+  return { exs: exs, qs: qs, quiz: quiz };
 }
 function mkStrip(s) {
   return String(s || "").replace(/[`*_]/g, "");
 }
 function mistakesPanel() {
   var m = mistakesData();
-  if (!m.exs.length && !m.qs.length)
-    return '<section class="panel" id="mkpanel"><h2>Mistakes notebook</h2><p class="note">Exercises you have not passed yet and quick checks you got wrong collect here, so you can go back to them. Nothing here right now.</p></section>';
+  if (!m.exs.length && !m.qs.length && !m.quiz.length)
+    return '<section class="panel" id="mkpanel"><h2>Mistakes notebook</h2><p class="note">Exercises you have not passed yet, and quick checks and quiz questions you got wrong, collect here, so you can go back to them. Nothing here right now.</p></section>';
   function exRow(x) {
     return (
       '<li><span class="ic" aria-hidden="true">✗</span><span class="tx"><b>' +
@@ -289,6 +352,19 @@ function mistakesPanel() {
       "</button></li>"
     );
   }
+  function quizRow(c) {
+    return (
+      '<li><span class="ic q" aria-hidden="true">?</span><span class="tx"><b>' +
+      esc(c.q) +
+      "</b><small>" +
+      esc(c.mod.t) +
+      '</small></span><button type="button" class="btn" data-act="openquiz" data-id="' +
+      esc(c.mod.id) +
+      '" aria-label="Open the quiz: ' +
+      esc(c.mod.t) +
+      '">Quiz</button></li>'
+    );
+  }
   function list(arr, fn, cap) {
     var a = arr.slice(0, cap).map(fn).join(""),
       b = arr.slice(cap).map(fn).join("");
@@ -306,12 +382,15 @@ function mistakesPanel() {
     );
   }
   return (
-    '<section class="panel" id="mkpanel"><h2>Mistakes notebook</h2><p class="note">What you have not got right yet. Exercises leave when they pass; quick checks leave once you get them right twice in flashcards.</p>' +
+    '<section class="panel" id="mkpanel"><h2>Mistakes notebook</h2><p class="note">What you have not got right yet. Exercises leave when they pass; quick checks and quiz questions leave once you get them right twice in flashcards.</p>' +
     (m.exs.length
       ? '<p class="mk-h">Exercises still failing (' + m.exs.length + ")</p>" + list(m.exs, exRow, 4)
       : "") +
     (m.qs.length
       ? '<p class="mk-h">Quick checks missed (' + m.qs.length + ")</p>" + list(m.qs, qRow, 4)
+      : "") +
+    (m.quiz.length
+      ? '<p class="mk-h">Quiz questions missed (' + m.quiz.length + ")</p>" + list(m.quiz, quizRow, 4)
       : "") +
     "</section>"
   );
@@ -334,8 +413,14 @@ document.addEventListener("click", function (e) {
         return Math.random() - 0.5;
       })
       .slice(0, 20);
-    flashcardSession = { q: pool, pick: null, seen: 0, right: 0 };
+    flashcardSession = { q: pool, pick: null, sel: [], seen: 0, right: 0 };
     fcRefresh(".qcopt");
+  } else if (a === "fctoggle" && flashcardSession && flashcardSession.pick == null) {
+    var option = +b.dataset.n,
+      at = flashcardSession.sel.indexOf(option);
+    if (at < 0) flashcardSession.sel.push(option);
+    else flashcardSession.sel.splice(at, 1);
+    fcRefresh('[data-act="fctoggle"][data-n="' + option + '"]');
   } else if (
     a === "fcpick" &&
     flashcardSession &&
@@ -343,14 +428,14 @@ document.addEventListener("click", function (e) {
     flashcardSession.pick == null
   ) {
     var c = flashcardSession.q[0],
-      n = +b.dataset.n,
+      n = c.multi ? flashcardSession.sel.slice() : +b.dataset.n,
       f = fcState(c),
-      ok = n === c.answer;
+      ok = fcRight(c, n);
     flashcardSession.pick = n;
     var box = ok ? Math.min(5, f.box + 1) : 0;
     PROGRESS.fc[c.key] = { box: box, due: addDays(t, ok ? FC_INT[box] : 1), last: t };
     if (ok) flashcardSession.right++;
-    if (PROGRESS.qc[c.key] == null) PROGRESS.qc[c.key] = n;
+    if (!c.mod && PROGRESS.qc[c.key] == null) PROGRESS.qc[c.key] = n;
     countActivity(1);
     save();
     fcRefresh('[data-act="fcnext"]');
@@ -358,6 +443,7 @@ document.addEventListener("click", function (e) {
     flashcardSession.q.shift();
     flashcardSession.seen++;
     flashcardSession.pick = null;
+    flashcardSession.sel = [];
     if (!flashcardSession.q.length) flashcardSession.fin = 1;
     fcRefresh(flashcardSession.q.length ? ".qcopt" : null);
   } else if (a === "fcstop") {
