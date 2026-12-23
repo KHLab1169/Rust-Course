@@ -23,6 +23,7 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
   twice, or typing in one before stopping it, no longer loses your earlier answer.
 - Fixing a planted bug no longer ticks off the exercise, and practising with one no longer counts as
   failed attempts. In Find the bug and Interview, only this run's tests count, not your best earlier score.
+- Importing progress is faster: all your code is saved in one go, not again for every exercise.
 - Progress tab: today's box under *This week* lines up with the other days.
 - After an update, the browser shows the new course right away instead of an old copy it had kept.
 - Submitting, opening a hint and the like no longer reset the editor: your cursor and undo history stay,
