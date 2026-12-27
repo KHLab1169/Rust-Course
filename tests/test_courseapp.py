@@ -63,6 +63,35 @@ class ServerTest(unittest.TestCase):
             return status, head, json.loads(raw)
         return status, head, raw
 
+    def test_browsers_check_for_a_newer_file_every_time(self):
+        page = os.path.join(self.folder, "index.html")
+        with open(page, "w") as f:
+            f.write("old")
+        status, head, _ = self.request("GET", "/?v=1")
+        self.assertEqual((status, head.get_all("Cache-Control")), (200, ["no-cache"]))
+        self.assertEqual(self.request("HEAD", "/")[1].get_all("Cache-Control"), ["no-cache"])
+        self.assertEqual(self.request("GET", "/api/progress")[1].get_all("Cache-Control"), ["no-store"])
+        # The browser asks whether its copy is still current: yes, then no after an update.
+        req = urllib.request.Request(self.base + "/", headers={"If-Modified-Since": head["Last-Modified"]})
+        with self.assertRaises(urllib.error.HTTPError) as unchanged:
+            urllib.request.urlopen(req, timeout=10)
+        with unchanged.exception as reply:
+            self.assertEqual((reply.code, reply.headers["Cache-Control"]), (304, "no-cache"))
+        with open(page, "w") as f:
+            f.write("new")
+        later = os.path.getmtime(page) + 60
+        os.utime(page, (later, later))
+        with urllib.request.urlopen(req, timeout=10) as reply:
+            self.assertEqual(reply.read(), b"new")
+
+    def test_the_page_address_changes_with_the_page(self):
+        self.assertEqual(self.server.page_url(), self.server.url)  # no index.html: just the address
+        page = os.path.join(self.folder, "index.html")
+        with open(page, "w"):
+            pass
+        os.utime(page, (1000, 1000))
+        self.assertEqual(self.server.page_url(), self.server.url + "?v=1000")
+
     def test_progress_starts_empty(self):
         self.assertEqual(self.request("GET", "/api/progress")[2], {"data": None})
 

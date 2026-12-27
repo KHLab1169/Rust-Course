@@ -31,6 +31,7 @@ function pzStats(mods) {
       (i.ex || []).forEach(function (e) {
         r.exT++;
         if (PROGRESS.ex[e.id]) r.exD++;
+        if (xrDueOn(e.id, t)) r.due++;
       });
     });
     if (md === m.items.length && md) r.modsDone++;
@@ -40,11 +41,16 @@ function pzStats(mods) {
 function pzLeaf(i, next) {
   var done = !!PROGRESS.done[i.id],
     rv = PROGRESS.rev[i.id],
-    due = done && !!(rv && rv.due <= today());
-  var exs = i.ex || [],
-    exd = exs.filter(function (e) {
-      return PROGRESS.ex[e.id];
-    }).length;
+    exs = i.ex || [],
+    t = today();
+  var due =
+    (done && !!(rv && rv.due <= t)) ||
+    exs.some(function (e) {
+      return xrDueOn(e.id, t);
+    });
+  var exd = exs.filter(function (e) {
+    return PROGRESS.ex[e.id];
+  }).length;
   var cls =
     "pz-leaf" +
     (done ? " done" : "") +
@@ -55,7 +61,13 @@ function pzLeaf(i, next) {
     i.id +
     " " +
     i.t +
-    (done ? " (complete" + (due ? ", review due" : "") + ")" : next ? " next up" : "") +
+    (done
+      ? " (complete" + (due ? ", review due" : "") + ")"
+      : due
+        ? " (review due)"
+        : next
+          ? " next up"
+          : "") +
     (exs.length ? ". Exercises " + exd + " of " + exs.length : "");
   return (
     '<button type="button" class="' +
@@ -480,7 +492,7 @@ function viewMap() {
       : "<h3>Track complete</h3><p>Every lesson in this track is done. Pick another track above.</p>") +
     '<h3 style="margin-top:16px">Reviews</h3><p>' +
     (st.due
-      ? st.due + " lesson" + (st.due > 1 ? "s" : "") + " due for review today: they're marked yellow below."
+      ? st.due + " review" + (st.due > 1 ? "s" : "") + " due today. The lessons are marked yellow below."
       : "Nothing due today. Finished lessons come back for review on a schedule.") +
     "</p></div>" +
     "</div></section>" +

@@ -7,7 +7,7 @@ Started from the app menu, it runs without a window: use "Stop the course" there
 python3 start.py --stop.
 
 Your progress is also saved in my-progress.json in this folder (see courseapp.py), and the
-Run buttons on examples compile and run them here through api/run.
+Run buttons on examples and exercises compile and run code here through api/run.
 
 If Rust is installed (rustc on the PATH or in ~/.cargo/bin), the course can also compile your
 answers and run the exercise tests here, through api/grade, and show Clippy's style notes through
@@ -50,32 +50,43 @@ class RustCourseHandler(courseapp.CourseHandler):
         return 200, rsgrade.status()
 
     def post_grade(self) -> courseapp.Reply:
-        code, spec = self.read_code(needs_spec=True)
+        code, spec = self.read_code()
         with COMPILING:
             return 200, rsgrade.grade(code, spec)
 
     def post_style(self) -> courseapp.Reply:
-        code, spec = self.read_code(needs_spec=True)
+        code, spec = self.read_code()
         with COMPILING:
             return 200, {"notes": rsgrade.style_for(code, spec)}
 
     def post_run(self) -> courseapp.Reply:
-        code, _ = self.read_code(needs_spec=False)
+        code, stdin = self.read_program()
         with COMPILING:
-            return 200, rsgrade.run(code)
+            return 200, rsgrade.run(code, stdin=stdin)
 
-    def read_code(self, needs_spec: bool) -> tuple[str, Any]:
-        """(code, spec) from the request. Only the course page may ask this computer to compile:
-        read_json() refuses requests from other websites."""
+    def read_request(self) -> dict:
+        """The request. Only the course page may ask this computer to compile: read_json() refuses
+        requests from other websites."""
         request = self.read_json(MAX_CODE_REQUEST_BYTES)
-        if not isinstance(request, dict):
+        if not isinstance(request, dict) or not isinstance(request.get("code") or "", str):
             raise courseapp.BadRequest(400, "bad request")
-        code, spec = request.get("code") or "", request.get("spec") or {}
-        if not isinstance(code, str):
+        return request
+
+    def read_code(self) -> tuple[str, Any]:
+        """(code, spec) from the request."""
+        request = self.read_request()
+        spec = request.get("spec") or {}
+        if not isinstance(spec, dict) or not isinstance(spec.get("cases"), list):
             raise courseapp.BadRequest(400, "bad request")
-        if needs_spec and (not isinstance(spec, dict) or not isinstance(spec.get("cases"), list)):
+        return request.get("code") or "", spec
+
+    def read_program(self) -> tuple[str, str]:
+        """(code, what the program can read from its input) from the request."""
+        request = self.read_request()
+        stdin = request.get("stdin") or ""
+        if not isinstance(stdin, str):
             raise courseapp.BadRequest(400, "bad request")
-        return code, spec
+        return request.get("code") or "", stdin
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

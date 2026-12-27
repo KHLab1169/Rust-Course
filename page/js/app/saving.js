@@ -7,10 +7,8 @@ var APP_ID = "rust-course";
 function applyBackup(b) {
   if (!b || !b.state || typeof b.state !== "object") throw new Error("bad backup");
   PROGRESS = cleanState(b.state);
-  var code = cleanCode(b.code);
-  Object.keys(code).forEach(function (k) {
-    codeSave(k, code[k]);
-  });
+  replaceDrafts(cleanCode(b.code));
+  showResumeLesson();
   save();
   render();
 }

@@ -573,21 +573,22 @@ def reference(folder: pathlib.Path) -> str:
     return folder.relative_to(ROOT).as_posix()
 
 
-def assemble(name: str, raw):
-    """page/data/<name>.json together with the lesson folders."""
+def assemble(name: str, raw, chapters: list[dict] | None = None):
+    """page/data/<name>.json together with the lesson folders. A caller that needs several names passes
+    all_chapters() along, so the folders are read only once."""
     if name in TRACKS:
-        chapters = {reference(ch["folder"]): ch for ch in all_chapters()}
+        by_folder = {reference(ch["folder"]): ch for ch in chapters or all_chapters()}
         out = []
         for entry in raw:
             if isinstance(entry, str):
-                if entry not in chapters:
+                if entry not in by_folder:
                     raise FormatError(f"page/data/{name}.json names {entry}, which has no chapter.json")
-                out.append(chapters.pop(entry)["entry"])
+                out.append(by_folder.pop(entry)["entry"])
             else:
                 out.append(entry)
         return out
     if name == "content":
-        for chapter in all_chapters():
+        for chapter in chapters or all_chapters():
             for section, values in chapter["content"].items():
                 for key, value in values.items():
                     if key in raw[section]:

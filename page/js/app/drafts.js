@@ -10,10 +10,20 @@ try {
 }
 var codeTimers = {};
 function codeSave(eid, val) {
-  CODE[eid] = val;
+  codeSaveAll({ [eid]: val });
+}
+// Every save writes all drafts, so many at once (an import) are put in place first and written once.
+function codeSaveAll(drafts) {
+  Object.assign(CODE, drafts);
   try {
     localStorage.setItem(CODEKEY, JSON.stringify(CODE));
   } catch (e) {}
+  Object.keys(drafts).forEach(function (eid) {
+    codeSync(eid, drafts[eid]);
+  });
+}
+// Online, each draft is its own document in the learner's account.
+function codeSync(eid, val) {
   if (CLOUD.db && CLOUD.userId) {
     clearTimeout(codeTimers[eid]);
     codeTimers[eid] = setTimeout(function () {
@@ -36,7 +46,7 @@ function codeLoadRemote(eid, ta) {
       if (d && PROGRESS.codeResetAt && (d.ts || 0) < PROGRESS.codeResetAt) return; // from before a reset
       if (d && CODE[eid] == null) {
         CODE[eid] = d.c || "";
-        if (ta && !ta.dataset.touched) {
+        if (ta && !ta.dataset.touched && !practiceMode(eid)) {
           ta.value = CODE[eid];
           paintEditor(ta);
         }

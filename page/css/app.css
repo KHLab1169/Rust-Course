@@ -3243,3 +3243,19 @@ html.focusing .wrap {
     transition: none;
   }
 }
+.hint-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+}
+.hint-offer p {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 0.9rem;
+}

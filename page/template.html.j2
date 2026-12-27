@@ -54,7 +54,10 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+{#- The standard build has every language the course shows except Dockerfile: that one comes after it.
+    Change the version here, in tools/vendorize.py and in vendor/ together. #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script>{{ file("vendor/highlight-dockerfile.js") }}</script>
 {#- Animated explainers: the player, then the course's animations. #}
 <script>
 {%- for name in course.animations %}
@@ -89,10 +92,6 @@ initCloud();
 })();
 </script>
 
-<!--claude-hljs-runtime-begin:605887-->
-<script>{{ file("vendor/highlight-bundle.js") }}</script>
-<script>{{ file("vendor/highlight-run.js") }}</script>
-<!--claude-hljs-runtime-end-->
 <style>
 {{ file("css/calm.css") }}
 </style>

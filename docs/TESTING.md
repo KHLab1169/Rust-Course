@@ -13,12 +13,16 @@ course's (8766) where they differ.
 | Generated data | practice bugs and mutants, `derived.json` and the page are regenerated and must not change |
 | Exercises | `tools.check_all`: every model answer passes; every starter, empty answer and planted wrong answer fails |
 | Teaching order | `tools.dep_audit`: nothing is used before the lesson that teaches it |
+| Run on exercises | output, input, errors and where the button isn't (`run_check.js`, Rust) |
 | Local server | `tests/`: progress files, origin and host checks, limits, voice download, stopping old versions, proxies (real servers on free ports) |
 | Grader | `tests/test_grader.py` (Python), `tests/test_rust_routes.py` (Rust): built-in names, module changes, honest results, forbid checks, timeouts |
+| Hint offers | the next hint after three failed submits (`hint_check.js`) |
 | Offline packages | `tools.package` builds from `HEAD`, unpacks, starts and answers |
-| Page, Chromium | smoke test (lessons and animations), Run and Submit (`grade_check.js`), saved progress (`progress_check.js`), Submit time-outs (`submit_check.js`, Python) |
+| Page, Chromium | smoke test (lessons and animations), Run and Submit (`grade_check.js`), saved progress (`progress_check.js`), practice modes keep your code (`practice_check.js`), keyboard-only use (`keyboard_check.js`), Submit time-outs (`submit_check.js`, Python) |
 | Page, Firefox and WebKit | the smoke test |
+| Flashcards | missed quiz questions come back (`quiz_cards_check.js`) |
 | Natural voice | `tools.voice_check` downloads the real files, checks their fingerprints and reads a lesson |
+| Overview screens | reviews due, schedule and grades (`screens_check.js`) |
 | Security | CodeQL (Python, JavaScript, workflows), weekly and on every pull request |
 
 ## Needs a person
@@ -51,5 +55,8 @@ the Rust course.
    workflow builds the packages again and attaches them to the GitHub release.
 5. Download a package from the release, unpack it in a new folder, start it, open a lesson and submit
    an answer (and for the Rust course, run an example).
-6. Republish the online page from the new `index.html`.
+6. Republish the online page from `build/page.html` (written by `uv run python -m tools.build`), served
+   there as `index.html`. Don't use the repository's `index.html`: it is the offline copy, and its font
+   and code colouring come from `vendor/`, which the online page doesn't have.
+   Then open the online page: it should ask for nothing under `vendor/`, and code should be coloured.
 7. In the release notes, remind learners to stop a running course before starting the new copy.
