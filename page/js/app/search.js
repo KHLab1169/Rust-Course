@@ -43,7 +43,7 @@ function palSearch(q) {
   if (!SEARCH_INDEX) buildIdx();
   q = q.trim().toLowerCase();
   if (!q) {
-    var n = nextItem(),
+    var n = resumeItem(),
       start = n ? ITEMS.indexOf(n) : 0;
     return ITEMS.slice(start, start + 6).map(function (i, k) {
       return {
@@ -113,7 +113,9 @@ function palRender() {
   var cur = document.getElementById("pal-o" + searchSelected);
   if (cur) cur.scrollIntoView({ block: "nearest" });
 }
+var palFrom = null; // what had the focus before the search opened
 function palOpen() {
+  palFrom = document.activeElement;
   var p = document.getElementById("pal");
   if (!p) {
     p = document.createElement("div");
@@ -150,6 +152,8 @@ function palClose() {
   var p = document.getElementById("pal");
   if (p) p.hidden = true;
   document.documentElement.classList.remove("pal-on");
+  if (palFrom && palFrom.isConnected) palFrom.focus({ preventScroll: true });
+  palFrom = null;
 }
 function palGo() {
   var r = searchRows[searchSelected];
@@ -216,7 +220,7 @@ document.addEventListener("click", function (e) {
   if (a === "search") palOpen();
   else if (a === "palclose") palClose();
   else if (a === "continue") {
-    var n = nextItem();
+    var n = resumeItem();
     if (n) openItem(n.id);
     else go("curriculum");
   } else if (a === "resetcode") {
@@ -235,7 +239,7 @@ document.addEventListener("click", function (e) {
       sp = GRADE[id];
     if (!ta || !sp) return;
     editText(ta, 0, ta.value.length, sp.starter || "");
-    codeSave(id, ta.value);
+    editorSave(id, ta.value);
     delete b.dataset.armed;
     b.textContent = "Reset to starter code";
     toast("Starter code restored. Press " + MOD_KEY + "+Z to undo.");

@@ -48,6 +48,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run and Submit work end to end in the page
         run: node tools/grade_check.js 8766 1.2c
+      - name: Run compiles and runs an exercise's program on this computer
+        run: node tools/run_check.js 8766 11.2c 11.1a
+      - name: Practice modes and reviews never lose the learner's own code
+        run: node tools/practice_check.js 8766 11.2c
+      - name: The keyboard alone is enough, and a submit keeps the cursor and undo history
+        run: node tools/keyboard_check.js 8766 11.2c
       - name: Browser smoke test
         run: node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
       - name: Browser smoke test in Firefox and WebKit (Safari's engine)
@@ -55,10 +61,16 @@ jobs:
           npx playwright install --with-deps firefox webkit
           BROWSER=firefox node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
           BROWSER=webkit node tools/smoke.js 8766 3.2,4.1,4.3,6.2,9.2,10.3,13.2,15.4,16.2
+      - name: Overview screens, schedule and grades say what is true
+        run: node tools/screens_check.js 8766
       - name: Accessibility (axe finds no serious or critical problems in the main views)
         run: node tools/a11y_check.js 8766 3.2
+      - name: Missed quiz questions come back as flashcards
+        run: node tools/quiz_cards_check.js 8766
       - name: Damaged, hostile or foreign progress files can't break the page or run code
         run: node tools/progress_check.js 8766
+      - name: The next hint is offered after three failed submits
+        run: node tools/hint_check.js 8766 11.2c
       - name: Natural voice (downloads the real files, checks fingerprints, reads a lesson)
         run: uv run python -m tools.voice_check
         env:

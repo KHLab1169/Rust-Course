@@ -28,10 +28,17 @@ def read(path=ROOT / "index.html"):
     return html, json_block(html, "pycc-content"), modules
 
 
-def load_data(name: str):
-    """page/data/<name>.json together with the lessons kept as folders in lessons/ (see tools/lessons.py)."""
+def load_data(name: str, chapters: list[dict] | None = None):
+    """page/data/<name>.json together with the lessons kept as folders in lessons/ (see tools/lessons.py).
+    chapters: lessons.all_chapters(), from a caller that loads several names."""
     raw = json.loads((ROOT / "page" / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    return lessons.assemble(name, raw)
+    return lessons.assemble(name, raw, chapters)
+
+
+def load_course() -> dict:
+    """{name: load_data(name)} for everything the page holds, reading the lesson folders once."""
+    chapters = lessons.all_chapters()
+    return {name: load_data(name, chapters) for name in ("content", *lessons.TRACKS, "derived")}
 
 
 def save_data(name: str, obj) -> None:

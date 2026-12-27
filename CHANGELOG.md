@@ -6,7 +6,50 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- **Run** on exercises: with Rust installed, your program is compiled and run on your computer and its output
+  shows under the editor, also with Ctrl+Enter. Programs that read input get a box for it. Nothing is graded.
+- Today, the map and the weekly report count exercises that are due for review, not only lessons.
+- *Edit schedule* and the weekly report's *reviews due* button open the right page.
+- A course without exams can now be completed: its grade is exercises 60% and quizzes 40%.
+
+### Fixed
+
+- *Go to line* under a compiler error goes to that line, not to the start of the editor.
+- An example that needs an outside crate says so again with newer versions of Rust.
+- Your own code is safe while you practise. Find the bug, Write the tests and Interview no longer save
+  their code over your answer, so it is still there after a reload, and starting an exercise review
+  twice, or typing in one before stopping it, no longer loses your earlier answer.
+- Fixing a planted bug no longer ticks off the exercise, and practising with one no longer counts as
+  failed attempts. In Find the bug and Interview, only this run's tests count, not your best earlier score.
+- Importing progress is faster: all your code is saved in one go, not again for every exercise.
+- Progress tab: today's box under *This week* lines up with the other days.
+- After an update, the browser shows the new course right away instead of an old copy it had kept.
+- Submitting, opening a hint and the like no longer reset the editor: your cursor and undo history stay,
+  and so do your changes in a *Try it* box. In Interview, the problem no longer disappears when you submit.
+- The course works better with only the keyboard. Esc then Tab leaves the code editor, the focus stays
+  where you were after a redraw or a search, and *Import progress* can be reached.
+- Screen readers hear the result of a submit that didn't pass.
+- The page is about 910 KB smaller and opens a little sooner: it carried two copies of the library that
+  colours code. The colours are the same.
+- The release steps say which page goes online (`build/page.html`, not the offline `index.html`), and
+  `tools.build` prints it.
+- The code editor keeps its colours after you submit or tick something off, and those redraws are much
+  faster when several lessons are open.
+
+### Added
+
+- After three submits in a row that don't pass, the next hint is offered right under the result, and once
+  the hints run out, the shape of the answer. Hints still don't change your grade.
+- *Continue* goes back to the unfinished lesson you were last in, also after a reload, and Today shows it
+  with the next lesson on your study path below it. Finishing that lesson moves on to the one after it.
+- Module quiz questions you miss come back as flashcards on the Review tab, from the next day, and are
+  listed in the mistakes notebook until you get them right twice. Exam questions don't, so exams stay a test.
+
+### Development
+
+- `tools.build` is about four times as fast: it reads `lessons/` once instead of seven times.
 
 ## 1.0.0 (2026-12-20)
 

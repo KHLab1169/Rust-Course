@@ -3,11 +3,30 @@
 import ast
 import json
 import pathlib
+import re
 import tempfile
 import unittest
 from unittest import mock
 
 from tools import coursepage, lessons
+
+
+class ModuleListsTest(unittest.TestCase):
+    """The page lists every module's difficulty and course by hand. A module missing from either still
+    shows, but as "Beginner" and counting toward no course."""
+
+    def listed(self, file: str, start: str, end: str) -> str:
+        text = (coursepage.ROOT / "page" / "js" / "app" / file).read_text(encoding="utf-8")
+        return text[text.index(start) :].split(end, 1)[0]
+
+    def test_every_module_has_a_level_and_one_course(self):
+        modules = [m["id"] for n in (1, 2, 3) for m in coursepage.load_data(f"track{n}")]
+        levels = re.findall(r"^  (\w+): [1-5],$", self.listed("core.js", "var LV_MOD = {", "\n};"), re.M)
+        courses = re.findall(
+            r'"([a-z]\d+[a-z]?)"', self.listed("quizzes-and-exams.js", "var COURSES = [", "\n];")
+        )
+        self.assertEqual(sorted(levels), sorted(modules))
+        self.assertEqual(sorted(courses), sorted(modules))
 
 
 class MarkdownTest(unittest.TestCase):
@@ -251,6 +270,13 @@ class CourseDataTest(unittest.TestCase):
         for eid, data in written.items():  # generated data goes back to the folder it came from
             path = lessons.exercise_folders()[eid] / "generated.json"
             self.assertEqual(data, json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}, eid)
+
+    def test_the_build_reads_the_lesson_folders_once(self):
+        with mock.patch.object(lessons, "all_chapters", wraps=lessons.all_chapters) as reading:
+            course = coursepage.load_course()
+        self.assertEqual(reading.call_count, 1)
+        for name, loaded in course.items():
+            self.assertEqual(loaded, coursepage.load_data(name), name)
 
     def test_page_data_names_existing_chapter_folders(self):
         for name in lessons.TRACKS:

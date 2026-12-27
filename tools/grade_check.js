@@ -100,6 +100,13 @@ function check(ok, what) {
     );
     await submit(solution);
     check(await waitFor((d) => !!d.querySelector(".tests.allok"), 150), "the model answer passes every test");
+
+    // 3. Ticking an exercise redraws the whole page; the editor must come out with its own colours, not
+    // highlight.js's guess at the language.
+    await page.click(`input[data-act="ex"][data-id="${eid}"]`);
+    await page.waitForTimeout(500);
+    const colours = await page.$eval(`.ed[data-ed="${eid}"] .cm-hl code`, (c) => c.className);
+    check(!/hljs|language-/.test(colours), `after ticking, the editor keeps its own colours (${colours})`);
     check(errors.length === 0, `no page errors (${errors.slice(0, 2)})`);
   } finally {
     await browser.close();

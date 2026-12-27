@@ -21,11 +21,13 @@ These apply to every session in this repository and in its twin
 
 ## Files that must stay identical in both repositories
 
+`page/js/app/hint-offer.js`,
 `courseapp.py`, `voice-worker.js`, `tests/test_courseapp.py`, `start-mac-linux.command`,
 `start-windows.bat`, `page/template.html.j2`, and in `tools/`: `build.py`, `vendorize.py`,
 `coursepage.py`, `derive.py`, `dep_audit.py`, `content/practice.py`. Check with `cmp` before opening
-a pull request. `page/js/app/options.js`, `page/js/app/exercise-review.js`, `page/js/app/portfolio.js`
-and the Listen section of `page/js/app/more.js` are also shared.
+a pull request. `page/js/app/options.js`, `page/js/app/practice.js`,
+`page/js/app/redraw.js`, `page/js/app/exercise-review.js`, `page/js/app/portfolio.js` and the Listen
+section of `page/js/app/more.js` are also shared.
 
 ## Before opening a pull request (all must pass)
 
@@ -82,6 +84,13 @@ order (the key order in the JSON depends on it). Then run `tools.derive` and `to
 
 - After a merge that changes the page, the owner republishes the online pages and makes new offline
   packages, with the date in their names (see `tools/package.py`).
+- The online page is `build/page.html`, which `uv run python -m tools.build` writes; it loads the font
+  and highlight.js from the web. Never put the repository's `index.html` online: that is the offline
+  copy, which reads both from `vendor/`, and the online page has no `vendor/`.
+- Online, `build/page.html` is served as `index.html`. For the Python course, `py-worker.js` goes up
+  with it whenever it changed; the `pyodide/` files stay as they are unless Pyodide itself was updated.
+- After an update, check the page itself, not only that the upload went through: it should ask for
+  nothing under `vendor/`, and code blocks should be coloured.
 - Remind the owner to stop a running course before starting a newer copy.
 
 ## Talking to the owner

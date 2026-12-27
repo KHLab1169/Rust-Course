@@ -6,7 +6,7 @@ function currentView() {
   var h = location.hash.replace("#", "");
   if (h === "reminders") {
     schedOpen = true;
-    return "control";
+    return "progress"; // where the schedule is
   }
   return h === "curriculum" || h === "grades" || h === "options" || h === "map" ? h : "control";
 }
@@ -42,6 +42,7 @@ function openItem(id) {
     return i.id === id;
   });
   if (!it) return;
+  rememberLesson(id);
   openItems.add(it.id);
   openItems.add(it.mod.id);
   PROGRESS.track = it.mod.track;
@@ -49,8 +50,16 @@ function openItem(id) {
   go("curriculum");
   setTimeout(function () {
     var el = document.querySelector('[data-item="' + id + '"]');
-    if (el) el.scrollIntoView({ block: "start" });
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    if (!el.contains(document.activeElement)) focusFirst([el.querySelector("summary")]);
   }, 60);
+}
+// Redraw only the lesson an exercise is in: its editors and the keyboard focus stay as they are.
+function refreshExercise(eid) {
+  var info = exInfo(eid);
+  if (info) refreshItem(info.it.id);
+  else render();
 }
 function toggleEx(id) {
   if (PROGRESS.ex[id]) {
@@ -83,7 +92,7 @@ function completeItem(id) {
     } else {
       toast("Project complete.");
     }
-    var nx = nextItem();
+    var nx = resumeItem();
     if (nx) {
       openItems.delete(id);
       openItems.add(nx.id);
@@ -92,6 +101,15 @@ function completeItem(id) {
   }
   save();
   render();
+  // The button is gone with the closed lesson: go on from the next one.
+  var lesson = function (lid) {
+    return document.querySelector('details.item[data-item="' + lid + '"] > summary');
+  };
+  focusFirst([
+    document.querySelector('[data-act="complete"][data-id="' + id + '"]'),
+    nx && lesson(nx.id),
+    lesson(id),
+  ]);
 }
 function reviewItem(id) {
   var r = PROGRESS.rev[id];
@@ -127,14 +145,11 @@ document.addEventListener("click", function (e) {
   if (a === "open") openItem(id);
   else if (a === "complete") completeItem(id);
   else if (a === "review") reviewItem(id);
-  else if (a === "reviews") {
-    var r = document.getElementById("reviews");
-    if (r) r.scrollIntoView({ block: "start" });
-  } else if (a === "tab") go(b.dataset.view);
+  else if (a === "reviews") go("review");
+  else if (a === "tab") go(b.dataset.view);
   else if (a === "sched") {
     schedOpen = !schedOpen;
-    if (currentView() !== "control") go("control");
-    else render();
+    go("progress");
     if (schedOpen)
       setTimeout(function () {
         var el = document.getElementById("plan");
@@ -227,10 +242,18 @@ document.addEventListener("click", function (e) {
         n: (pq ? pq.n : 0) + 1,
         at: today(),
       };
+      var missed = rememberMissed(qs, stq.result);
       countActivity(1);
       save();
       refreshQuiz(id);
-      toast("Quiz score: " + stq.result.pct + "%");
+      toast(
+        "Quiz score: " +
+          stq.result.pct +
+          "%." +
+          (missed
+            ? " The " + (missed === 1 ? "one" : missed) + " you missed will be in your flashcards tomorrow."
+            : ""),
+      );
     }
   } else if (a === "openquiz") {
     var qm = modById(id);
@@ -297,11 +320,11 @@ document.addEventListener("click", function (e) {
     var sk = PROGRESS.skel || (PROGRESS.skel = {});
     sk[id] = sk[id] == null ? 0 : sk[id] + 1;
     save();
-    render();
+    refreshExercise(id);
   } else if (a === "hint") {
     PROGRESS.hint[id] = (PROGRESS.hint[id] || 0) + 1;
     save();
-    render();
+    refreshExercise(id);
   } else if (a === "sol") {
     if (shownSol.has(id)) shownSol.delete(id);
     else {
@@ -311,7 +334,7 @@ document.addEventListener("click", function (e) {
         save();
       }
     }
-    render();
+    refreshExercise(id);
   } else if (a === "steps") {
     stepsGo(id, b.dataset.n);
   } else if (a === "copy") {
@@ -402,6 +425,17 @@ document.addEventListener("change", function (e) {
     render();
   }
 });
+// Opening a lesson, or working in it, makes it the one Continue returns to. Closing it doesn't. (Not the
+// toggle event: every redraw fires that for each lesson it draws open.)
+function noticeLesson(e) {
+  var lesson = e.target.closest && e.target.closest("details.item[data-item]");
+  if (!lesson) return;
+  var heading = e.target.closest("summary");
+  if (e.type === "click" && lesson.open && heading && heading.parentElement === lesson) return;
+  rememberLesson(lesson.dataset.item);
+}
+document.addEventListener("click", noticeLesson, true);
+document.addEventListener("input", noticeLesson, true);
 var noteTimer = null;
 document.addEventListener("input", function (e) {
   var el = e.target;
@@ -418,7 +452,7 @@ document.addEventListener("input", function (e) {
       cv = el.value;
     clearTimeout(codeTimers["l" + ce]);
     codeTimers["l" + ce] = setTimeout(function () {
-      codeSave(ce, cv);
+      editorSave(ce, cv);
     }, 500);
     return;
   }
@@ -495,7 +529,7 @@ document.addEventListener("keydown", function (e) {
   var el = e.target;
   if (!el || !el.dataset) return;
   if (el.dataset.code) {
-    if (e.key === "Tab" && !e.shiftKey) {
+    if (e.key === "Tab" && !e.shiftKey && tabLeaves !== el) {
       e.preventDefault();
       var s0 = el.selectionStart,
         s1 = el.selectionEnd;
@@ -506,6 +540,8 @@ document.addEventListener("keydown", function (e) {
       e.preventDefault();
       if (e.shiftKey && GRADE[el.dataset.code] && RSG.ok) {
         doRun(el.dataset.code, "check");
+      } else if (document.querySelector('[data-act="run"][data-id="' + el.dataset.code + '"]')) {
+        if (!(RUNOUT[el.dataset.code] || {}).busy) doRun(el.dataset.code, "run");
       } else {
         var pl = document.getElementById("pl-" + el.dataset.code);
         if (pl) window.open(pl.href, "_blank", "noopener");
