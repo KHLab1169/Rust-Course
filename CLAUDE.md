@@ -13,8 +13,10 @@ These apply to every session in this repository and in its twin
 - Fill in the pull request template: what changes, what to check, and how it was tested. Say
   honestly what could not be tested (for example Windows, Firefox, or anything needing the
   internet).
-- Commit as `git -c user.name="Kevon Romain" -c user.email=kevon.romain@gmail.com commit`. That email
-  is only for git authorship: never put it anywhere else.
+- Commit as
+  `git -c user.name="Kevon Romain" -c user.email=301033079+KHLab1169@users.noreply.github.com commit`.
+  The owner's own email address is private: never put it in a commit or anywhere else. GitHub refuses
+  pushes that contain it.
 - Don't merge pull requests yourself; the owner merges.
 - Keep both repositories in step. When a shared change lands in one, make the matching pull request
   in the other.
