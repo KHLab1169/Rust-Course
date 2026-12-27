@@ -79,6 +79,8 @@ function completeItem(id) {
     return i.id === id;
   });
   if (!it) return;
+  // Focus mode shows only this lesson: closing it would leave an empty page without its Next lesson button.
+  var stay = FOCUS === id;
   if (PROGRESS.done[id]) {
     delete PROGRESS.done[id];
     delete PROGRESS.rev[id];
@@ -92,7 +94,7 @@ function completeItem(id) {
     } else {
       toast("Project complete.");
     }
-    var nx = resumeItem();
+    var nx = stay ? null : resumeItem();
     if (nx) {
       openItems.delete(id);
       openItems.add(nx.id);
@@ -106,6 +108,7 @@ function completeItem(id) {
     return document.querySelector('details.item[data-item="' + lid + '"] > summary');
   };
   focusFirst([
+    stay && PROGRESS.done[id] && document.querySelector('details.item[data-item="' + id + '"] .nextl'),
     document.querySelector('[data-act="complete"][data-id="' + id + '"]'),
     nx && lesson(nx.id),
     lesson(id),

@@ -16,6 +16,8 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ### Fixed
 
+- In focus mode, a lesson you mark complete stays open, so its *Next lesson* button is there to go on with.
+  It used to close and leave an almost empty page.
 - *Go to line* under a compiler error goes to that line, not to the start of the editor.
 - An example that needs an outside crate says so again with newer versions of Rust.
 - Your own code is safe while you practise. Find the bug, Write the tests and Interview no longer save
