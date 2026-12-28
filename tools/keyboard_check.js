@@ -202,6 +202,25 @@ async function interviewKeepsTheProblem(browser, errors) {
   check(await page.isVisible(`[id="ed-${id}"]`), "interview: the problem is still on show after a submit");
 }
 
+async function focusModeGoesOn(browser, errors) {
+  const page = await openCourse(browser, errors, "curriculum");
+  const lesson = (id) => `details.item[data-item="${id}"]`;
+  const next = `${lesson(lid)} .nextl`;
+  await page.click(`${lesson(lid)} .focusbtn`);
+  await page.focus(`[data-act="complete"][data-id="${lid}"]`);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  check(await page.isVisible(next), "focus mode: a completed lesson still shows Next lesson");
+  check(await focused(page, next), "focus mode: and Next lesson has the focus");
+  const nextId = await page.$eval(next, (b) => b.dataset.id);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  check(
+    (await page.isVisible(`${lesson(nextId)} .ibody`)) && !(await page.isVisible(lesson(lid))),
+    "focus mode: Next lesson shows the next lesson, and only that one",
+  );
+}
+
 const PARTS = [
   leaveTheEditor,
   submitKeepsTheEditor,
@@ -210,6 +229,7 @@ const PARTS = [
   searchGivesTheFocusBack,
   importIsReachable,
   interviewKeepsTheProblem,
+  focusModeGoesOn,
 ];
 
 (async () => {
