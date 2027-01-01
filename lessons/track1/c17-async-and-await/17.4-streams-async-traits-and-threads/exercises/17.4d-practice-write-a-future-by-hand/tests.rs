@@ -1,4 +1,4 @@
-//! Hidden tests for exercise 17.2c, "Practice: Write a future by hand".
+//! Hidden tests for exercise 17.4d, "Practice: Write a future by hand".
 //!
 //! Each case is one #[test] function, named by the /// line above it; the course's grader puts the
 //! cases in a test module after the learner's code (rsgrade.test_module). Code before the first case

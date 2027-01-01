@@ -17,6 +17,7 @@ The **entry API** handles the common "update or insert" pattern in one lookup. `
 - Iterate `for (k, v) in &m`: order is arbitrary; sort for stable output.
 - Entry API: `*m.entry(k).or_insert(0) += 1`, `.or_default()`, `.and_modify(...)`.
 - Keys need `Eq + Hash`; inserted Strings are moved in.
+- `HashSet<T>` is the same idea with keys only, for remembering what you have seen: `use std::collections::HashSet;`, then `seen.insert(x)` returns true only the first time `x` goes in, and `seen.contains(&x)` checks for it.
 
 ## Common mistakes
 

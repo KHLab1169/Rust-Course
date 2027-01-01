@@ -3,6 +3,7 @@
 // profile, so it needs no server and never touches your own progress.
 //   usage: node tools/renumber_check.js         (from the repository folder)
 const { chromium } = require("playwright");
+const fs = require("fs");
 const path = require("path");
 
 const OLD = "1.1c";
@@ -31,7 +32,7 @@ function check(ok, what) {
       await page.goto("file://" + path.resolve("index.html") + "#curriculum");
       await page.waitForTimeout(800);
       await page.evaluate(() => {
-        for (const lid of ["1.1", "1.2"])
+        for (const lid of ["1.1", "1.2", "3.2", "8.3", "17.4"])
           for (let x = document.querySelector(`details.item[data-item="${lid}"]`); x; x = x.parentElement)
             if (x.tagName === "DETAILS") x.open = true;
       });
@@ -83,6 +84,17 @@ function check(ok, what) {
     const newer = await savedAfterChange(page);
     check(newer.ex[NEW] === "2026-12-05", "and so does newer progress");
     check(newer.xr[NEW].stage === 1 && newer.xr[NEW].due === DAY, "the review date is kept");
+
+    // Every renumbered exercise, not only the one above.
+    const core = fs.readFileSync("page/js/app/core.js", "utf8");
+    const pairs = [...core.match(/^var RENUMBERED = (\{[^}]*\});/m)[1].matchAll(/"([^"]+)": "([^"]+)"/g)];
+    const old = (value) => Object.fromEntries(pairs.map(([, from]) => [from, value]));
+    page = await open({ ex: old(DAY), ts: 1 }, old("// mine"), {});
+    const every = await savedAfterChange(page);
+    for (const [, from, to] of pairs) {
+      const shown = await page.evaluate((id) => document.getElementById("ed-" + id)?.value, to);
+      check(every.ex[to] === DAY && !every.ex[from] && shown === "// mine", `${from} is kept as ${to}`);
+    }
   } finally {
     await browser.close();
   }

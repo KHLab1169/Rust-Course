@@ -521,7 +521,7 @@ var STATE_FIELDS = {
 };
 // Exercises that got a new number when they moved to another lesson: {old id: new id}. Progress saved
 // under the old number (in this browser, a file or the account) is read as the new one's.
-var RENUMBERED = { "1.1c": "1.2d" };
+var RENUMBERED = { "1.1c": "1.2d", "2.2c": "3.2d", "8.1b": "8.3d", "17.2c": "17.4d" };
 function renumberKeys(map) {
   Object.keys(RENUMBERED).forEach(function (oldId) {
     if (!(oldId in map)) return;

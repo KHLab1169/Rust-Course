@@ -16,7 +16,7 @@ The tests run your futures with a tiny block_on executor (no Tokio needed), so y
 
 ## Hints
 
-- poll receives self: Pin<&mut Self>. Pin (lesson 17.4) only promises the future won't move in memory; the Future trait requires it, and you can still change fields with self.polls += 1.
+- poll receives self: Pin<&mut Self>. Pin only promises the future won't move in memory; the Future trait requires it, and you can still change fields with self.polls += 1.
 - Return Poll::Pending until remaining reaches 0.
 - wake_by_ref tells the executor this future wants to be polled again.
 
