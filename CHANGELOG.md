@@ -8,6 +8,8 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 ### Changed
 
+- *Practice: A version banner* moved from lesson 1.1 to 1.2, after `println!` and its placeholders are taught.
+  It is now exercise 1.2d; what you had done in 1.1c is kept.
 - **Run** on exercises: with Rust installed, your program is compiled and run on your computer and its output
   shows under the editor, also with Ctrl+Enter. Programs that read input get a box for it. Nothing is graded.
 - Today, the map and the weekly report count exercises that are due for review, not only lessons.

@@ -11,8 +11,18 @@ PROGRESS.alog = PROGRESS.alog || [];
 var COMPARE = {},
   FOCUS = null,
   REVIEW = {};
+// Reviews under way: {exercise id: its lesson, the learner's own answer, date}.
+function cleanReview(raw) {
+  var out = renumberKeys(raw || {});
+  Object.keys(RENUMBERED).forEach(function (oldId) {
+    var eid = RENUMBERED[oldId],
+      info = out[eid] && exInfo(eid);
+    if (info) out[eid].lid = info.it.id;
+  });
+  return out;
+}
 try {
-  REVIEW = JSON.parse(localStorage.getItem("rscc.review") || "{}") || {};
+  REVIEW = cleanReview(JSON.parse(localStorage.getItem("rscc.review") || "{}"));
 } catch (e) {
   REVIEW = {};
 }
@@ -41,7 +51,7 @@ window.addEventListener("storage", function (e) {
   try {
     if (e.key === KEY) PROGRESS = cleanState(JSON.parse(e.newValue));
     else if (e.key === CODEKEY) CODE = cleanCode(JSON.parse(e.newValue));
-    else if (e.key === "rscc.review") REVIEW = JSON.parse(e.newValue) || {};
+    else if (e.key === "rscc.review") REVIEW = cleanReview(JSON.parse(e.newValue));
     else return;
   } catch (err) {
     return;
