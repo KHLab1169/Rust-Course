@@ -519,6 +519,17 @@ var STATE_FIELDS = {
   // 1 once the plan was moved from tracks FA to FAP
   migP: stateNum(0, 1),
 };
+// Exercises that got a new number when they moved to another lesson: {old id: new id}. Progress saved
+// under the old number (in this browser, a file or the account) is read as the new one's.
+var RENUMBERED = { "1.1c": "1.2d" };
+function renumberKeys(map) {
+  Object.keys(RENUMBERED).forEach(function (oldId) {
+    if (!(oldId in map)) return;
+    if (!(RENUMBERED[oldId] in map)) map[RENUMBERED[oldId]] = map[oldId];
+    delete map[oldId];
+  });
+  return map;
+}
 function cleanState(raw) {
   var out = defaults();
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
@@ -531,11 +542,18 @@ function cleanState(raw) {
     var c = raw[k] == null ? undefined : STATE_FIELDS[k](raw[k]);
     if (c !== undefined) out[k] = c;
   });
+  // Lessons, quizzes and dates never share an exercise's id, so every map can be renumbered the same way.
+  Object.keys(STATE_FIELDS).forEach(function (k) {
+    if (out[k] && typeof out[k] === "object" && !Array.isArray(out[k])) renumberKeys(out[k]);
+  });
+  out.alog.forEach(function (attempt) {
+    attempt[1] = RENUMBERED[attempt[1]] || attempt[1];
+  });
   return out;
 }
 // Code drafts: {exercise id: code}.
 function cleanCode(raw) {
-  return stateMap(stateText(null, 200000))(raw) || {};
+  return renumberKeys(stateMap(stateText(null, 200000))(raw) || {});
 }
 
 var PROGRESS = defaults();

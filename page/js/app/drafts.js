@@ -37,10 +37,17 @@ function codeSync(eid, val) {
 }
 function codeLoadRemote(eid, ta) {
   if (!CLOUD.db || !CLOUD.userId || CODE[eid] != null) return;
-  CLOUD.db
-    .collection("data/users/" + CLOUD.userId)
+  var drafts = CLOUD.db.collection("data/users/" + CLOUD.userId);
+  // A draft saved before the exercise was renumbered is still under its old number.
+  var oldId = Object.keys(RENUMBERED).find(function (id) {
+    return RENUMBERED[id] === eid;
+  });
+  drafts
     .doc("code_" + eid)
     .get()
+    .then(function (s) {
+      return s.exists || !oldId ? s : drafts.doc("code_" + oldId).get();
+    })
     .then(function (s) {
       var d = s.exists ? s.data() : null;
       if (d && PROGRESS.codeResetAt && (d.ts || 0) < PROGRESS.codeResetAt) return; // from before a reset
