@@ -14,6 +14,8 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
   a crate* (2.2c, now 3.2d), *Remove the duplicates* (8.1b, now 8.3d) and *Write a future by hand* (17.2c, now
   17.4d). Lesson 8.3 now explains `HashSet`.
 - Lesson 1.2 explains `format!` and lesson 19.1 explains `VecDeque`, which their exercises use.
+- Track 2 ends with the career chapter (A13), after data structures and algorithms (A15), so interview practice
+  comes last. Lesson numbers and your progress are unchanged.
 - **Run** on exercises: with Rust installed, your program is compiled and run on your computer and its output
   shows under the editor, also with Ctrl+Enter. Programs that read input get a box for it. Nothing is graded.
 - Today, the map and the weekly report count exercises that are due for review, not only lessons.
