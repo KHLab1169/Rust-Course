@@ -15,6 +15,7 @@ Formatting with `println!` uses placeholders: `{}` for a value's user-facing for
 - `fn main() { ... }` is the entry point.
 - `println!` prints with a newline; `print!` without; `eprintln!` to standard error.
 - Placeholders: `{}`, `{:?}`, `{name}`, `{:.2}` for two decimals, `{:>8}` to right-align.
+- `format!` takes the same text and placeholders as `println!`, but gives the text back as a `String` instead of printing it: `format!("{name} is {age}")`.
 - Compile with `rustc main.rs`; run `./main` (Windows: `.\main.exe`).
 - Format with `rustfmt main.rs` (or `cargo fmt` in projects).
 - `let name = "Ferris";` gives a value a name, so `println!("Hello, {name}!")` can print it. Chapter 2 and lesson 3.1 cover variables properly.

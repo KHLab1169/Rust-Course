@@ -17,6 +17,7 @@ The compiler enforces this: `let Some(x) = maybe;` alone is an error (use `if le
 - Refutable: may fail (`Some(x)`, literals, ranges).
 - `let`/parameters/`for` need irrefutable; `if let`/`while let`/let-else/`match` handle refutable.
 - Use let-else to bind a refutable pattern for the rest of a scope.
+- `while let` suits a queue: `VecDeque` (from `std::collections`) has `push_back` to add at the end and `pop_front` to take from the front, which returns an Option. `while let Some(task) = queue.pop_front()` runs until the queue is empty.
 
 ## Common mistakes
 
