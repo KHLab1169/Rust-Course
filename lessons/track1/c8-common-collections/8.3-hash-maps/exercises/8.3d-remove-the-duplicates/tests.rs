@@ -1,4 +1,4 @@
-//! Hidden tests for exercise 8.1b, "Remove the duplicates".
+//! Hidden tests for exercise 8.3d, "Remove the duplicates".
 //!
 //! Each case is one #[test] function, named by the /// line above it; the course's grader puts the
 //! cases in a test module after the learner's code (rsgrade.test_module). Code before the first case
