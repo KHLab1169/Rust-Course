@@ -1,4 +1,4 @@
-//! Hidden tests for exercise 2.2c, "Practice: Dice without a crate".
+//! Hidden tests for exercise 3.2d, "Practice: Dice without a crate".
 //!
 //! Each case is one #[test] function, named by the /// line above it; the course's grader puts the
 //! cases in a test module after the learner's code (rsgrade.test_module). Code before the first case

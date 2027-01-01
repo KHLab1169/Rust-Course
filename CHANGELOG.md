@@ -10,6 +10,10 @@ move "Unreleased" items under a new version. Numbers are pull requests in this r
 
 - *Practice: A version banner* moved from lesson 1.1 to 1.2, after `println!` and its placeholders are taught.
   It is now exercise 1.2d; what you had done in 1.1c is kept.
+- Three more exercises moved to the lesson that teaches what they need, and keep what you had done: *Dice without
+  a crate* (2.2c, now 3.2d), *Remove the duplicates* (8.1b, now 8.3d) and *Write a future by hand* (17.2c, now
+  17.4d). Lesson 8.3 now explains `HashSet`.
+- Lesson 1.2 explains `format!` and lesson 19.1 explains `VecDeque`, which their exercises use.
 - **Run** on exercises: with Rust installed, your program is compiled and run on your computer and its output
   shows under the editor, also with Ctrl+Enter. Programs that read input get a box for it. Nothing is graded.
 - Today, the map and the weekly report count exercises that are due for review, not only lessons.
