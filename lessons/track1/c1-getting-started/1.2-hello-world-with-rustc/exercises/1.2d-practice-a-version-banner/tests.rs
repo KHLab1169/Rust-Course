@@ -1,4 +1,4 @@
-//! Hidden tests for exercise 1.1c, "Practice: A version banner".
+//! Hidden tests for exercise 1.2d, "Practice: A version banner".
 //!
 //! Each case is one #[test] function, named by the /// line above it; the course's grader puts the
 //! cases in a test module after the learner's code (rsgrade.test_module). Code before the first case

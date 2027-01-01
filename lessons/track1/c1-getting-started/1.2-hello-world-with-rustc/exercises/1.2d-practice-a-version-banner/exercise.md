@@ -14,7 +14,7 @@ Edge cases: zeros are printed as 0, so version_banner(0, 0, 0) is "Rust 0.0.0".
 
 ## Hints
 
-- format! takes the same text and {} placeholders as println! (lesson 1.2), but gives the text back as a String instead of printing it.
+- format! takes the same text and {} placeholders as println!, but gives the text back as a String instead of printing it.
 - Variables can go straight inside the braces: {major}.
 - The function body is one expression, with no semicolon at the end.
 
